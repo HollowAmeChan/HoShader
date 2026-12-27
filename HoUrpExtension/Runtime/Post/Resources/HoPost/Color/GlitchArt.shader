@@ -22,10 +22,16 @@ Shader "Hidden/HoUrpExtension/Post/Color/GlitchArt"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+            #include "Packages/com.hoshader.urp-extension/Runtime/Post/ShaderLibrary/HoPostClock.hlsl"
 
             float _Intensity;
             float4 _LayerParams0; // x screen shake, y scanline jitter, z block shift, w flicker
             float4 _LayerParams1; // x chromatic dispersion, y speed, z noise, w stripe density
+
+            float4 _LayerParams2; // mode, cadence, duty, seed
+            float4 _LayerParams3; // wave amplitude in px, cycles, speed, band height in px
+            float4 _LayerParams4; // block dimensions and offset in px
+            float4 _LayerParams5; // decay, saturation, channel separation
 
             float ColorLayerGlitchHash11(float value)
             {
@@ -50,6 +56,42 @@ Shader "Hidden/HoUrpExtension/Post/Color/GlitchArt"
                 return lerp(center, split + neonFringe * 0.28, saturate(chromatic));
             }
 
+            half4 TimedGlitch(float2 uv, half4 source, float amount)
+            {
+                float time = HoPostSeconds();
+                float t = time * max(.1, _LayerParams2.y);
+                float duty = saturate(_LayerParams2.z);
+                if (frac(t) >= duty) return source;
+                float tick = floor(t) + _LayerParams2.w * 3.71;
+                float2 pixel = uv * _BlitTexture_TexelSize.zw;
+                if (_LayerParams2.x < 1.5)
+                {
+                    float band = max(_LayerParams3.w, 1);
+                    float y = floor(pixel.y / band);
+                    float phase = (y + .5) * band * _BlitTexture_TexelSize.y * _LayerParams3.y + time * _LayerParams3.z;
+                    float jitter = ColorLayerGlitchHash21(float2(y, tick)) - .5;
+                    float wave = sin(6.2831853 * (phase + jitter * .12));
+                    float2 offset = float2(wave * _LayerParams3.x * _BlitTexture_TexelSize.x, 0);
+                    half3 shifted = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv + offset).rgb;
+                    return half4(lerp(source.rgb, shifted, amount), source.a);
+                }
+                float2 cell = floor(pixel / max(1, _LayerParams4.xy));
+                float2 random = float2(ColorLayerGlitchHash21(cell + float2(tick, 47)),
+                    ColorLayerGlitchHash21(cell + float2(11, tick))) * 2 - 1;
+                float2 offset = random * _LayerParams4.zw * _BlitTexture_TexelSize.xy;
+                float split = saturate(_LayerParams5.z);
+                float3 rgb = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv + offset).rgb;
+                if (split > 0)
+                {
+                    rgb.r = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv + offset * (1 + split)).r;
+                    rgb.b = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv + offset * (1 - split)).b;
+                }
+                float lum = dot(rgb, float3(.2126, .7152, .0722));
+                rgb = lerp(lum.xxx, rgb, _LayerParams5.y);
+                float fade = exp2(-max(0, _LayerParams5.x) * frac(t) / max(duty, 1e-6));
+                return half4(lerp(source.rgb, rgb, amount * fade), source.a);
+            }
+
             half4 FragGlitchArt(Varyings input) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
@@ -61,6 +103,9 @@ Shader "Hidden/HoUrpExtension/Post/Color/GlitchArt"
                     return source;
                 }
 
+                if (_LayerParams2.x > .5)
+                    return TimedGlitch(input.texcoord, source, intensity);
+
                 float shakeAmount = saturate(_LayerParams0.x);
                 float scanlineJitter = saturate(_LayerParams0.y);
                 float blockShift = saturate(_LayerParams0.z);
@@ -70,7 +115,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/GlitchArt"
                 float noiseAmount = saturate(_LayerParams1.z);
                 float stripeDensity = max(_LayerParams1.w, 1.0);
 
-                float time = _Time.y * max(speed, 0.001);
+                float time = HoPostSeconds() * max(speed, 0.001);
                 float frame = floor(time * 2.0);
                 float slowFrame = floor(time * 0.65);
                 float2 uv = input.texcoord;

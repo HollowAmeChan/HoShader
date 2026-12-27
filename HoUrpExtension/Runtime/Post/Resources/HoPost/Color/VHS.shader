@@ -22,10 +22,14 @@ Shader "Hidden/HoUrpExtension/Post/Color/VHS"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+            #include "Packages/com.hoshader.urp-extension/Runtime/Post/ShaderLibrary/HoPostClock.hlsl"
 
             float _Intensity;
             float4 _LayerParams0; // x type, y noise intensity, z sharpen, w scanline
             float4 _LayerParams1; // x scanline size
+            float4 _LayerParams2; // pitch, duty, cycles per second, emission
+            float4 _LayerParams3; // vertical range, feather
+            float4 _LayerColor;
             float _LayerTextureEnabled;
             TEXTURE2D_X(_LayerTexture);
 
@@ -92,7 +96,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/VHS"
 
             float2 GetNoise2UV(float2 uv, float waveAmount, float tapeIntensity, out float tapeLine)
             {
-                float time = _Time.y;
+                float time = HoPostSeconds();
                 float firstWave = ColorLayerValueNoise(float2(uv.y + 1.0, time + 1.0));
                 float secondWave = ColorLayerValueNoise(float2(uv.y * 100.0 + 1.0, time * 10.0 + 1.0));
                 float offset = (firstWave * 0.5 - 0.5) * 0.005 * waveAmount;
@@ -108,12 +112,12 @@ Shader "Hidden/HoUrpExtension/Post/Color/VHS"
 
             float3 GetNoise2Color(float2 uv, float3 warpedColor, float type)
             {
-                float frame = floor(_Time.y * 30.0);
+                float frame = HoPostFrame30();
                 float3 colorNoise = Hash32(uv * _ScreenParams.xy + frame);
                 float monoNoise = dot(colorNoise, float3(0.299, 0.587, 0.114));
                 colorNoise = lerp(monoNoise.xxx, colorNoise, step(1.5, type));
 
-                float lineNoise = ColorLayerValueNoise(float2(uv.y * 100.0 + 1.0, _Time.y * 5.0 + 1.0));
+                float lineNoise = ColorLayerValueNoise(float2(uv.y * 100.0 + 1.0, HoPostSeconds() * 5.0 + 1.0));
                 float pixelNoise = Hash12(uv * _ScreenParams.xy + frame * 13.37);
                 float flickerMask = smoothstep(0.86 - type * 0.04, 1.0, lineNoise * 0.65 + pixelNoise * 0.35);
                 float noiseOpacity = lerp(0.035, 0.085, saturate(type * 0.5)) * flickerMask;
@@ -130,7 +134,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/VHS"
                     return color;
                 }
 
-                float2 noiseUV = frac(float2(warpedUV.x, warpedUV.y + _Time.y * 0.20));
+                float2 noiseUV = frac(float2(warpedUV.x, warpedUV.y + HoPostSeconds() * 0.20));
                 float3 edgeNoise;
                 if (_LayerTextureEnabled > 0.5)
                 {
@@ -147,6 +151,26 @@ Shader "Hidden/HoUrpExtension/Post/Color/VHS"
                 return lerp(color, edge, bottomRegion);
             }
 
+            // Integral of a repeating unit pulse. A one-pixel box filter preserves
+            // the mean on complete cycles even at fractional phase and small widths.
+            float IntegratedPulse(float x, float duty)
+            {
+                return floor(x) * duty + min(frac(x), duty);
+            }
+
+            float3 EmissiveLines(float2 uv)
+            {
+                float pitch = clamp(_LayerParams2.x, 2, 128);
+                float duty = saturate(_LayerParams2.y);
+                float t = uv.y * _BlitTexture_TexelSize.w / pitch - frac(HoPostSeconds() * _LayerParams2.z);
+                float halfPixel = .5 / pitch;
+                float coverage = saturate(pitch * (IntegratedPulse(t + halfPixel, duty) - IntegratedPulse(t - halfPixel, duty)));
+                float a = min(_LayerParams3.x, _LayerParams3.y), b = max(_LayerParams3.x, _LayerParams3.y);
+                float distance = min(uv.y - a, b - uv.y);
+                float fade = saturate(distance / max(_LayerParams3.z, .000001));
+                return coverage * fade * _LayerParams2.w * _LayerColor.rgb;
+            }
+
             half4 FragVHS(Varyings input) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
@@ -159,6 +183,8 @@ Shader "Hidden/HoUrpExtension/Post/Color/VHS"
                     return original;
                 }
 
+                if (_LayerParams0.x > 2.5)
+                    return half4(clamp(original.rgb + EmissiveLines(uv) * amount, -65504, 65504), original.a);
                 float type = clamp(round(_LayerParams0.x), 0.0, 2.0);
                 float userNoise = saturate(_LayerParams0.y);
                 float sharpen = saturate(_LayerParams0.z);

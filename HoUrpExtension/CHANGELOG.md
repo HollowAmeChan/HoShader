@@ -1,5 +1,11 @@
 # 更新记录
 
+## 未发布
+
+- Ho 后处理支持脚本时间表。已有 Profile 和 Renderer 的启用方式不变。镜头表按相机与图层 ID 定位，逐参数混合，支持倒序取样、切镜、替换与解除绑定。
+- 新增舞台调色与双软光、选区双层轮廓、局部球雾、柔焦扩散。景深、发光、暗角、深度雾、畸变、通道混合、映射曲线、色差、故障和 VHS 提供额外控制。
+- 新能力需要主动添加图层或选择模式。旧编号保留。详见[后处理手册](Documentation~/Post.md)和[时间表样例](Documentation~/PostTimeline.md)。
+
 ## 0.1.0
 
 - 作为 HoShader 的独立 UPM 包发布。Windows 上使用 Unity 6.3、HoURP 17.3 和 Direct3D 12，所有渲染通道使用 Render Graph。

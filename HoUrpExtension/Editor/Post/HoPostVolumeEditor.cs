@@ -600,6 +600,18 @@ namespace HoUrpExtension.Editor.PostProcessing
                 return;
             }
 
+            if (GetEffect(element) == HoPostEffect.SoftDiffusion)
+            {
+                DrawSoftDiffusionElement(rect, element);
+                return;
+            }
+
+            if (GetEffect(element) == HoPostEffect.StageGrade)
+            {
+                DrawStageGradeElement(rect, element);
+                return;
+            }
+
             if (GetEffect(element) == HoPostEffect.LevelAdjustment)
             {
                 DrawLevelAdjustmentElement(rect, element);
@@ -649,7 +661,7 @@ namespace HoUrpExtension.Editor.PostProcessing
                     break;
                 case HoPostEffect.RGBSplit:
                     lineCount += GetCoreLineCount(false, false, false, false, false, showAdvanced);
-                    lineCount += 2 + (GetRgbSplitUsesAngle(element) ? 1 : 0);
+                    lineCount += IsPostMode(element, 2) ? 10 : GetRgbSplitUsesAngle(element) ? 3 : 2;
                     break;
                 case HoPostEffect.RGBBlurV2:
                     lineCount += GetCoreLineCount(false, false, false, false, false, showAdvanced);
@@ -673,7 +685,7 @@ namespace HoUrpExtension.Editor.PostProcessing
                     break;
                 case HoPostEffect.Fisheye:
                     lineCount += GetCoreLineCount(false, false, false, false, false, showAdvanced);
-                    lineCount += 6;
+                    lineCount += element.FindPropertyRelative("parameters1").vector4Value.z > .5f ? 4 : 7;
                     break;
                 case HoPostEffect.GateWeave:
                     lineCount += GetCoreLineCount(false, false, false, false, false, showAdvanced);
@@ -701,7 +713,7 @@ namespace HoUrpExtension.Editor.PostProcessing
                     break;
                 case HoPostEffect.VHS:
                     lineCount += GetCoreLineCount(false, false, false, false, false, showAdvanced);
-                    lineCount += GetVhsUsesScanline(element) ? 5 : 4;
+                    lineCount += IsPostMode(element, 3) ? 8 : GetVhsUsesScanline(element) ? 5 : 4;
                     break;
                 case HoPostEffect.Tube:
                     lineCount += GetCoreLineCount(false, false, false, false, false, showAdvanced);
@@ -725,11 +737,11 @@ namespace HoUrpExtension.Editor.PostProcessing
                     break;
                 case HoPostEffect.RGBChannelSeparator:
                     lineCount += GetCoreLineCount(false, false, false, false, false, showAdvanced);
-                    lineCount += 1;
+                    lineCount += IsPostMode(element, 5) ? 4 : 1;
                     break;
                 case HoPostEffect.VignetteCustom:
                     lineCount += GetCoreLineCount(false, GetVignetteCustomUsesTintMode(element), false, false, false, showAdvanced);
-                    lineCount += 7; // 模式 + 视图控件按钮 + 中心X/Y + 半径 + 柔和度 + 色散开关 + 色散强度
+                    lineCount += 9; // Mode, view handle, center X/Y, radius, softness, aspect, dispersion and strength.
                     break;
                 case HoPostEffect.Gradient:
                     lineCount += GetGradientLineCount(element);
@@ -739,7 +751,7 @@ namespace HoUrpExtension.Editor.PostProcessing
                     break;
                 case HoPostEffect.ToonMap:
                     lineCount += GetCoreLineCount(false, false, false, false, false, showAdvanced);
-                    lineCount += 1;
+                    lineCount += IsPostMode(element, 3) ? 6 : 1;
                     break;
                 case HoPostEffect.CenterColorCorrection:
                     lineCount += GetCoreLineCount(false, false, false, false, false, showAdvanced);
@@ -763,7 +775,7 @@ namespace HoUrpExtension.Editor.PostProcessing
                     break;
                 case HoPostEffect.GlitchArt:
                     lineCount += GetCoreLineCount(false, false, false, false, false, showAdvanced);
-                    lineCount += 8;
+                    lineCount += Mathf.RoundToInt(element.FindPropertyRelative("parameters2").vector4Value.x) == 1 ? 8 : 9;
                     break;
                 case HoPostEffect.PrismFracture:
                     lineCount += GetCoreLineCount(false, false, false, false, false, showAdvanced);
@@ -788,6 +800,13 @@ namespace HoUrpExtension.Editor.PostProcessing
                 case HoPostEffect.SkyGodRays:
                     lineCount += GetCoreLineCount(false, true, false, false, false, showAdvanced);
                     lineCount += 19;
+                    break;
+                case HoPostEffect.SoftDiffusion:
+                    lineCount += GetCoreLineCount(false, false, false, false, false, showAdvanced) + 5;
+                    break;
+                case HoPostEffect.StageGrade:
+                    lineCount += GetCoreLineCount(false, false, false, false, false, showAdvanced);
+                    lineCount += StageGradeRows(element);
                     break;
                 case HoPostEffect.LevelAdjustment:
                     lineCount += GetCoreLineCount(false, false, false, false, false, showAdvanced);

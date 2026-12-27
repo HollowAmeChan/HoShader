@@ -28,7 +28,7 @@ HoShader 把 **角色材质、相机渲染和舞台演出** 接到同一套 Unit
 
 ## 镜头与演出
 
-[HoUrpExtension](HoUrpExtension/Documentation~/index.md) 将渲染能力拆成 **15 对 Renderer Feature 与 Volume**。按相机选择[表面与区域](HoUrpExtension/Documentation~/FrameData.md)、角色阴影、光追、加权透明与[分层后处理](HoUrpExtension/Documentation~/Post.md)。[49 项效果目录](HoUrpExtension/Documentation~/Effects.md)列出每项需要的输入。
+[HoUrpExtension](HoUrpExtension/Documentation~/index.md) 将渲染能力拆成 **15 对 Renderer Feature 与 Volume**。按相机选择[表面与区域](HoUrpExtension/Documentation~/FrameData.md)、角色阴影、光追、加权透明与[分层后处理](HoUrpExtension/Documentation~/Post.md)。[后处理效果目录](HoUrpExtension/Documentation~/Effects.md)列出每项需要的输入。
 
 [HoLive](HoLive/Documentation~/index.md) 用设备清单和 [JSON 编排](HoLive/Documentation~/Cues.md) 接管全部或部分舞台。灯面、场景灯、空气光束分别控制。节目屏订阅[机位画面](HoUrpExtension/Documentation~/Output.md)，可以同时保留现场脚本驱动的设备。
 

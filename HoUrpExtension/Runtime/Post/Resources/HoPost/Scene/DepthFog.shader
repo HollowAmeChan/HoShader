@@ -39,6 +39,8 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthFog"
             float4 _LayerParams5; // x height colour b, y sky mode (0 skip, 1 include, 2 tint), z sky strength, w output dither (8-bit LSB)
 
 
+            float4 _LayerParams6; // x distance metric: 0 original, 1 eye depth, 2 radial
+
             float FogDepthAlpha(int mode, float distanceValue, float start, float farDistance, float density)
             {
                 float d = max(distanceValue, 0.0);
@@ -176,7 +178,8 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthFog"
                 // ---- slot 1: depth (distance) fog -------------------------------------------------
                 if (depthSlotOn)
                 {
-                    float distanceValue = _LayerParams1.w > 0.5 ? length(positionVS) : -positionVS.z;
+                    bool radial = _LayerParams6.x < .5 ? _LayerParams1.w > .5 : _LayerParams6.x > 1.5;
+                    float distanceValue = radial ? length(positionVS) : -positionVS.z;
                     float depthAlpha = FogDepthAlpha(
                         (int)round(_LayerParams0.y),
                         distanceValue,

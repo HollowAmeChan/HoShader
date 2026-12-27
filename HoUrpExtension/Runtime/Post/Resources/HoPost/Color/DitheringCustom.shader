@@ -22,6 +22,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/DitheringCustom"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+            #include "Packages/com.hoshader.urp-extension/Runtime/Post/ShaderLibrary/HoPostClock.hlsl"
 
             float _Intensity;
             float4 _LayerParams0; // x mode, y resolution scale, z dithering texture index, w grid line
@@ -47,7 +48,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/DitheringCustom"
 
             float DitherThreshold(float2 pixel, float2 uv, float2 ditherSize)
             {
-                float frame = floor(_Time.y * 30.0);
+                float frame = HoPostFrame30();
                 float phaseIndex = fmod(frame, ditherSize.x * ditherSize.y);
                 float2 phase = float2(fmod(phaseIndex, ditherSize.x), floor(phaseIndex / ditherSize.x)) / ditherSize;
 

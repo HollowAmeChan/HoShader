@@ -14,6 +14,7 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthOfField"
 
         HLSLINCLUDE
             #pragma target 4.5
+            #pragma multi_compile_local_fragment _ HO_POST_FOCUS_BAND
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
@@ -29,6 +30,8 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthOfField"
             float4 _LayerParams2; // x blade count, y blade curvature, z blade rotation
             float4 _LayerParams3; // x coc gain, y foreground boost, z background boost, w coc curve
             float4 _LayerParams4; // x aperture bokeh enabled, y highlight threshold, z soft knee, w gain
+            float4 _LayerParams6; // x artistic focus band, yz sharp distances in meters, w foreground extent in pixels
+            float4 _LayerParams7; // xy near and far transition distances, zw near and far radius limits
             float4 _LayerParams5; // x highlight exposure, y aperture hardness, z chromatic dispersion, w bokeh only
             float _HoSPBlurSampleStride;
             // parameters2.w is the highlight layer blend mode (shared SP/IP numbering).
@@ -161,7 +164,17 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthOfField"
                 }
 
                 float signedDelta = depth - max(_LayerParams0.y, 0.001);
-                return sign(signedDelta) * ResolveBokehCoc(depth);
+                #if defined(HO_POST_FOCUS_BAND)
+                    bool nearSide = signedDelta < 0;
+                    float clearDistance = nearSide ? _LayerParams6.y : _LayerParams6.z;
+                    float transition = nearSide ? _LayerParams7.x : _LayerParams7.y;
+                    float limit = nearSide ? _LayerParams7.z : _LayerParams7.w;
+                    float beyond = max(0, abs(signedDelta) - max(clearDistance, 0));
+                    float t = saturate(beyond / max(transition, .001));
+                    return sign(signedDelta) * saturate(limit) * pow(t, clamp(_LayerParams3.w, .25, 4));
+                #else
+                    return sign(signedDelta) * ResolveBokehCoc(depth);
+                #endif
             }
 
             float2 ResolveBokehOffset(float2 direction)
@@ -184,13 +197,18 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthOfField"
 
             float RadiusAt(float2 uv, float maxRadiusPx)
             {
-                return abs(ResolveSignedCoc(HoPostSceneVisualEyeDepth(uv))) * maxRadiusPx;
+                float coc = ResolveSignedCoc(HoPostSceneVisualEyeDepth(uv));
+                #if defined(HO_POST_FOCUS_BAND)
+                    return coc * maxRadiusPx;
+                #else
+                    return abs(coc) * maxRadiusPx;
+                #endif
             }
 
             float Radius(Varyings input) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
-                return abs(ResolveSignedCoc(HoPostSceneVisualEyeDepth(input.texcoord)));
+                return RadiusAt(input.texcoord, 1);
             }
 
             // Match depth/outline coverage to ALL four contributors of the color's bilinear footprint.
@@ -365,6 +383,41 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthOfField"
                 return color / max(weight, 0.0001);
             }
 
+            #if defined(HO_POST_FOCUS_BAND)
+            // Small, optional occlusion footprint. Only samples in front of the
+            // sharp band can cover a more distant pixel. Never extend a far tap
+            // over a focused outline. Fetch color only when a near footprint hits.
+            float3 ExtendForeground(float3 background, float2 uv, float maxRadius, float amount, bool precomputed)
+            {
+                float extent = min(clamp(_LayerParams6.w, 0, 4), maxRadius * saturate(_LayerParams7.z));
+                if (extent <= 0 || amount <= 0) return background;
+                int limit = (int)ceil(extent);
+                float3 sum = 0;
+                float covered = 0, area = 1;
+                [loop] for (int y = -limit; y <= limit; ++y)
+                {
+                    [loop] for (int x = -limit; x <= limit; ++x)
+                    {
+                        float2 delta = float2(x, y);
+                        float distancePx = length(delta);
+                        float weight = saturate(extent + 1 - distancePx);
+                        if (weight <= 0 || distancePx < .5) continue;
+                        area += weight;
+                        float2 tap = uv + delta * _BlitTexture_TexelSize.xy;
+                        float coc = precomputed ? SAMPLE_TEXTURE2D_LOD(_HoPostDofRadius, sampler_PointClamp, tap, 0).r
+                                                : ResolveSignedCoc(HoPostSceneVisualEyeDepth(tap));
+                        float reach = saturate(-coc * maxRadius + 1 - distancePx);
+                        [branch] if (reach > 0)
+                        {
+                            covered += weight * reach;
+                            sum += weight * reach * SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, tap, 0).rgb;
+                        }
+                    }
+                }
+                return background + (sum - covered * background) * (amount / area);
+            }
+            #endif
+
             half4 DepthOfField(Varyings input, bool precomputed)
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
@@ -396,7 +449,13 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthOfField"
                     {
                         float marginPx = max(radiusPx * SceneLayerDofReachMargin, SceneLayerDofReachMarginMinPx);
                         float3 bokeh;
-                        half4 blurred = SampleBlur(uv, radiusPx, maxRadiusPx, marginPx, precomputed, bokeh);
+                        // A negative scale selects only near contributors in both the
+                        // direct and signed R32 paths, including dispersed highlights.
+                        float signedLimit = maxRadiusPx;
+                        #if defined(HO_POST_FOCUS_BAND)
+                            if (coc < 0) signedLimit = -maxRadiusPx;
+                        #endif
+                        half4 blurred = SampleBlur(uv, radiusPx, signedLimit, marginPx, precomputed, bokeh);
                         float3 result = lerp(source.rgb, blurred.rgb, amount);
                         if (HasApertureBokeh())
                         {
@@ -406,6 +465,10 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthOfField"
                         }
                         outputColor.rgb = result;
                     }
+                    #if defined(HO_POST_FOCUS_BAND)
+                        [branch] if (coc >= 0 && !bokehOnly && _LayerParams6.w > 0)
+                            outputColor.rgb = ExtendForeground(outputColor.rgb, uv, maxRadiusPx, amount, precomputed);
+                    #endif
                 }
                 return outputColor;
             }

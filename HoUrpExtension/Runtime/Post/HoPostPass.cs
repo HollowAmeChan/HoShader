@@ -155,11 +155,15 @@ namespace HoUrpExtension.PostProcessing
 
             int writtenLayerCount = 0;
             bool capturedDebugMask = false;
-            foreach (var runtimeLayer in runtimeLayers)
+            foreach (var scheduled in runtimeLayers)
             {
+                var runtimeLayer = scheduled.ForGraph(frameData);
                 bool preview = runtimeLayer.Uses(HoPostInputs.Preview);
                 if (preview && capturedDebugMask) continue;
                 capturedDebugMask |= preview;
+
+                bool outline = !preview && runtimeLayer.settings.effect == HoPostEffect.RegionOutline;
+                if (outline && !CanDrawOutline(runtimeLayer, acResources)) continue;
 
                 TextureHandle destination;
                 if (preview) destination = CreateDebugTarget(renderGraph, frameData);
@@ -182,6 +186,7 @@ namespace HoUrpExtension.PostProcessing
 
                 float focus = ResolveLayerFocusDistance(runtimeLayer.settings, cameraData.camera);
                 var radius = RecordDofRadius(renderGraph, source, geometry, runtimeLayer, focus, cameraData);
+                var sceneTarget = outline ? OutlineTarget(renderGraph, destination, GraphicsFormat.R8_UNorm, "_HoPostContourMask") : destination;
                 using (var builder = renderGraph.AddRasterRenderPass<PassData>(
                     "Ho Post Scene Layer",
                     out PassData passData,
@@ -268,12 +273,12 @@ namespace HoUrpExtension.PostProcessing
                     if (passData.useCameraNormals)
                         builder.UseTexture(passData.cameraNormalsTexture, AccessFlags.Read);
 
-                    builder.SetRenderAttachment(destination, 0, AccessFlags.WriteAll);
+                    builder.SetRenderAttachment(sceneTarget, 0, AccessFlags.WriteAll);
                     builder.AllowGlobalStateModification(true);
                     builder.AllowPassCulling(false);
                     builder.SetRenderFunc(static (PassData data, RasterGraphContext context) =>
                     {
-                        if (data.layer.effect == HoPostEffect.LevelAdjustment)
+                        if (HoPostCatalog.Get(data.layer.effect).Mask == HoPostMask.Coverage)
                         {
                             ColorEffects.ApplyLayerProperties(data.layer, data.material);
                             ApplyMaskProperties(data.layer, data.material);
@@ -330,6 +335,7 @@ namespace HoUrpExtension.PostProcessing
                     });
                 }
 
+                if (outline) RecordRegionOutline(renderGraph, runtimeLayer.material, source, sceneTarget, destination);
                 if (!runtimeLayer.settings.PreviewMask) source = destination;
                 writtenLayerCount++;
             }
@@ -436,6 +442,10 @@ namespace HoUrpExtension.PostProcessing
             material.SetVector(SceneShaderIDs.LayerParams3Id, parameters3);
             material.SetVector(SceneShaderIDs.LayerParams4Id, parameters4);
             material.SetVector(SceneShaderIDs.LayerParams5Id, parameters5);
+            if (layer.effect is HoPostEffect.DepthFog or HoPostEffect.DepthOfField)
+                material.SetVector(ColorShaderIDs.LayerParams6Id, layer.parameters6);
+            if (layer.effect == HoPostEffect.DepthOfField)
+                material.SetVector(ColorShaderIDs.LayerParams7Id, layer.parameters7);
             ApplyMaskProperties(layer, material);
             material.SetFloat(SceneShaderIDs.SubjectMaskValidId, 0.0f);
             if (layer.texture != null)

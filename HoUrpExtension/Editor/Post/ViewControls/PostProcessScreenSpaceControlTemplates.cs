@@ -32,10 +32,11 @@ namespace HoUrpExtension.Editor.PostProcessing
             ref float radius,
             float minRadius,
             float maxRadius,
-            string hint)
+            string hint,
+            bool stretch = false)
         {
             int controlId = GUIUtility.GetControlID(FocusType.Passive);
-            float aspect = PostProcessScreenSpaceViewControl.Aspect(viewRect);
+            float aspect = stretch ? 1 : PostProcessScreenSpaceViewControl.Aspect(viewRect);
             centerUv = ClampUv(centerUv);
             radius = Mathf.Clamp(radius, minRadius, maxRadius);
 
@@ -93,7 +94,8 @@ namespace HoUrpExtension.Editor.PostProcessing
             radiusGui = PostProcessScreenSpaceViewControl.UvToGui(radiusUv, viewRect);
             handles[0].Position = centerGui;
             handles[1].Position = radiusGui;
-            DrawCenterRadius(viewRect, centerGui, Mathf.Abs(radiusGui.x - centerGui.x), handles, activeHandle, hint);
+            DrawCenterRadius(viewRect, centerGui, Mathf.Abs(radiusGui.x - centerGui.x), handles, activeHandle, hint,
+                stretch ? viewRect.height / Mathf.Max(1, viewRect.width) : 1);
             return changed;
         }
 
@@ -199,10 +201,10 @@ namespace HoUrpExtension.Editor.PostProcessing
             return changed;
         }
 
-        private static void DrawCenterRadius(Rect viewRect, Vector2 center, float radiusGui, PostProcessScreenSpaceHandle[] handles, int activeHandle, string hint)
+        private static void DrawCenterRadius(Rect viewRect, Vector2 center, float radiusGui, PostProcessScreenSpaceHandle[] handles, int activeHandle, string hint, float heightScale)
         {
-            PostProcessScreenSpaceViewControl.DrawDashedCircle(center, radiusGui, HandleBlack, 3.0f, 8.0f, 5.0f);
-            PostProcessScreenSpaceViewControl.DrawDashedCircle(center, radiusGui, HandleWhite, 1.0f, 8.0f, 5.0f);
+            PostProcessScreenSpaceViewControl.DrawDashedCircle(center, radiusGui, HandleBlack, 3.0f, 8.0f, 5.0f, heightScale);
+            PostProcessScreenSpaceViewControl.DrawDashedCircle(center, radiusGui, HandleWhite, 1.0f, 8.0f, 5.0f, heightScale);
             PostProcessScreenSpaceViewControl.DrawHandleSet(viewRect, center, handles, activeHandle, hint);
         }
 

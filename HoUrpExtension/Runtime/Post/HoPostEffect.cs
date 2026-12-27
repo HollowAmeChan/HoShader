@@ -56,6 +56,8 @@ namespace HoUrpExtension.PostProcessing
         Glass = 148,
         GradientMap = 149,
         Halftone = 150,
+        StageGrade = 151,
+        SoftDiffusion = 152,
 
         SurfaceMaterial = 200,
         EdgeLight = 201,
@@ -68,6 +70,8 @@ namespace HoUrpExtension.PostProcessing
         BokehZoomBlur = 208,
         RTDI = 209,
         RTGI = 210,
+        SphereFog = 211,
+        RegionOutline = 212,
     }
 
     public enum HoLightingBlendMode

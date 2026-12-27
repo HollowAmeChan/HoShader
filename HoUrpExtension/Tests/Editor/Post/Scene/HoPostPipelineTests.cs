@@ -23,7 +23,7 @@ namespace HoUrpExtension.Tests
 {
     // These tests draw the shipping shaders and real features. Analytic colors/coverage are the
     // oracle: no duplicated DoF implementation and no 5% tolerance that can hide a thin outline halo.
-    public sealed class HoPostPipelineTests
+    public sealed partial class HoPostPipelineTests
     {
         const int Width = 192, Height = 128, TestLayer = 31;
         const float LeakTolerance = 0.0005f;
@@ -258,7 +258,7 @@ namespace HoUrpExtension.Tests
             return material;
         }
         Color[] Draw(Material material, Texture source, Texture depth, Texture outline, Texture coverage,
-            bool geometry = true, bool outlineValid = true, bool coverageValid = false, bool cameraDepthValid = false)
+            bool geometry = true, bool outlineValid = true, bool coverageValid = false, bool cameraDepthValid = false, int passIndex = 0)
         {
             using (var cmd = new CommandBuffer())
             {
@@ -279,7 +279,7 @@ namespace HoUrpExtension.Tests
                 cmd.SetGlobalVector("unity_OrthoParams", new Vector4(2, 2, 0, 1));
                 cmd.SetGlobalMatrix("unity_MatrixInvVP", Matrix4x4.identity);
                 cmd.SetGlobalMatrix("unity_MatrixV", Matrix4x4.identity);
-                cmd.DrawProcedural(Matrix4x4.identity, material, 0, MeshTopology.Triangles, 3);
+                cmd.DrawProcedural(Matrix4x4.identity, material, passIndex, MeshTopology.Triangles, 3);
                 Graphics.ExecuteCommandBuffer(cmd);
             }
             Assert.That(ShaderUtil.ShaderHasError(material.shader), Is.False, material.shader.name + " failed to compile");
@@ -651,6 +651,18 @@ namespace HoUrpExtension.Tests
             int center = Width / 2 + Height / 2 * Width;
             Assert.That(actual[center].r, Is.GreaterThan(baseline[center].r + .1f),
                 "Lens effect did not receive its declared depth or failed to composite.");
+            if (aperture)
+            {
+                layer.parameters6 = new Vector4(1, .25f, .25f, 2);
+                layer.parameters7 = new Vector4(1, 1, 1, 1);
+                Assert.That(Render()[center].r, Is.GreaterThan(baseline[center].r + .1f));
+                var timeline = new HoPostTimeline { tracks = new[] { PostTrack(layer, "farClear", 100000) } };
+                using var play = timeline.Compile(stack).Bind(camera);
+                play.SetFrame(40);
+                SameImage(baseline, Render(), "Animated sharp band", .01f);
+                play.SetFrame(0);
+                SameImage(actual, Render(), "Return to bokeh", .01f);
+            }
             layer.enabled = false;
             var disabled = Render();
             Assert.That(disabled[center].r, Is.EqualTo(baseline[center].r).Within(.01f));
@@ -1005,7 +1017,7 @@ namespace HoUrpExtension.Tests
                     inspector.AddLayer(info.Effect);
             inspector.ApplyLayerListChanges();
             var all = stack.layers.value.ToArray();
-            Assert.AreEqual(47, all.Length);
+            Assert.AreEqual(51, all.Length);
             var baseline = Render();
             stack.Enable.Override(true);
             var bad = new List<string>();
@@ -1049,8 +1061,8 @@ namespace HoUrpExtension.Tests
                     Assert.IsFalse(ShaderUtil.ShaderHasError(s), path);
                 }
             }
-            Assert.AreEqual(51, present, string.Join(", ", absent));
-            Assert.AreEqual(62, HoPostCatalog.All.Count);
+            Assert.AreEqual(55, present, string.Join(", ", absent));
+            Assert.AreEqual(66, HoPostCatalog.All.Count);
             CollectionAssert.AreEquivalent(Enum.GetValues(typeof(HoPostEffect)).Cast<HoPostEffect>(),
                 HoPostCatalog.All.Select(entry => entry.Effect));
             Assert.That(HoPostCatalog.All.Where(entry => entry.InBrowser && entry.Effect != HoPostEffect.CustomMaterial)
@@ -1149,6 +1161,55 @@ namespace HoUrpExtension.Tests
             var original = Draw();
             Color half(Color a) => new Color(a.r / 2, a.g / 2, a.b / 2, a.a);
             float coverage(int i) => i / Width < 64 ? Mathf.Clamp01(original[i].r + original[i].g) : 0f;
+            var stage = HoPostLayer.Create(HoPostEffect.StageGrade);
+            stage.maskSource = HoACQueryKind.SelectionGroup;
+            stage.maskSemanticName = selection.name;
+            stage.parameters0.x = -1;
+            stage.parameters6 = stage.parameters7 = new Vector4(.12f, .18f, .3f, 1);
+            var allLight = Draw(stage);
+            Assert.IsTrue(allLight.Where((c, i) => Vector4.Distance(c, half(original[i])) > .03f).Any());
+            stage.useMask = true;
+            Verify("stage protect lamps only", Draw(stage), i => Color.Lerp(allLight[i], half(original[i]), coverage(i)));
+            stage.parameters10.w = 1;
+            Verify("stage protect grade and lamps", Draw(stage), i => Color.Lerp(allLight[i], original[i], coverage(i)));
+            stage.parameters12.w = 1;
+            Verify("stage protect any covered pixel", Draw(stage), i => coverage(i) > 0 ? original[i] : allLight[i]);
+            stage.maskSemanticName = "deleted";
+            Verify("stage missing selection protects entire image", Draw(stage), i => original[i]);
+            stage.parameters10.w = 0;
+            Verify("stage missing selection protects lamps only", Draw(stage), i => half(original[i]));
+            stage.useMask = false;
+            Verify("stage restores unmasked variant", Draw(stage), i => allLight[i]);
+
+            var contour = HoPostLayer.Create(HoPostEffect.RegionOutline);
+            contour.maskSource = HoACQueryKind.SelectionGroup;
+            contour.maskSemanticName = selection.name;
+            contour.color = Color.magenta;
+            contour.parameters1 = new Vector4(0, 1, 1, 1);
+            contour.parameters0 = new Vector4(2, -1, 3, 1.5f);
+            var painted = Draw(contour);
+            Assert.IsTrue(painted.Where((pixel, i) => Vector4.Distance(pixel, original[i]) > .1f).Any(), "Both strokes absent");
+            Assert.IsTrue(painted.Where((pixel, i) => coverage(i) > .5f && pixel.r > .9f && pixel.b > .9f).Any(), "Inside edge");
+            Assert.IsTrue(painted.Where((pixel, i) => coverage(i) < .5f && pixel.g > .9f && pixel.b > .9f).Any(), "Outside edge");
+            contour.parameters0 = Vector4.zero;
+            Verify("zero contour width", Draw(contour), i => original[i]);
+            var motion = new HoPostTimeline { tracks = new[]
+            {
+                PostTrack(contour, "mainWidthPx", 2), PostTrack(contour, "mainOffsetPx", -1),
+                PostTrack(contour, "secondaryWidthPx", 3), PostTrack(contour, "secondaryOffsetPx", 1.5f)
+            }};
+            using (var shot = motion.Compile(stack).Bind(camera))
+            {
+                shot.SetFrame(30);
+                Verify("both lines from a timeline", Render(), i => painted[i]);
+                shot.SetFrame(10);
+                Verify("seek before lines", Render(), i => original[i]);
+            }
+            contour.parameters0 = new Vector4(1, 0, 1, 1);
+            contour.invertMask = true;
+            contour.maskSemanticName = "deleted";
+            Verify("deleted contour group", Draw(contour), i => original[i]);
+
             var simple = Draw(levels);
             Verify("levels alone", simple, i => half(original[i]));
             var unmasked = levels.shaderOverride;
@@ -1729,6 +1790,7 @@ namespace HoUrpExtension.Tests
                     Assert.That(selected[i].r, Is.GreaterThan(.99f), "Native outline loses custom selection frame=" + frame + " pixel=" + i);
                 }
                 Assert.That(shellPixels, Is.GreaterThan(8), "Native writer fixture must have a visible expanded outline");
+                CheckMovingStageProtection(stack, layer, shell);
                 Assert.That(ShaderUtil.ShaderHasError(material.shader), Is.False, "Dedicated outline writer failed to compile");
             }
             material.SetTexture("_HoSemanticMask", Solid(new Color(.75f, 0, 0, 1)));

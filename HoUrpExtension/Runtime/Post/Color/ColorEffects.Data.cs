@@ -13,6 +13,7 @@ namespace HoUrpExtension.PostProcessing
             public HoPostLayer layer;
             public Material material;
             public int passIndex;
+            public HoPostClock clock;
             /// <summary>Baked GradientMap ramp for this layer (null for other effects).</summary>
             public Texture2D rampTexture;
             public float radius;
@@ -38,11 +39,15 @@ namespace HoUrpExtension.PostProcessing
             public bool isValid;
             public int targetFrameRate;
             public double nextUpdateTime;
+            public object epoch;
+            public double lastSeconds, bucket;
+            public uint cutVersion;
 
             public void Release()
             {
                 frozenTexture?.Release();
                 frozenTexture = null;
+                epoch = null;
                 isValid = false;
             }
         }

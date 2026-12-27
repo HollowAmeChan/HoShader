@@ -1,5 +1,6 @@
 using HoUrpExtension.AttributeComposite;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace HoUrpExtension.PostProcessing
 {
@@ -13,8 +14,17 @@ namespace HoUrpExtension.PostProcessing
         internal bool sceneInputs => Uses(HoPostInputs.Scene);
         internal bool Uses(HoPostInputs flags) => (inputs & flags) != 0;
 
-        public HoPostRuntimeLayer(HoPostLayer settings, Material material, Texture2D ramp = null)
+        readonly HoPostSample sample;
+        internal readonly HoPostClock clock;
+
+        internal HoPostRuntimeLayer ForGraph(ContextContainer frame) => !sample.Bound ? this :
+            new HoPostRuntimeLayer(frame.GetOrCreate<HoPostSampleFrame>().Capture(settings, sample), material, rampTexture, clock: clock);
+
+        public HoPostRuntimeLayer(HoPostLayer settings, Material material, Texture2D ramp = null, HoPostSample sample = default,
+            HoPostClock clock = default)
         {
+            this.sample = sample;
+            this.clock = clock;
             this.settings = settings;
             this.material = material;
             inputs = HoPostCatalog.Get(settings.effect).Inputs;

@@ -22,6 +22,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/Distortion"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+            #include "Packages/com.hoshader.urp-extension/Runtime/Post/ShaderLibrary/HoPostClock.hlsl"
 
             float _Intensity;
             float4 _LayerParams0;
@@ -41,7 +42,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/Distortion"
                 }
 
                 float2 uv = input.texcoord;
-                float2 animatedUV = uv * max(_LayerParams1.xy, 0.01) + _Time.y * _LayerParams1.zw;
+                float2 animatedUV = uv * max(_LayerParams1.xy, 0.01) + HoPostSeconds() * _LayerParams1.zw;
 
                 float2 offset;
                 if (_LayerTextureEnabled > 0.5)

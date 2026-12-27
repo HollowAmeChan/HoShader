@@ -151,6 +151,7 @@ namespace HoUrpExtension.Editor.PostProcessing
         private static bool HandleColorLayerVignetteViewControl(Rect viewRect, Event evt, UnityEngine.Object target, SerializedProperty element)
         {
             SerializedProperty parameters0 = element.FindPropertyRelative("parameters0");
+            var options = element.FindPropertyRelative("parameters1");
             Vector4 p0 = parameters0.vector4Value;
             Vector2 center = new Vector2(p0.x, p0.y);
             float radius = p0.z;
@@ -164,9 +165,15 @@ namespace HoUrpExtension.Editor.PostProcessing
                 ref radius,
                 0.0f,
                 2.0f,
-                "\u6697\u89d2  C \u4e2d\u5fc3  R \u534a\u5f84  Esc \u9000\u51fa");
+                "\u6697\u89d2  C \u4e2d\u5fc3  R \u534a\u5f84  Esc \u9000\u51fa", options.vector4Value.z > .5f);
             if (changed)
             {
+                if (center != (Vector2)p0)
+                {
+                    Vector4 explicitCenter = options.vector4Value;
+                    explicitCenter.w = 1;
+                    options.vector4Value = explicitCenter;
+                }
                 p0.x = center.x;
                 p0.y = center.y;
                 p0.z = radius;

@@ -28,6 +28,8 @@ Shader "Hidden/HoUrpExtension/Post/Color/Fisheye"
             float4 _LayerParams0;
             float4 _LayerParams1; // x RT scale, y auto fill black edges
 
+            float4 _LayerParams2; // normalized center, signed radial amount, magnification
+
             half4 FragFisheye(Varyings input) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
@@ -44,6 +46,20 @@ Shader "Hidden/HoUrpExtension/Post/Color/Fisheye"
                 if (layerIntensity <= 0.0001)
                 {
                     return source;
+                }
+
+                if (_LayerParams1.z > .5)
+                {
+                    float2 center = _LayerParams2.xy;
+                    float2 delta = (input.texcoord - center) / clamp(_LayerParams2.w, .5, 2);
+                    float2 q = 2 * delta * float2(_BlitTexture_TexelSize.z / max(_BlitTexture_TexelSize.w, 1), 1);
+                    float r2 = dot(q, q);
+                    // Bounded radial magnification. The derivative stays positive
+                    // throughout the supported interval, including off-center lenses.
+                    float scale = 1 + clamp(_LayerParams2.z, -.75, 1) * (r2 / (1 + r2));
+                    float2 radialUv = center + delta * scale;
+                    half3 color = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, radialUv).rgb;
+                    return half4(lerp(source.rgb, color, layerIntensity), source.a);
                 }
 
                 float2 viewCentered = scaledTexcoord - 0.5;

@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "fpsNum": 30,
+  "fpsDen": 1,
+  "tracks": [
+    {"id": "lines.level", "layerId": "scan-id", "effect": "VHS", "field": "intensity",
+     "clips": [{"id": "on", "start": 30, "end": 60, "value": [1]}]},
+    {"id": "lines.color", "layerId": "scan-id", "effect": "VHS", "field": "tintLinear",
+     "clips": [{"id": "on", "start": 30, "end": 60, "value": [0.2, 0.6, 1]}]},
+    {"id": "lines.pitch", "layerId": "scan-id", "effect": "VHS", "field": "pitchPx",
+     "clips": [{"id": "on", "start": 30, "end": 60, "value": [8]}]},
+    {"id": "lines.emission", "layerId": "scan-id", "effect": "VHS", "field": "emission",
+     "clips": [{"id": "on", "start": 30, "end": 60, "value": [1.5]}]},
+    {"id": "lines.speed", "layerId": "scan-id", "effect": "VHS", "field": "speed",
+     "clips": [{"id": "on", "start": 30, "end": 60, "value": [1]}]},
+    {"id": "aura.level", "layerId": "glow-id", "effect": "Glow", "field": "intensity",
+     "clips": [{"id": "on", "start": 30, "end": 60, "value": [0.4]}]},
+    {"id": "aura.threshold", "layerId": "glow-id", "effect": "Glow", "field": "threshold",
+     "clips": [{"id": "on", "start": 30, "end": 60, "value": [0.7]}]},
+    {"id": "aura.spread", "layerId": "glow-id", "effect": "Glow", "field": "diffusionEV",
+     "clips": [{"id": "on", "start": 30, "end": 60, "value": [0.5]}]},
+    {"id": "aura.color", "layerId": "glow-id", "effect": "Glow", "field": "tintLinear",
+     "clips": [{"id": "on", "start": 30, "end": 60, "value": [0.3, 0.7, 1]}]},
+    {"id": "split.level", "layerId": "split-id", "effect": "RGBSplit", "field": "intensity",
+     "clips": [{"id": "on", "start": 30, "end": 60, "value": [0.2]}]},
+    {"id": "split.offset", "layerId": "split-id", "effect": "RGBSplit", "field": "distancePx",
+     "clips": [{"id": "on", "start": 30, "end": 60, "value": [6]}]},
+    {"id": "blocks.level", "layerId": "noise-id", "effect": "GlitchArt", "field": "intensity",
+     "clips": [{"id": "on", "start": 30, "end": 60, "value": [0.12]}]},
+    {"id": "blocks.seed", "layerId": "noise-id", "effect": "GlitchArt", "field": "seed",
+     "clips": [{"id": "on", "start": 30, "end": 60, "value": [17]}]}
+  ]
+}

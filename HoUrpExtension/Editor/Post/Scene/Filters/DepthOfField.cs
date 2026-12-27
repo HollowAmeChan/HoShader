@@ -15,6 +15,13 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private const float DepthOfFieldMaxRadiusLimit = 48.0f;
 
+        private static float DrawFocusDistance(Rect rect, ref float y, string label, float value)
+        {
+            float result = EditorGUI.FloatField(new Rect(rect.x, y, rect.width, LineHeight), label, value);
+            y += LineHeight + LineSpacing;
+            return Mathf.Clamp(result, 0, 100000);
+        }
+
         private static int GetDepthOfFieldLineCount(SerializedProperty element)
         {
             SerializedProperty parameters0 = element.FindPropertyRelative("parameters0");
@@ -25,7 +32,8 @@ namespace HoUrpExtension.Editor.PostProcessing
             }
 
             bool apertureBokeh = element.FindPropertyRelative("parameters4").vector4Value.x > 0.5f;
-            return (mode == 2 ? 19 : 15) + (apertureBokeh ? 10 : 1) + 1;
+            bool band = element.FindPropertyRelative("parameters6").vector4Value.x > .5f;
+            return (mode == 2 ? 19 : 15) + (apertureBokeh ? 10 : 1) + 1 + (band ? 3 : 1);
         }
 
         private static void DrawDepthOfFieldProperties(Rect rect, ref float y, SerializedProperty element)
@@ -127,19 +135,50 @@ namespace HoUrpExtension.Editor.PostProcessing
                     y += LineHeight + LineSpacing;
                 }
 
-                p0.z = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "焦距", p0.z, 1.0f, 180.0f);
+                var bandProperty = element.FindPropertyRelative("parameters6");
+                var transitionProperty = element.FindPropertyRelative("parameters7");
+                var band = bandProperty.vector4Value;
+                var transitions = transitionProperty.vector4Value;
+                bool artistic = EditorGUI.Toggle(new Rect(rect.x, y, rect.width, LineHeight), "手动清晰范围", band.x > .5f);
                 y += LineHeight + LineSpacing;
-                p0.w = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "光圈", p0.w, 1.0f, 24.0f);
-                y += LineHeight + LineSpacing;
+                if (artistic && band.x <= .5f && transitions == Vector4.zero)
+                {
+                    band = new Vector4(1, .25f, .5f, 0);
+                    transitions = new Vector4(1, 4, 1, 1);
+                }
+                band.x = artistic ? 1 : 0;
+                if (artistic)
+                {
+                    band.y = DrawFocusDistance(rect, ref y, "焦点前清晰距离", band.y);
+                    band.z = DrawFocusDistance(rect, ref y, "焦点后清晰距离", band.z);
+                    transitions.x = DrawFocusDistance(rect, ref y, "前景过渡距离", transitions.x);
+                    transitions.y = DrawFocusDistance(rect, ref y, "远景过渡距离", transitions.y);
+                    transitions.z = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "前景半径比例", transitions.z, 0, 1);
+                    y += LineHeight + LineSpacing;
+                    transitions.w = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "远景半径比例", transitions.w, 0, 1);
+                    y += LineHeight + LineSpacing;
+                    band.w = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), new GUIContent("前景扩展（像素）",
+                        "为近处虚化物补足边缘遮挡。0 关闭，半径越大采样越多。"), band.w, 0, 4);
+                    y += LineHeight + LineSpacing;
+                }
+                else
+                {
+                    p0.z = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "焦距", p0.z, 1.0f, 180.0f);
+                    y += LineHeight + LineSpacing;
+                    p0.w = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "光圈", p0.w, 1.0f, 24.0f);
+                    y += LineHeight + LineSpacing;
+                    p3.x = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "景深强度", Mathf.Clamp(p3.x, 0.1f, 8.0f), 0.1f, 8.0f);
+                    y += LineHeight + LineSpacing;
+                    p3.y = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "前景虚化", Mathf.Clamp(p3.y, 0.1f, 2.0f), 0.1f, 2.0f);
+                    y += LineHeight + LineSpacing;
+                    p3.z = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "远景虚化", Mathf.Clamp(p3.z, 0.1f, 2.0f), 0.1f, 2.0f);
+                    y += LineHeight + LineSpacing;
+                }
+                bandProperty.vector4Value = band;
+                transitionProperty.vector4Value = transitions;
                 p1.z = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "最大半径", p1.z, 0.0f, DepthOfFieldMaxRadiusLimit);
                 y += LineHeight + LineSpacing;
                 p1.w = EditorGUI.Toggle(new Rect(rect.x, y, rect.width, LineHeight), "高质量采样", p1.w > 0.5f) ? 1.0f : 0.0f;
-                y += LineHeight + LineSpacing;
-                p3.x = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "景深强度", Mathf.Clamp(p3.x, 0.1f, 8.0f), 0.1f, 8.0f);
-                y += LineHeight + LineSpacing;
-                p3.y = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "前景虚化", Mathf.Clamp(p3.y, 0.1f, 2.0f), 0.1f, 2.0f);
-                y += LineHeight + LineSpacing;
-                p3.z = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "远景虚化", Mathf.Clamp(p3.z, 0.1f, 2.0f), 0.1f, 2.0f);
                 y += LineHeight + LineSpacing;
                 p3.w = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "虚化曲线", Mathf.Clamp(p3.w, 0.25f, 4.0f), 0.25f, 4.0f);
                 y += LineHeight + LineSpacing;

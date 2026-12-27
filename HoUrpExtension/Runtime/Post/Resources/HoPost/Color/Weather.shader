@@ -22,6 +22,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/Weather"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+            #include "Packages/com.hoshader.urp-extension/Runtime/Post/ShaderLibrary/HoPostClock.hlsl"
 
             float _Intensity;
             float4 _LayerColor;
@@ -84,8 +85,8 @@ Shader "Hidden/HoUrpExtension/Post/Color/Weather"
             {
                 float aspect = max(_ScreenParams.x / max(_ScreenParams.y, 1.0), 0.0001);
                 float2 p = uv;
-                p.x += sin((uv.y + _Time.y * 0.06 + seed) * 5.0) * 0.025 * max(driftAmount, 0.0);
-                p.y += _Time.y * speed;
+                p.x += sin((uv.y + HoPostSeconds() * 0.06 + seed) * 5.0) * 0.025 * max(driftAmount, 0.0);
+                p.y += HoPostSeconds() * speed;
                 p *= scale;
 
                 float2 cell = floor(p);
@@ -97,7 +98,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/Weather"
                 float2 d = local - center;
                 d.x *= aspect;
                 float localSize = size * lerp(1.0, lerp(0.55, 1.7, rnd), saturate(randomness));
-                float shimmer = lerp(1.0, lerp(0.55, 1.25, ColorLayerWeatherHash12(cell + floor(_Time.y * 0.9) + seed + 19.0)), saturate(shimmerAmount));
+                float shimmer = lerp(1.0, lerp(0.55, 1.25, ColorLayerWeatherHash12(cell + floor(HoPostSeconds() * 0.9) + seed + 19.0)), saturate(shimmerAmount));
                 return smoothstep(localSize + softness, localSize, length(d)) * active * lerp(0.45, 1.0, rnd) * shimmer;
             }
 
@@ -115,7 +116,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/Weather"
                 float aspect = max(_ScreenParams.x / max(_ScreenParams.y, 1.0), 0.0001);
                 float2 p = uv;
                 p.x = p.x * aspect + p.y * slant;
-                p.y += _Time.y * speed;
+                p.y += HoPostSeconds() * speed;
                 p *= scale;
 
                 float2 cell = floor(p);
@@ -153,16 +154,16 @@ Shader "Hidden/HoUrpExtension/Post/Color/Weather"
                 a += ColorLayerWeatherRainDepthLayer(uv, r, focusDistance, blurAmount, blurSoftness, blurCurve, 0.36, 34.0, 4.8, lerp(0.06, 0.30, r), 0.24, 0.012, 0.18, 23.0, speedMul, countMul, sizeMul, randomness, depthSpread, driftAmount) * 0.70; // S/M
                 a += ColorLayerWeatherRainDepthLayer(uv, r, focusDistance, blurAmount, blurSoftness, blurCurve, 0.66, 48.0, 6.0, lerp(0.05, 0.24, r), 0.20, 0.010, 0.15, 73.0, speedMul, countMul, sizeMul, randomness, depthSpread, driftAmount) * 0.80; // L
                 a += ColorLayerWeatherRainDepthLayer(uv, r, focusDistance, blurAmount, blurSoftness, blurCurve, 0.18, 14.0, 2.2, lerp(0.02, 0.10, r), 0.34, 0.030, 0.20, 119.0, speedMul, countMul, sizeMul, randomness, depthSpread, driftAmount) * 0.40; // Storm_L
-                float shimmer = lerp(1.0, lerp(0.82, 1.18, ColorLayerWeatherFbm(uv * 9.0 + _Time.y * speedMul * 0.12)), saturate(shimmerAmount));
-                return saturate((a + pow(ColorLayerWeatherFbm(uv * 6.0 + _Time.y * float2(0.05, 0.22) * speedMul), 3.0) * r * 0.05) * vertical * shimmer);
+                float shimmer = lerp(1.0, lerp(0.82, 1.18, ColorLayerWeatherFbm(uv * 9.0 + HoPostSeconds() * speedMul * 0.12)), saturate(shimmerAmount));
+                return saturate((a + pow(ColorLayerWeatherFbm(uv * 6.0 + HoPostSeconds() * float2(0.05, 0.22) * speedMul), 3.0) * r * 0.05) * vertical * shimmer);
             }
 
             float ColorLayerWeatherSnowLayer(float2 uv, float scale, float speed, float density, float size, float drift, float seed)
             {
                 float aspect = max(_ScreenParams.x / max(_ScreenParams.y, 1.0), 0.0001);
                 float2 p = uv;
-                p.x += sin((uv.y + _Time.y * 0.10 + seed) * 7.0) * drift;
-                p.y += _Time.y * speed;
+                p.x += sin((uv.y + HoPostSeconds() * 0.10 + seed) * 7.0) * drift;
+                p.y += HoPostSeconds() * speed;
                 p *= scale;
 
                 float2 cell = floor(p);
@@ -206,15 +207,15 @@ Shader "Hidden/HoUrpExtension/Post/Color/Weather"
                 a += ColorLayerWeatherSnowDepthLayer(uv, r, focusDistance, blurAmount, blurSoftness, blurCurve, 0.58, 20.0, 0.14, lerp(0.05, 0.22, r), 0.024, 0.026, 31.0, speedMul, countMul, sizeMul, randomness, depthSpread, driftAmount) * 0.70 * lerp(0.72, 1.12, upperPocket); // M
                 a += ColorLayerWeatherSnowDepthLayer(uv, r, focusDistance, blurAmount, blurSoftness, blurCurve, 0.32, 34.0, 0.24, lerp(0.04, 0.18, r), 0.018, 0.034, 67.0, speedMul, countMul, sizeMul, randomness, depthSpread, driftAmount) * 0.85 * lerp(0.65, 1.15, saturate(topBias)); // L
                 a += ColorLayerWeatherSoftDiscLayer(uv, lerp(8.0, 5.6, foregroundBlur), 0.055 * speedMul, lerp(0.02, 0.08, r) * countMul, lerp(0.050, 0.105, foregroundBlur) * sizeMul, 0.080 * sizeMul, 89.0, randomness, driftAmount, shimmerAmount) * r * 0.20 * lowerPocket;
-                float shimmer = lerp(1.0, lerp(0.76, 1.24, ColorLayerWeatherFbm(uv * 10.0 + _Time.y * speedMul * 0.08)), saturate(shimmerAmount));
-                a += pow(ColorLayerWeatherFbm(uv * 5.0 + _Time.y * float2(0.03, -0.05) * speedMul), 3.0) * r * 0.08 * lerp(0.45, 1.15, lowerPocket); // smoke layers
+                float shimmer = lerp(1.0, lerp(0.76, 1.24, ColorLayerWeatherFbm(uv * 10.0 + HoPostSeconds() * speedMul * 0.08)), saturate(shimmerAmount));
+                a += pow(ColorLayerWeatherFbm(uv * 5.0 + HoPostSeconds() * float2(0.03, -0.05) * speedMul), 3.0) * r * 0.08 * lerp(0.45, 1.15, lowerPocket); // smoke layers
                 return saturate(a * shimmer);
             }
 
             float ColorLayerWeatherSmoke(float2 uv, float rate, float focusDistance, float blurAmount, float blurSoftness, float blurCurve, float speedMul, float countMul, float sizeMul, float randomness, float depthSpread, float verticalAmount, float shimmerAmount, float driftAmount)
             {
                 float r = saturate(rate);
-                float t = _Time.y * speedMul;
+                float t = HoPostSeconds() * speedMul;
                 float2 centered = uv - 0.5;
                 float vignette = saturate(1.0 - dot(centered, centered) * 1.45);
                 float lowerMass = 1.0 - smoothstep(0.20, 0.92, uv.y);
@@ -239,8 +240,8 @@ Shader "Hidden/HoUrpExtension/Post/Color/Weather"
             {
                 float aspect = max(_ScreenParams.x / max(_ScreenParams.y, 1.0), 0.0001);
                 float2 p = uv;
-                p.x += sin((uv.y + _Time.y * 0.075 + seed) * 5.8) * drift;
-                p.y += _Time.y * speed;
+                p.x += sin((uv.y + HoPostSeconds() * 0.075 + seed) * 5.8) * drift;
+                p.y += HoPostSeconds() * speed;
                 p *= scale;
 
                 float2 cell = floor(p);
@@ -263,7 +264,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/Weather"
                 float body = exp2(-dist * dist / max(particleSize * particleSize * 1.75, 0.000001)) * 0.38;
                 float breakup = lerp(1.0, lerp(0.62, 1.08, ColorLayerWeatherNoise((p + seed) * 1.65 + float2(rnd, seed * 0.01))), saturate(randomness));
                 float rimFade = lerp(0.55, 1.0, smoothstep(particleSize + particleSoftness, 0.0, dist));
-                float shimmer = lerp(1.0, lerp(0.72, 1.08, ColorLayerWeatherHash12(cell + floor(_Time.y * 0.8) + seed + 19.0)), saturate(shimmerAmount));
+                float shimmer = lerp(1.0, lerp(0.72, 1.08, ColorLayerWeatherHash12(cell + floor(HoPostSeconds() * 0.8) + seed + 19.0)), saturate(shimmerAmount));
                 return saturate((veil * 0.72 + body) * breakup * rimFade) * active * shimmer;
             }
 
@@ -284,7 +285,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/Weather"
                 float mid = ColorLayerWeatherDustLayer(uv, lerp(15.0, 10.0, midBlur) / max(sizeMul, 0.1), -0.018 * speedMul, saturate(lerp(0.045, 0.165, r) * countMul), lerp(0.018, 0.034, midBlur) * sizeMul, 0.085 * sizeMul, 0.045 * drift, 251.0, randomness, shimmerAmount);
                 float near = ColorLayerWeatherDustLayer(uv, lerp(7.0, 4.5, nearBlur) / max(sizeMul, 0.1), -0.009 * speedMul, saturate(lerp(0.025, 0.090, r) * countMul), lerp(0.034, 0.080, nearBlur) * sizeMul, 0.180 * sizeMul, 0.060 * drift, 307.0, randomness, shimmerAmount);
 
-                float hazeNoise = ColorLayerWeatherFbm(uv * 4.2 / max(sizeMul, 0.1) + _Time.y * float2(0.035, -0.012) * speedMul);
+                float hazeNoise = ColorLayerWeatherFbm(uv * 4.2 / max(sizeMul, 0.1) + HoPostSeconds() * float2(0.035, -0.012) * speedMul);
                 float haze = smoothstep(0.34, 0.82, hazeNoise) * lerp(0.30, 1.0, lowerMass + midBand * 0.6) * r * 0.12;
                 float layers = fine * (0.30 + topDust * 0.30) + mid * (0.42 + midBand * 0.30) + near * (0.20 + lowerMass * 0.25);
                 return saturate((layers + haze) * lerp(0.65, 1.18, midBand + lowerMass * 0.4));

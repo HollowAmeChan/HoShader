@@ -1,0 +1,103 @@
+# Ho 后处理开发计划与进度
+
+[扩展开发说明](README.md) · [现行后处理手册](../../HoUrpExtension/Documentation~/Post.md) · [隔离验证](Validation.md)
+
+## 目标与范围
+
+让同一份镜头表在预览、任意时间定位和逐帧出片时得到相同的参数。保留原图层列表、顺序、预设、独立 Renderer 挂载方式及 Volume 启用规则。首轮只在 Ho Post 内实现。设备、动作、镜头或自有工具提供时间即可，无需创建一套人工轨道编辑器。
+
+对 67 条主时间线的汇总显示，49,857 个关联片段中 37,660 个带淡入或淡出，同轨相邻重叠 21,139 对。35 类候选里有 28 类定时关联、26 类出现值的变化。这些统计用于安排工作，不代表像素、原始时间曲线或性能等价。
+
+## 进度
+
+**当前建议**　先在隔离场景用同一段时间表试两个镜头，一个有人物近景，一个只有灯屏和舞台。确定画面后再决定速度模糊、角色受光和烘焙调光的先后顺序。下表的“已验证”表示代码已在源码工程通过对应测试。正式演出、整段录制、GPU 预算、安装包与 Player 另行验收。
+
+| 阶段 | 状态 | 当前交付 | 下一步与通过条件 |
+|---|---|---|---|
+| 基线 | 已记录 | 源码版本、相机、缩放、阴影、历史共 91 张 PNG 及其散列 | 每轮保留原输入，关闭新增能力后做相同检查 |
+| P0a 时间表 | 已验证 | 稳定图层 ID、逐参数混合、任意定位、换表、停用、相机隔离、清单和预检 | 内置 Director 取时示例已实测，正式宿主仍待接入。预热后比较顺放、倒序、跳帧的同一镜头 |
+| P0b 调色和双软光 | 已验证 | 曝光、三段调色、两盏椭圆软光、保护人物、暗角、白平衡、色差和色轮 | 代理物与头发、服装材质的描边通过。另验正式角色的透明发丝、半透明服饰、转身和极亮背景 |
+| P1a 人物受光 | 待讨论 | 本轮只支持在后处理中保护已有选区 | 确认一名演员改灯时另一名演员、舞台和真实投影各自如何响应 |
+| P1b 镜头 | 已验证 | 手动清晰范围、前景扩展、独立辉光扩散、星芒长度、衰减及色散 | 验收运动前景和出片亮度。单列增强星芒的轴数与色散成本 |
+| P1c 场景 | 部分已验证 | 深度雾分离距离算法，局部球雾沿现有深度截断 | 烘焙漫反射、环境反射与体积光传播归其他系统 |
+| P2a 时间效果 | 已验证 | 原有 11 个动态滤镜和三向色差跟随相机时钟，变更帧率按时间段保持画面 | 停格中间精确定位需要重画上游首帧。宿主需提供预热和切镜通知 |
+| P2a 速度模糊 | 待讨论 | 没有申请运动矢量 | 先区分已有速度贴图与首次申请两种成本，再看透明、蒙皮、观众和切镜覆盖 |
+| P2b 特殊镜头 | 已验证 | 偏心畸变、通道矩阵、三向色差、柔焦、波形、分块噪声、双层选区轮廓、自定义曲线、发光扫描线与四层配方 | 针对正式镜头检查空间滤波边缘与节奏。合成顺序按自有画面选择，单一参考记录只用于试验 |
+| P3 宿主与证据不足项 | 拆开排期 | 对外只提供脚本 API、格式和示例，无人工轨道编辑器 | 设备、演员、相机与后处理统一取时前，各宿主先明确时间基准和释放责任 |
+
+## 35 类需求和改动边界
+
+编号沿用 67 条主时间线的汇总评估。以下分组无重复。原始记录的出现次数不等于使用次数，参数同名也不保证同一画面。这里记录能力范围、自有实现和需要再确认的输入。
+
+| 范围 | 编号与需求 | 目前的处理 |
+|---|---|---|
+| 颜色与曝光 | 06 曝光、11 三段调色、16 通道混合、25 色调映射、26 白平衡、28 色轮 | 舞台调色处理线性增益与两段过渡。保留原白平衡和色轮。通道矩阵可用负系数，趾肩映射另选模式。输出端只应做一次显示变换 |
+| 辉光与镜头 | 05 辉光、08 暗角、12 色差、14 星芒、15 畸变、17 色差变体、20 柔焦 | 增强原图层，新加柔焦扩散。增强星芒采用固定采样，不承诺原实现的迭代方式与耗时。邻域滤镜不增加通用遮罩 |
+| 节奏与屏幕 | 21 波形、22 RGB 块噪声、24 虚拟效果 | 保留综合故障与原 VHS 档。第 24 类只有一条演出证据，先交付可拆开的发光扫描线、辉光、色差和噪声[组合样例](../../HoUrpExtension/Documentation~/StageScreen.example.json)，实际作用对象与顺序待证 |
+| 读现有深度 | 03 深度雾、04 景深、09 球雾 | 只用原相机、几何与描边查询。局部球雾在屏幕合成，不参与体积遮挡或灯光传播 |
+| 读现有选区 | 07 双软光、23 距离轮廓 | 复用已登记的选区和覆盖率。用有界的横纵距离搜索画主副线，范围为 0 至 16 像素。沿边界按像素验证，不要求采用原作相同的距离场算法 |
+| 额外管线输入 | 13 速度模糊 | 待讨论运动矢量请求、材质写入和历史失效。镜头径向模糊不能代表物体速度 |
+| 角色与环境光照 | 01 角色光、02 角色阴影、10 光照贴图、18 角色受光变体 | 待讨论角色特化、角色材质、Ho Shadows、环境材质。用曝光染整张图无法分别移动投影、调眼高光或只调烘焙漫反射 |
+| 常驻遮蔽 | 30 屏幕空间遮蔽 | 维持 GTAO，汇总中未见定时关联 |
+| 宿主 | 19 动作与模拟、31 观众 | 由动画、物理或 HoLive 消费时间。后处理不拥有场景对象 |
+| 待证 | 27 运动模糊变体、29 另一套遮蔽、32 颗粒、33 帕尼尼投影、34 分离色调、35 子世界 | 缺少定时关联或可辨认的变化。已有滤镜照常保留，不按名称另起一套实现 |
+
+### 需要另行讨论的改动
+
+- **材质和其他 Feature**　增加或更改几何通道、Region Mask 身份、透明发丝写入与描边归属、加权透明、大气、体积光、GTAO、真实灯光或阴影之前，先列出受影响对象、缺失输入和验证镜头。
+- **光追**　[RTDI](../../HoUrpExtension/Runtime/RayTracing/Direct/HoRTDIRendererFeature.cs) 与 [RTGI](../../HoUrpExtension/Runtime/RayTracing/Indirect/HoRTGIRendererFeature.cs) 在混合之前读取原列表，判断是否需要计算。两层保留原时机、顺序和按需规则。要跟随时间表停算或唤醒，生产端与混合端必须同时改。光追阴影维持现状。
+- **宿主和管线**　不改现有抗锯齿、图像接管、输出编码、镜头历史协议与 HoLive。接入宿主时决定由谁提供秒数、调用切镜、预热、绑定和释放。若需要 Unity Timeline，可单独做轻量时间适配，核心保持无依赖。
+
+### 从画面需求定位负责的系统
+
+| 想看到的变化 | 当前可直接做的部分 | 跨过这条边界再讨论 |
+|---|---|---|
+| 角色转身时头发和衣服不吃背景染色 | 舞台调色反选已有选区，对比整层保护和只保护软光 | [区域发布](../../HoUrpExtension/Runtime/Surfaces/Regions/HoRegionMaskPublication.cs) 的 `Enqueue` 排在身份和几何输入之后。若覆盖率本身缺失，先检查[几何输出](../../HoUrpExtension/Runtime/Surfaces/GeometryBuffer/HoGeometryBufferRendererFeature.cs)、材质和[加权透明](../../HoUrpExtension/Runtime/Transparency/WeightedOIT/WeightedOITRendererFeature.cs)，不要直接把轮廓加宽当作修复 |
+| 同一镜头中只让一位演员转到侧光，另一人和地面不变 | 屏幕软光可局部提亮，保留既有投影 | 改真实受光方向或眼部高光要检查[角色特化](../../HoUrpExtension/Runtime/Characters/Effects/HoCharacterSpecializationRendererFeature.cs)与角色材质。要移动投影还涉及[阴影](../../HoUrpExtension/Runtime/Lighting/Shadows/HoShadowsRendererFeature.cs)的 `AddRenderPasses`。先明确真实投影是否跟随 |
+| 舞台暗下去，发光屏和人物亮度不动 | 已有选区能分别调输出颜色 | [环境材质](../../Environment_URP/Runtime/Shaders/EnvironmentForward.hlsl)的 `MakeEnvironmentInputData` 合流了多种间接光输入。只改烘焙照明要先明确是否同时改探针、动态灯图、反射与雾 |
+| 镜头快速横移时，跟拍的脸清楚，背景沿运动方向拖开 | 现有柔焦和色差只模拟镜头风格 | [GTAO](../../HoUrpExtension/Runtime/Lighting/AO/GTAO/HoGTAOPass.cs) 的 `Setup` 依 `NeedsMotion` 请求运动，`RecordRenderGraph` 会区分相机类型。不能假定这张图始终存在，也不能要求用户开启 GTAO。先确认相机、角色蒙皮、透明物与切镜分别怎样处理 |
+| 局部雾遇到角色或舞台灯 | 球雾能沿视线被现有深度截断 | 需要灯光在雾内传播或人物朝光源投影时，涉及[大气](../../HoUrpExtension/Runtime/World/Atmosphere/HoAtmosphereRendererFeature.cs)和[体积光](../../HoUrpExtension/Runtime/World/VolumeLight/HoVolumeLightRendererFeature.cs)。初版不向空间缓存写入数据 |
+
+### 下一轮镜头验收
+
+1. **先测脚本与相机**　在隔离工程固定灯屏和相机，重放四层样例的第 29、30、40、59、60 帧，再倒回第 30 帧。静止输入、相同图形环境、无历史依赖时，退场帧应回到原图，回跳帧与顺放帧逐像素相同。停格、时域抗锯齿和其他依赖历史的镜头从同一预热点重放。
+2. **再测现成角色**　有演员的镜头选转头、发丝遮脸、衣袖穿过灯屏。保留无保护、只保护软光、保护整层三组画面和同帧选区。被完整保护处以输入色为准，显示范围内每通道误差目标 ≤ 1/255，HDR 另存线性值。没有演员的场景只测舞台。若选区就已经缺边，先记录归属，不扩大后处理改动。
+3. **最后决定接线**　宿主给同一镜头提交秒数或帧号，切换时调用 [HoCameraHistory.Cut](../../HoUrpExtension/Runtime/Core/Camera/HoCameraHistory.cs)，销毁时释放。用第二台相机确认不会改写共享 Profile，禁用 Volume 和卸载脚本各验证一次。只在确定宿主后修改相应仓库。
+4. **性能独立记账**　固定分辨率、渲染比例和图层顺序，分开记录无绑定、已绑定静止、连续播放、零强度、实际效果开启。采集整帧 CPU/GPU 的中位数与 p95，列出增量绘制和临时纹理。运动矢量如获准实验，在原本已有与原本未开的配置各做一组开关对照。
+
+## 实现与维护
+
+[HoPostTimeline](../../HoUrpExtension/Runtime/Post/Animation/HoPostTimeline.cs) 负责清单、输入与编译。[HoPostFields](../../HoUrpExtension/Runtime/Post/Animation/HoPostFields.cs) 把稳定字段名映射到现有图层数据。[HoPostChannel](../../HoUrpExtension/Runtime/Post/Animation/HoPostChannel.cs) 按字段和优先级查当帧有效片段。[HoPostPlayback](../../HoUrpExtension/Runtime/Post/Animation/HoPostPlayback.cs) 为每台相机维护绑定。[HoPostSampleFrame](../../HoUrpExtension/Runtime/Post/Animation/HoPostSampleFrame.cs) 保存当前 Render Graph 使用的图层副本。
+
+- 新增字段时同步检查范围、单位、离散与连续规则、`activeInMode`、初值、编辑器面板和着色器。新增图层成员时检查快照复制和引用释放。编译后更改外部脚本对象不应影响运行中的镜头表。
+- 相机提交时扫描一次列表，重复 ID 跳过全部冲突项。只有绑定的图层需要参数副本。被编排的强度降为 0 时，为该层保留材质位置，避免后续材质反复重建。该层不绘制、不申请纹理。停用、解绑或列表变化后仍由原材质池裁剪。
+- 舞台调色在一个颜色通道完成，遮罩关闭不请求选区。局部球雾只读相机深度与可选选区。双层轮廓使用一张 R8 遮罩和一张 R16 浮点行距离图，合成时共用纵向搜索。当前半径上界 17 像素，2560×1440 两张临时图名义合计约 10.55 MiB，实际显存受资源重用和对齐影响。
+- 先检查时间表与画面，另开同画质性能测试。关注强度连续跨零、同帧多相机、增强星芒、运动前景、宽轮廓和柔焦。GPU 时间不从着色器采样数或编辑器测试时长推断。
+
+## 脚本接入
+
+时间表和图层是两份数据。按最新 Profile 生成清单，再用轨道文件驱动指定相机。脚本不对列表排序，禁用的层不能被时间表唤醒。已有项目无需创建时间表。严格检查在开发侧运行，Unity 端只依赖现有的运行时包。
+
+- [时间表手册与完整样例](../../HoUrpExtension/Documentation~/PostTimeline.md) 和 [JSON Schema](../../HoUrpExtension/Documentation~/HoPostTimeline.schema.json)
+- [离线预检工具](../../Tools~/HoUrpExtension/check_post_timeline.py) 需要 Python 3 和 `jsonschema` 4。在仓库根目录执行 `python Tools~/HoUrpExtension/check_post_timeline.py shot.json inventory.json`。第二个文件由 `HoPostTimeline.Describe(source)` 生成。成功返回轨道数、片段数和输入警告，失败返回非零退出码和错误位置。清单是快照，改 Profile 后重新导出。
+
+### 再次验证
+
+在仓库根目录按照[隔离验证](Validation.md)准备源码工程。基线与新版本分别使用新的输出目录。设置 `HO_POST_INVENTORY_DIR` 为包外的空目录后，`AdvertisedDefaultsCanBeCompiledAndReadBackByName` 会写出 `inventory.json` 和 `defaults.json`。运行 `python Tools~/HoUrpExtension/check_post_timeline.py defaults.json inventory.json` 时要提供这两个文件的实际路径。默认值回读覆盖所有模式的字段，因此会提示部分当前未选的模式。具体镜头只填写使用的字段。
+
+- [时间表测试](../../HoUrpExtension/Tests/Editor/Post/HoPostTimelineTests.cs) 覆盖 1,369 个长短嵌套片段、1,000 次乱序取值与直接逐段计算的对比、同权优先级、角度、错误输入、重排、同名图层、预热后内存分配和连续 100 次绑定释放。
+- [相机测试](../../HoUrpExtension/Tests/Editor/Post/Scene/HoPostPlaybackRenderingTests.cs) 验证镜头隔离、优先 Volume 接管与还原、强度跨零与材质复用、切镜、曝光、双软光、移动选区。[区域轮廓](../../HoUrpExtension/Tests/Editor/Post/Scene/HoPostRegionOutlineTests.cs) 用已知距离和空选区检查边缘。
+- [景深](../../HoUrpExtension/Tests/Editor/Post/Scene/HoPostFocusBandTests.cs)、[星芒](../../HoUrpExtension/Tests/Editor/Post/Scene/HoPostGlowTests.cs)、[球雾](../../HoUrpExtension/Tests/Editor/Post/Scene/HoPostSphereFogTests.cs) 各有独立的解析输入。[颜色与短镜头](../../HoUrpExtension/Tests/Editor/Post/Scene/HoPostColorControlTests.cs) 检查通道、负系数、曲线、采样节奏、暗部与组合镜头。
+- 当前源码的 53 个可见入口中有 51 个普通滤镜和 2 个透明前光照入口。49 个内置普通滤镜支持强度，17 个还支持专用参数。以每种效果各建一层的默认通道为准，清单共有 227 个可编排的“图层类型与参数”组合。自定义材质、覆盖材质和光照保持只读。换通道后重新导出，以实际清单为准。
+
+## 验证记录
+
+每次更新记下源码基线、环境、实际执行的用例、结果和未验证项。测量 GPU 时间与采集画面分开。实时目标在 RTX 4060、2560×1440 下按同画质整帧 p95 ≤ 33.33 ms 评估，出片另记稳定性与开销。没有计时数据时不推断帧率。
+
+- 2026-12-27　以 `cd8daac` 为基线，Windows、Unity 6000.3.15f1、HoURP 17.3、DX12、Render Graph，源码隔离工程原始 EditMode 通过 267 项，渲染检查通过 721 项，保留 91 张 PNG 散列。原始后处理浏览器 49 项，其中 47 项属普通滤镜。
+- 2026-12-27　首轮新增时间表、动态时钟、舞台调色、双软光、暗角、艺术景深、星芒与球雾。隔离工程 EditMode 通过 302 项，721 项渲染检查通过，91 张基线 PNG 的 SHA-256 全部一致。包括相机 24 张、分辨率 37 张、历史 4 张、阴影 26 张。这些画面验证原配置的回归，新增功能由独立的数值测试和 GPU 测试验证。
+- 2026-12-27　补齐特殊镜头、双层选区轮廓和组合样例后，使用 RTX 4060 与上述 DX12 环境重建第二个源码工程。EditMode 321/321、渲染检查 721/721、原始 PNG 完全相同 91/91。测试材质 Hair 和 Cloth 在球体上各使用 1× 与 4× 采样、四个移动位置，主体与描边的两种保护误差均不超过 1/255。该验证没有覆盖真实角色的透明发丝。仓库测试 37/37，包内引用、Shader 镜像与编码通过。未测量正式演出的耗时、Player 或安装包。
+- 2026-12-27　手册中的两份 JSON 换成测试相机的真实图层 ID，离线检查分别为 2 轨 3 段、13 轨 13 段，均无警告。960×540 HDR 自建场景中第 90 帧和回跳第 3 秒、第 30 帧和回跳第 1 秒、四层退场第 60 帧和输入的 PNG 散列分别一致。保留 12 组画面供目视检查。截图做过统一显示转换，HDR 数值另由线性读回检查。
+- 2026-12-27　独立着色器测试未发现多次绘制共用材质导致的半径覆盖。实拍单变量对照定位后，[发光通道](../../HoUrpExtension/Runtime/Post/Color/ColorEffects.Glow.cs)用每次绘制各自的参数块传递扩散步长和星芒长度，保留默认外观。相机测试 `CameraKeepsGlowLengthAndDiffusionIndependentOfTheLastCompositeRadius` 覆盖全分辨率和半分辨率两种发光缓冲。分别只改星芒长度、星芒扩散和普通发光扩散均有响应。用 `cd8daac` 的发光代码单独复跑，普通、条纹、星芒各测半径 0.45、2、3.6，9/9 张 PNG 逐文件一致。极小亮点配长光刺仍能看出固定采样间隔。
+- 2026-12-27　修正发光后从源码重新建工程。EditMode 323/323，渲染检查 721/721，91 张基线 PNG 的 SHA-256 一致。由该工程导出的 53 层、227 个参数组合全部能由离线工具读取。只读层没有参数，跨模式清单带预期提示。另有 16 个异常输入被拒绝。
+- 2026-12-27　另在临时工程实跑手册的 `PostDirectorLink` 和两份样例。使用内置 `PlayableDirector`、无内容的 10 秒播放图和手动求值。调色与屏幕两组共 16 次取样，涵盖片段边界、重叠、回跳与退场。与直接按帧输入的线性相机画面逐像素 RGBA 距离均小于 0.0001。重复释放、重新绑定、恢复原画面与源清单不变检查通过。两例独立于以上 323 项。未安装人工轨道编辑器，未改 HoLive。

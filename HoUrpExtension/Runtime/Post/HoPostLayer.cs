@@ -12,7 +12,7 @@ namespace HoUrpExtension.PostProcessing
     }
 
     [Serializable]
-    public sealed class HoPostLayer
+    public sealed partial class HoPostLayer
     {
         [SerializeField, HideInInspector] private string layerId = Guid.NewGuid().ToString("N");
         public string Id => layerId;
@@ -223,7 +223,8 @@ namespace HoUrpExtension.PostProcessing
         [Tooltip("在画面中直接预览本层使用的遮罩。")]
         public bool debugMask;
 
-        public bool IsActive => enabled && intensity > 0f && HoPostCatalog.TryGet(effect, out _);
+        internal bool CanRender => enabled && (effect != HoPostEffect.RegionOutline || NeedsMask);
+        public bool IsActive => CanRender && intensity > 0f && HoPostCatalog.TryGet(effect, out _);
 
         public bool SupportsMask => SupportsRegion(effect, materialOverride, shaderOverride, passIndex);
 
@@ -231,7 +232,8 @@ namespace HoUrpExtension.PostProcessing
         {
             if (!HoPostCatalog.TryGet(effect, out var info) || info.Mask == HoPostMask.None) return false;
             if (info.Stage == HoPostStage.BeforeTransparents) return true;
-            if (effect == HoPostEffect.LevelAdjustment) return material == null && shader == null && passIndex == 0;
+            if (info.Mask == HoPostMask.Coverage || effect == HoPostEffect.RegionOutline)
+                return material == null && shader == null && passIndex == 0;
             if (material != null) return material.GetTag("HoRegionMask", false) == "1";
             return effect != HoPostEffect.SurfaceMaterial && shader == null;
         }

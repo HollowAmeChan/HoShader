@@ -22,6 +22,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/SkyGodRays"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+            #include "Packages/com.hoshader.urp-extension/Runtime/Post/ShaderLibrary/HoPostClock.hlsl"
 
             static const int ColorLayerSkyMaxSamples = 40;
 
@@ -76,7 +77,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/SkyGodRays"
                 float2 scale = max(p1.xy * (screenSize / float2(1920.0, 1080.0)), float2(16.0, 16.0));
                 float2 noiseUv = uv * screenSize / scale;
 
-                float raw = ColorLayerSkyEvolvedLinearNoise(noiseUv, p2.w, _Time.y * p2.z);
+                float raw = ColorLayerSkyEvolvedLinearNoise(noiseUv, p2.w, HoPostSeconds() * p2.z);
                 float contrast = max(p1.z, 1.0) * 0.01;
                 float brightness = p1.w * 0.01;
                 float graded = saturate((raw - 0.5) * contrast + 0.5 + brightness);

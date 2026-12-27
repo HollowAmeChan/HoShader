@@ -44,6 +44,7 @@ namespace HoUrpExtension.PostProcessing
                 passData.material = runtimeLayer.material;
                 passData.passIndex = Mathf.Max(0, runtimeLayer.settings.passIndex);
                 passData.rampTexture = runtimeLayer.rampTexture;
+                passData.clock = runtimeLayer.clock;
 
                 builder.UseTexture(source, AccessFlags.Read);
                 builder.SetRenderAttachment(destination, 0, AccessFlags.WriteAll);
@@ -57,6 +58,11 @@ namespace HoUrpExtension.PostProcessing
                         return;
                     }
 
+                    if (HoPostClock.UsesShaderTime(data.layer.effect))
+                    {
+                        bool builtIn = data.layer.materialOverride == null && data.layer.shaderOverride == null;
+                        data.material.SetVector(ColorShaderIDs.ClockId, builtIn ? data.clock.ShaderValue : Vector4.zero);
+                    }
                     ApplyLayerProperties(data.layer, data.material);
                     ApplyLayerRamp(data.rampTexture, data.material);
                     Blitter.BlitTexture(context.cmd, data.source, new Vector4(1, 1, 0, 0), data.material, data.passIndex);

@@ -5,6 +5,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 {
     internal sealed partial class HoPostVolumeEditor
     {
+        private static readonly string[] DepthFogDistances = { "原有设置（跟随去饱和）", "沿相机前方", "到相机的直线距离" };
         private static readonly string[] DepthFogDepthModes = { "直线", "指数", "指数平方" };
 
         private static readonly string[] DepthFogHeightModes =
@@ -44,7 +45,7 @@ namespace HoUrpExtension.Editor.PostProcessing
             int count = 1; // depth slot toggle
             if (p0.x > 0.5f)
             {
-                count += 8; // mode, start, far, density, max opacity, far colour, far mix, desaturate
+                count += 9; // distance, mode, start, far, density, max opacity, far colour, far mix, desaturate
             }
 
             count += 1; // height slot toggle
@@ -95,6 +96,12 @@ namespace HoUrpExtension.Editor.PostProcessing
 
             if (p0.x > 0.5f)
             {
+                var parameters6 = element.FindPropertyRelative("parameters6");
+                Vector4 metric = parameters6.vector4Value;
+                metric.x = EditorGUI.Popup(new Rect(rect.x, y, rect.width, LineHeight), "距离计算",
+                    Mathf.Clamp(Mathf.RoundToInt(metric.x), 0, 2), DepthFogDistances);
+                parameters6.vector4Value = metric;
+                y += LineHeight + LineSpacing;
                 int depthMode = Mathf.Clamp(Mathf.RoundToInt(p0.y), 0, DepthFogDepthModes.Length - 1);
                 depthMode = EditorGUI.Popup(new Rect(rect.x, y, rect.width, LineHeight), "距离曲线", depthMode, DepthFogDepthModes);
                 p0.y = depthMode;

@@ -6,6 +6,7 @@ namespace HoUrpExtension.PostProcessing
     {
         public const string DefaultLayerShaderName = "Hidden/HoUrpExtension/Post/Color/LayerBlit";
 
+        public static readonly int ClockId = Shader.PropertyToID("_HoPostClock");
         public static readonly int IntensityId = Shader.PropertyToID("_Intensity");
         public static readonly int LayerBlendModeId = Shader.PropertyToID("_LayerBlendMode");
         public static readonly int LayerColorId = Shader.PropertyToID("_LayerColor");

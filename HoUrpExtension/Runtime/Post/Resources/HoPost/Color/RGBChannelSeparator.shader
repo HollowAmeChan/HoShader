@@ -25,6 +25,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/RGBChannelSeparator"
 
             float _Intensity;
             float4 _LayerParams0;
+            float4 _LayerParams1, _LayerParams2, _LayerParams3;
 
             half4 SelectChannel(half4 source, int channel)
             {
@@ -62,6 +63,12 @@ Shader "Hidden/HoUrpExtension/Post/Color/RGBChannelSeparator"
                     return source;
                 }
 
+                if (round(_LayerParams0.x) == 5)
+                {
+                    float3 result = float3(dot(source.rgb, _LayerParams1.xyz),
+                        dot(source.rgb, _LayerParams2.xyz), dot(source.rgb, _LayerParams3.xyz));
+                    return half4(clamp(lerp(source.rgb, result, intensity), -65504, 65504), source.a);
+                }
                 half4 selected = SelectChannel(source, (int)round(_LayerParams0.x));
                 return lerp(source, selected, intensity);
             }

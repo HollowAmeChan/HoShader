@@ -41,24 +41,28 @@ namespace HoUrpExtension.PostProcessing
             return state;
         }
 
-        private static bool ShouldRefreshChangeFrameRateState(ChangeFrameRateState state, HoPostLayer layer, out int targetFrameRate, out double now)
+        internal static bool ShouldCapture(ChangeFrameRateState state, Camera camera, in HoPostRuntimeLayer runtime)
         {
-            targetFrameRate = GetChangeFrameRateTargetFrameRate(layer);
-            now = Time.realtimeSinceStartupAsDouble;
-            if (state.targetFrameRate != targetFrameRate)
+            int rate = GetChangeFrameRateTargetFrameRate(runtime.settings);
+            var clock = runtime.clock;
+            bool cut = CameraOutput.HoCameraHistory.Changed(camera, ref state.cutVersion);
+            bool reset = !state.isValid || state.targetFrameRate != rate || !ReferenceEquals(state.epoch, clock.epoch);
+            state.epoch = clock.epoch;
+            state.targetFrameRate = rate;
+            if (clock.Bound)
             {
-                state.targetFrameRate = targetFrameRate;
-                state.nextUpdateTime = 0.0;
-                state.isValid = false;
+                // A jump cannot reconstruct an upstream camera image. Capture the first
+                // available frame in a new bucket or on rewind, never a future frame.
+                double bucket = clock.Bucket(rate);
+                bool capture = reset || cut || clock.seconds < state.lastSeconds || state.bucket != bucket;
+                state.lastSeconds = clock.seconds;
+                state.bucket = bucket;
+                return capture;
             }
-
-            return !state.isValid || now >= state.nextUpdateTime;
-        }
-
-        private static void MarkChangeFrameRateStateRefreshed(ChangeFrameRateState state, int targetFrameRate, double now)
-        {
-            state.isValid = true;
-            state.nextUpdateTime = now + (1.0 / Mathf.Max(1, targetFrameRate));
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (!reset && now < state.nextUpdateTime) return false;
+            state.nextUpdateTime = now + 1.0 / rate;
+            return true;
         }
 
         private TextureHandle RecordChangeFrameRateLayer(
@@ -72,7 +76,7 @@ namespace HoUrpExtension.PostProcessing
             ChangeFrameRateState state = GetChangeFrameRateState(cameraData.camera, runtimeLayer.settings.Id, cameraData.cameraTargetDescriptor);
             TextureHandle frozenFrameTexture = renderGraph.ImportTexture(state.frozenTexture);
 
-            if (ShouldRefreshChangeFrameRateState(state, runtimeLayer.settings, out int targetFrameRate, out double now))
+            if (ShouldCapture(state, cameraData.camera, runtimeLayer))
             {
                 using (var builder = renderGraph.AddRasterRenderPass<PassData>($"{_passName} Change Frame Rate Capture", out PassData passData, _profilingSampler))
                 {
@@ -92,7 +96,7 @@ namespace HoUrpExtension.PostProcessing
                     });
                 }
 
-                MarkChangeFrameRateStateRefreshed(state, targetFrameRate, now);
+                state.isValid = true;
             }
 
             using (var builder = renderGraph.AddRasterRenderPass<PassData>($"{_passName} Change Frame Rate", out PassData passData, _profilingSampler))

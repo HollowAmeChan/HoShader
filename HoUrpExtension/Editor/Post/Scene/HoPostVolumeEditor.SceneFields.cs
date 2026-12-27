@@ -89,6 +89,12 @@ namespace HoUrpExtension.Editor.PostProcessing
                 case HoPostEffect.SkyTyndall:
                     DrawSkyTyndallProperties(rect, ref y, element);
                     break;
+                case HoPostEffect.RegionOutline:
+                    DrawRegionOutlineProperties(rect, ref y, element);
+                    break;
+                case HoPostEffect.SphereFog:
+                    DrawSphereFogProperties(rect, ref y, element);
+                    break;
                 case HoPostEffect.DepthFog:
                     DrawDepthFogProperties(rect, ref y, element);
                     break;
@@ -116,6 +122,10 @@ namespace HoUrpExtension.Editor.PostProcessing
                     return GetPostLightingLineCount(element);
                 case HoPostEffect.SkyTyndall:
                     return GetSkyTyndallLineCount(element);
+                case HoPostEffect.RegionOutline:
+                    return 9; // Normal core fields, two widths and offsets, secondary color with alpha.
+                case HoPostEffect.SphereFog:
+                    return 10; // Header, color, blend, mask, center and five fog controls.
                 case HoPostEffect.DepthFog:
                     // foldout + colour + blend mode + mask switch, then the fog rows
                     return 4 + GetDepthFogLineCount(element);

@@ -22,6 +22,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/SpeedLines"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+            #include "Packages/com.hoshader.urp-extension/Runtime/Post/ShaderLibrary/HoPostClock.hlsl"
 
             float _Intensity;
             float4 _LayerColor;
@@ -102,7 +103,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/SpeedLines"
                 float edgeY = localRaw.y >= 0.0 ? (1.0 - center.y) / absRaw.y : center.y / absRaw.y;
                 float radial = saturate(1.0 / max(min(edgeX, edgeY), 0.0001));
 
-                float frame = floor(_Time.y * stepFps * max(speed, 0.0) * 0.25);
+                float frame = floor(HoPostSeconds() * stepFps * max(speed, 0.0) * 0.25);
                 float mainMask = ColorLayerSpeedLineMask(local, radial, density, 0.0, seed, frame, 1.0, 1.0, coverage, centerBlank, lineWidth, lengthVariation, softness, flicker, brokenAmount);
                 float middleMask = ColorLayerSpeedLineMask(local, radial, density * 0.58 + 5.0, 0.021, seed + 37.0, frame, 0.48, 0.72, coverage * 0.58, centerBlank, lineWidth, lengthVariation, softness, flicker, brokenAmount * 0.75);
                 float fineMask = ColorLayerSpeedLineMask(local, radial, density * 1.72 + 11.0, -0.014, seed + 71.0, frame, 0.22, 0.56, coverage * 0.42, centerBlank, lineWidth, lengthVariation, softness, flicker, brokenAmount * 0.55);

@@ -38,6 +38,11 @@ namespace HoUrpExtension.PostProcessing
                     layer.color = Color.black;
                     layer.parameters0 = new Vector4(0.2f, 1, 0.1f, 0);
                     layer.parameters1 = new Vector4(1, 0, 0, 0);
+                    layer.parameters2 = new Vector4(.5f, .5f, 0, 1);
+                    break;
+                case HoPostEffect.SoftDiffusion:
+                    layer.parameters0 = new Vector4(3, .35f, 2, .5f);
+                    layer.parameters1.x = .05f;
                     break;
                 case HoPostEffect.IrisBlur:
                     layer.parameters0 = new Vector4(0, 1, 1, 0);
@@ -68,8 +73,13 @@ namespace HoUrpExtension.PostProcessing
                 case HoPostEffect.ChangeFrameRate:
                     layer.parameters0 = new Vector4(12, 0, 0, 0);
                     break;
+                case HoPostEffect.RGBChannelSeparator:
+                    layer.parameters1.x = layer.parameters2.y = layer.parameters3.z = 1;
+                    break;
                 case HoPostEffect.RGBSplit:
                     layer.parameters0 = new Vector4(0, 0.35f, 0, 0);
+                    layer.parameters1 = new Vector4(0, 120, 240, 8);
+                    layer.parameters2 = new Vector4(0, 1, 0, 12);
                     break;
                 case HoPostEffect.DownScaleResolution:
                     layer.parameters0 = new Vector4(0, 0, 0, 1);
@@ -96,7 +106,7 @@ namespace HoUrpExtension.PostProcessing
                     break;
                 case HoPostEffect.VignetteCustom:
                     layer.parameters0 = new Vector4(0.5f, 0.5f, 1, 0.5f);
-                    layer.parameters1 = new Vector4(0, 0.5f, 0, 0);
+                    layer.parameters1 = new Vector4(0, 0.5f, 0, 1);
                     break;
                 case HoPostEffect.Tube:
                     layer.parameters0 = new Vector4(0, 0, 1, 0);
@@ -104,6 +114,8 @@ namespace HoUrpExtension.PostProcessing
                 case HoPostEffect.VHS:
                     layer.parameters0 = new Vector4(0, 0, 0, 1);
                     layer.parameters1 = new Vector4(1, 0, 0, 1);
+                    layer.parameters2 = new Vector4(6, .25f, 1, .25f);
+                    layer.parameters3 = new Vector4(0, 1, 0, 0);
                     break;
                 case HoPostEffect.Gradient:
                     layer.blendMode = HoPostBlendMode.SoftLight;
@@ -117,9 +129,12 @@ namespace HoUrpExtension.PostProcessing
                     layer.parameters0 = new Vector4(1, 0, 2, 0);
                     layer.parameters1 = new Vector4(0.2f, 0, 0, 1);
                     layer.parameters2 = new Vector4(3, 180, 0, 0);
+                    layer.parameters3 = new Vector4(0, 48, 3, 0);
                     break;
                 case HoPostEffect.ToonMap:
                     layer.parameters0 = new Vector4(2, 0, 0, 0);
+                    layer.parameters1 = new Vector4(0, .08f, .65f, 2);
+                    layer.parameters2.x = 1;
                     break;
                 case HoPostEffect.CenterColorCorrection:
                     layer.parameters0 = new Vector4(0.18f, 0, 0, 0);
@@ -163,6 +178,10 @@ namespace HoUrpExtension.PostProcessing
                 case HoPostEffect.GlitchArt:
                     layer.parameters0 = new Vector4(0.18f, 0.34f, 0.24f, 0.12f);
                     layer.parameters1 = new Vector4(0.42f, 1.10f, 0.04f, 7);
+                    layer.parameters2 = new Vector4(0, 8, 1, 0);
+                    layer.parameters3 = new Vector4(8, 4, 1, 2);
+                    layer.parameters4 = new Vector4(48, 24, 12, 4);
+                    layer.parameters5 = new Vector4(1, 1, .5f, 0);
                     break;
                 case HoPostEffect.PrismFracture:
                     layer.parameters0 = new Vector4(0.5f, 0.5f, 0.42f, 0.12f);
@@ -225,7 +244,18 @@ namespace HoUrpExtension.PostProcessing
                     layer.parameters0 = new Vector4(0.35f, -45, 0.85f, 6);
                     layer.parameters1 = new Vector4(1, 0, 0, 1);
                     break;
+                case HoPostEffect.RegionOutline:
+                    layer.useMask = true;
+                    layer.parameters0 = new Vector4(2, 1, 1, 2.5f);
+                    layer.parameters1 = new Vector4(.1f, .25f, 1, 1);
+                    break;
+                case HoPostEffect.SphereFog:
+                    layer.color = new Color(.6f, .7f, .8f, 1);
+                    layer.parameters0 = new Vector4(0, 0, 0, 5);
+                    layer.parameters1 = new Vector4(.15f, .6f, .2f, 0);
+                    break;
                 case HoPostEffect.DepthFog:
+                    layer.parameters6.x = 1; // Eye depth, independent of desaturation.
                     layer.color = new Color(0.66f, 0.71f, 0.76f, 1);
                     layer.parameters0 = new Vector4(1, (float)HoPostFogDepthMode.Exponential, 5, 400);
                     layer.parameters1 = new Vector4(0.01f, 0.6f, 1, 0.3f);
@@ -248,6 +278,8 @@ namespace HoUrpExtension.PostProcessing
                     layer.parameters1 = new Vector4(10, 30, 18, 1);
                     layer.parameters2 = new Vector4(5, 1, 0, 0);
                     layer.parameters3 = new Vector4(3, 1.35f, 1, 1);
+                    layer.parameters6 = new Vector4(0, .25f, .5f, 0);
+                    layer.parameters7 = new Vector4(1, 4, 1, 1);
                     break;
                 case HoPostEffect.PostLighting:
                     layer.color = new Color(1, 0.82f, 0.55f, 1);
@@ -268,6 +300,18 @@ namespace HoUrpExtension.PostProcessing
                     layer.parameters3 = new Vector4(0.68f, 0, 1, 1);
                     layer.parameters4 = new Vector4(0, 1, 90, 0);
                     layer.parameters5 = new Vector4(0.06f, 1.2f, 0, 0.99f);
+                    break;
+                case HoPostEffect.StageGrade:
+                    // Linear RGB gains, radii in image heights. New layers are neutral.
+                    layer.parameters0 = new Vector4(0, 1, 1, 0);
+                    layer.parameters1 = layer.parameters2 = new Vector4(1, 1, 1, 2);
+                    layer.parameters3 = layer.parameters12 = new Vector4(1, 1, 1, 0);
+                    layer.parameters4 = new Vector4(.25f, .65f, .45f, .6f);
+                    layer.parameters5 = new Vector4(.75f, .65f, .45f, .6f);
+                    layer.parameters6 = layer.parameters7 = layer.parameters8 = layer.parameters9 = new Vector4(1, 1, 1, 0);
+                    layer.parameters10 = new Vector4(0, 0, .5f, 0);
+                    layer.parameters11 = new Vector4(.006f, .19f, .2f, .84f);
+                    layer.invertMask = true;
                     break;
                 case HoPostEffect.LevelAdjustment:
                     layer.parameters0 = new Vector4(0, 1, 1, 0);

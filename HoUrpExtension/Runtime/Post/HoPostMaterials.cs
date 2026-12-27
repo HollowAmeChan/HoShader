@@ -35,7 +35,7 @@ namespace HoUrpExtension.PostProcessing
 
             // Recorded draws keep their material until the graph executes. A separate
             // instance per draw also prevents writes to a user's source material.
-            if (index == slots.Count) slots.Add(null);
+            while (index >= slots.Count) slots.Add(null);
             Material result = slots[index];
             if (result == null || result.shader != shader)
             {
@@ -43,8 +43,12 @@ namespace HoUrpExtension.PostProcessing
                 slots[index] = result = CoreUtils.CreateEngineMaterial(shader);
             }
             if (source != null) result.CopyPropertiesFromMaterial(source);
-            if (layer.effect == HoPostEffect.LevelAdjustment && source == null && layer.shaderOverride == null)
+            if (effect.Mask == HoPostMask.Coverage && source == null && layer.shaderOverride == null)
                 CoreUtils.SetKeyword(result, "HO_POST_REGION", layer.NeedsMask);
+            if (layer.effect == HoPostEffect.Glow && source == null && layer.shaderOverride == null)
+                CoreUtils.SetKeyword(result, "HO_POST_STAR_PROFILE", Mathf.RoundToInt(layer.parameters0.w) == 2 && layer.parameters3.x > .5f);
+            if (layer.effect == HoPostEffect.DepthOfField && source == null && layer.shaderOverride == null)
+                CoreUtils.SetKeyword(result, "HO_POST_FOCUS_BAND", layer.parameters0.x >= .5f && layer.parameters6.x > .5f);
             return result;
         }
 

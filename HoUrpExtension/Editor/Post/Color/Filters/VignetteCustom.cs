@@ -47,6 +47,7 @@ namespace HoUrpExtension.Editor.PostProcessing
             y = DrawColorLayerCenterRadiusViewControlButton(rect, y, element);
 
             Vector4 vignetteParams = parameters0.vector4Value;
+            Vector2 originalCenter = vignetteParams;
             y = DrawSliderLine(rect.x, y, rect.width, "中心 X", vignetteParams.x, 0.0f, 1.0f, value => vignetteParams.x = value);
             y = DrawSliderLine(rect.x, y, rect.width, "中心 Y", vignetteParams.y, 0.0f, 1.0f, value => vignetteParams.y = value);
             y = DrawSliderLine(rect.x, y, rect.width, "半径", vignetteParams.z, 0.0f, 2.0f, value => vignetteParams.z = value);
@@ -55,6 +56,9 @@ namespace HoUrpExtension.Editor.PostProcessing
 
             // 色散：x 是开关、y 是强度。强度只在开关打开时被 shader 读，所以默认值不会改变旧观感。
             Vector4 dispersionParams = parameters1.vector4Value;
+            if ((Vector2)vignetteParams != originalCenter) dispersionParams.w = 1;
+            dispersionParams.z = EditorGUI.Toggle(new Rect(rect.x, y, rect.width, LineHeight), "随画幅拉伸", dispersionParams.z > .5f) ? 1 : 0;
+            y += LineHeight + LineSpacing;
             dispersionParams.x = EditorGUI.Toggle(new Rect(rect.x, y, rect.width, LineHeight), "色散", dispersionParams.x > 0.5f) ? 1.0f : 0.0f;
             y += LineHeight + LineSpacing;
             y = DrawSliderLine(rect.x, y, rect.width, "色散强度", dispersionParams.y, 0.0f, 1.0f, value => dispersionParams.y = value);

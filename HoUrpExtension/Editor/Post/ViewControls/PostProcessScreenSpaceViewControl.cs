@@ -213,7 +213,7 @@ namespace HoUrpExtension.Editor.PostProcessing
             }
         }
 
-        public static void DrawDashedCircle(Vector2 center, float radius, Color color, float thickness = 1.0f, float dashLength = 7.0f, float gapLength = 5.0f)
+        public static void DrawDashedCircle(Vector2 center, float radius, Color color, float thickness = 1.0f, float dashLength = 7.0f, float gapLength = 5.0f, float heightScale = 1.0f)
         {
             if (Event.current.type != EventType.Repaint || radius <= 0.001f)
             {
@@ -227,7 +227,7 @@ namespace HoUrpExtension.Editor.PostProcessing
             for (int i = 1; i <= steps; i++)
             {
                 float angle = ((float)i / steps) * Mathf.PI * 2.0f;
-                Vector2 next = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+                Vector2 next = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle) * heightScale) * radius;
                 if (drawSegment)
                 {
                     DrawLine(previous, next, color, thickness);

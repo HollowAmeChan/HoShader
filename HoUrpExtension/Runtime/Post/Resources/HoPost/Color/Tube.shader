@@ -22,6 +22,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/Tube"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+            #include "Packages/com.hoshader.urp-extension/Runtime/Post/ShaderLibrary/HoPostClock.hlsl"
 
             float _Intensity;
             float _LayerTextureEnabled;
@@ -142,7 +143,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/Tube"
 
             float2 ApplyGateWeave(float2 uv, float mode, float irregularity)
             {
-                float time = _Time.y;
+                float time = HoPostSeconds();
                 float posAmp = ProfileValue(mode, 0.020, 0.020, 0.020, 0.010);
                 float posFreq = ProfileValue(mode, 20.0, 20.0, 15.0, 10.0);
                 float rotAmp = ProfileValue(mode, 0.050, 0.030, 0.020, 0.010);
@@ -171,7 +172,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/Tube"
 
             float3 ApplyFilmBreathColor(float3 color, float mode, float irregularity)
             {
-                float time = _Time.y;
+                float time = HoPostSeconds();
                 irregularity *= TubeFilmBreathScale;
 
                 float exposureAmp = ProfileValue(mode, 0.30, 0.20, 0.10, 0.20);
@@ -202,8 +203,8 @@ Shader "Hidden/HoUrpExtension/Post/Color/Tube"
 
                 irregularity *= TubeGateWeaveMotionScale;
                 float lineIndex = floor(uv.y * _ScreenParams.y / 3.0);
-                float horizontal = (Hash12(float2(lineIndex, floor(_Time.y * 24.0))) - 0.5) * 0.0066 * irregularity;
-                float vertical = sin(_Time.y * 0.99 * 6.2831853 + Hash12(float2(floor(_Time.y * 25.0), 4.7)) * 6.2831853) * 0.0032 * irregularity;
+                float horizontal = (Hash12(float2(lineIndex, HoPostFrame24())) - 0.5) * 0.0066 * irregularity;
+                float vertical = sin(HoPostSeconds() * 0.99 * 6.2831853 + Hash12(float2(floor(HoPostSeconds() * 25.0), 4.7)) * 6.2831853) * 0.0032 * irregularity;
                 return uv + float2(horizontal, vertical);
             }
 
@@ -303,7 +304,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/Tube"
                 color = ApplyTubeBleeding(uv, color, mode);
                 color = ApplyMotionTrail(uv, color, mode, motionTrail);
 
-                float time = _Time.y;
+                float time = HoPostSeconds();
                 float exposureNoise = Hash12(float2(floor(time * 16.0), mode + 21.0));
                 color = (color - 0.5) * (1.0 + (exposureNoise - 0.5) * 0.10 * irregularity * TubeFilmBreathScale) + 0.5;
                 color += (Hash12(baseUV * _ScreenParams.xy + floor(time * 24.0)) - 0.5) * ProfileValue(mode, 0.035, 0.025, 0.018, 0.010);

@@ -159,8 +159,8 @@ Shader "Hidden/HoUrpExtension/Post/Color/ColorGradingCustom"
                 float luminance = ColorLayerLuminance(color);
                 float shadowLimit = saturate(_LayerParams6.x);
                 float highlightLimit = saturate(_LayerParams6.y);
-                float shadowWeight = 1.0 - smoothstep(shadowLimit, min(shadowLimit + 0.25, 1.0), luminance);
-                float highlightWeight = smoothstep(max(highlightLimit - 0.25, 0.0), highlightLimit, luminance);
+                float shadowWeight = 1.0 - smoothstep(shadowLimit, max(shadowLimit + .00001, min(shadowLimit + .25, 1.0)), luminance);
+                float highlightWeight = smoothstep(max(highlightLimit - 0.25, 0.0), max(highlightLimit, .00001), luminance);
                 float midtoneWeight = saturate(1.0 - shadowWeight - highlightWeight);
 
                 return color
@@ -177,11 +177,12 @@ Shader "Hidden/HoUrpExtension/Post/Color/ColorGradingCustom"
                 float3 lift = PrepareLift(_LayerParams0);
                 float3 gamma = PrepareGamma(_LayerParams1);
                 float3 gain = PrepareGain(_LayerParams2);
-                float3 graded = pow(max(source.rgb + lift, 0.0), gamma) * gain;
+                // Near the gamma wheel minimum, an HDR input can overflow before the HSV conversion.
+                float3 graded = min(pow(max(source.rgb + lift, 0.0), gamma), 65504.0) * gain;
                 graded = ApplyLogWheels(graded);
                 graded = ApplySixColorAdjustments(graded);
 
-                return half4(lerp(source.rgb, graded, saturate(_Intensity)), source.a);
+                return half4(min(lerp(source.rgb, graded, saturate(_Intensity)), 65504.0), source.a);
             }
             ENDHLSL
         }

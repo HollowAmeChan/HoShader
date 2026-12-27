@@ -57,7 +57,8 @@ namespace HoUrpExtension.PostProcessing
             var camera = renderingData.cameraData.camera;
             var volume = GetVolumeComponent();
             ramps.PruneUnusedLayers(Time.frameCount);
-            if (!ShouldRender(in renderingData, volume))
+            var playback = HoPostPlayback.Resolve(camera, volume);
+            if (!ShouldRender(in renderingData, volume, playback))
             {
                 HoAttributeCompositeConsumerRegistry.Remove(this, camera);
                 if (camera.cameraType == CameraType.Game && (volume == null || !volume.IsActive())) materials.Trim(0);
@@ -67,7 +68,7 @@ namespace HoUrpExtension.PostProcessing
                 return;
             }
 
-            BuildRuntimeLayers(volume, camera);
+            BuildRuntimeLayers(volume, camera, playback);
             if (lighting.Count > 0)
             {
                 EnsureRTLightingMaterial();
@@ -106,34 +107,46 @@ namespace HoUrpExtension.PostProcessing
             lighting.Clear();
         }
 
-        private bool ShouldRender(in RenderingData renderingData, HoPostVolume volume)
+        private bool ShouldRender(in RenderingData renderingData, HoPostVolume volume, HoPostPlayback playback)
         {
-            if (!isActive || settings == null || volume == null || !volume.IsActive()) return false;
+            if (!isActive || settings == null || !HoVolumeActivation.IsEnabled(volume, volume?.Enable)) return false;
+            // A checked layer can start at zero. Only the explicit camera binding may raise its intensity.
+            if (playback == null && !volume.IsActive()) return false;
             var type = renderingData.cameraData.cameraType;
             return type == CameraType.Game || type == CameraType.SceneView && volume.ShowInSceneView.value;
         }
 
-        private void BuildRuntimeLayers(HoPostVolume volume, Camera camera)
+        private void BuildRuntimeLayers(HoPostVolume volume, Camera camera, HoPostPlayback playback)
         {
             runtimeLayers.Clear();
             lighting.Clear();
             queries.Clear();
             semanticNames.Clear();
             inputs = HoPostInputs.None;
+            var samples = playback?.IndexLayers();
+            int materialSlots = 0;
             foreach (var layer in volume.layers.value)
             {
-                if (layer == null || !layer.IsActive) continue;
-                var definition = HoPostCatalog.Get(layer.effect);
+                if (layer == null || !layer.CanRender || !HoPostCatalog.TryGet(layer.effect, out var definition)) continue;
+                HoPostSample sample = samples?.ForLayer(layer) ?? default;
+                if (!(sample.Intensity(layer) > 0))
+                {
+                    // Pulsing one effect should not rebuild every following material.
+                    // Reserve its position without requesting a texture or creating a material.
+                    if (sample.ControlsIntensity) materialSlots++;
+                    continue;
+                }
                 if (definition.Stage == HoPostStage.BeforeTransparents && HoLightingMix.TryCreate(layer, out var mix))
                 {
                     lighting.Add(mix);
                 }
                 else
                 {
-                    Material material = materials.Resolve(layer, definition, settings, runtimeLayers.Count);
+                    Material material = materials.Resolve(layer, definition, settings, materialSlots);
                     if (material == null) continue;
+                    materialSlots++;
                     var item = new HoPostRuntimeLayer(layer, material,
-                        layer.effect == HoPostEffect.GradientMap ? ramps.GetRamp(layer) : null);
+                        layer.effect == HoPostEffect.GradientMap ? ramps.GetRamp(layer) : null, sample, playback?.Clock ?? default);
                     runtimeLayers.Add(item);
                     inputs |= item.inputs;
                 }
@@ -151,7 +164,7 @@ namespace HoUrpExtension.PostProcessing
             HoACDemandResources resources = HoACDemandResources.None;
             if ((inputs & HoPostInputs.Outline) != 0) resources |= HoACDemandResources.Outline;
             if ((inputs & HoPostInputs.Geometry) != 0) resources |= HoACDemandResources.Geometry;
-            materials.Trim(runtimeLayers.Count);
+            materials.Trim(materialSlots);
             if (resources != HoACDemandResources.None || queries.Count > 0)
                 HoAttributeCompositeConsumerRegistry.DeclareForCamera(camera, this, "Ho Post", queries, semanticNames, resources);
             else HoAttributeCompositeConsumerRegistry.Remove(this, camera);

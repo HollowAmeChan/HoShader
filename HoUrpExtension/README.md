@@ -1,6 +1,6 @@
 # HoUrpExtension
 
-[扩展手册](Documentation~/index.md) · [帧数据与材质接口](Documentation~/FrameData.md) · [49 项后处理目录](Documentation~/Effects.md) · [相机输出](Documentation~/Output.md)
+[扩展手册](Documentation~/index.md) · [帧数据与材质接口](Documentation~/FrameData.md) · [后处理目录](Documentation~/Effects.md) · [相机输出](Documentation~/Output.md)
 
 HoURP 的 15 对 Renderer Feature 与 Volume 可独立配置。几何和材质写入表面信息，区域登记限定角色与表面，阴影、光追、透明和分层后处理按相机消费这些输入。只做全屏调色时单独启用 Ho 后处理。
 

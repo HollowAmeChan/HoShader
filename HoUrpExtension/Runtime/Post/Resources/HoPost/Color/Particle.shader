@@ -22,6 +22,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/Particle"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+            #include "Packages/com.hoshader.urp-extension/Runtime/Post/ShaderLibrary/HoPostClock.hlsl"
 
             float _Intensity;
             float4 _LayerColor;
@@ -391,7 +392,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/Particle"
 
                 float lifetime = lerp(1.25, 7.5, 1.0 - saturate(fadeSpeed));
                 lifetime *= lerp(0.70, 1.35, random2);
-                float age = frac((_Time.y * max(speed, 0.0) / max(lifetime, 0.001)) + random0.y + layer * 0.131);
+                float age = frac((HoPostSeconds() * max(speed, 0.0) / max(lifetime, 0.001)) + random0.y + layer * 0.131);
                 float fadeIn = smoothstep(0.0, 0.16, age);
                 float fadeOut = 1.0 - smoothstep(lerp(0.46, 0.88, 1.0 - saturate(fadeSpeed)), 1.0, age);
                 float fade = fadeIn * fadeOut;
@@ -414,13 +415,13 @@ Shader "Hidden/HoUrpExtension/Post/Color/Particle"
                 float travel = age * directionStrength * perspectivePush;
                 float2 position = spawn + direction * travel;
 
-                float sway = sin((_Time.y * 1.25 + random2 * 6.2831853 + age * 6.2831853) * max(swayFrequency, 0.0));
-                float noise = ColorLayerParticleFbm(position * max(noiseFrequency, 0.1) + _Time.y * 0.15 + random3 * 11.0) - 0.5;
+                float sway = sin((HoPostSeconds() * 1.25 + random2 * 6.2831853 + age * 6.2831853) * max(swayFrequency, 0.0));
+                float noise = ColorLayerParticleFbm(position * max(noiseFrequency, 0.1) + HoPostSeconds() * 0.15 + random3 * 11.0) - 0.5;
                 float2 side = float2(-direction.y, direction.x);
                 position += side * (sway * drift * 0.10 + noise * turbulence * 0.15 + (random0 - 0.5) * randomness * 0.10);
                 position += float2(
-                    sin(_Time.y * 0.47 + random2 * 7.2),
-                    cos(_Time.y * 0.31 + random3 * 9.1)) * motionNoise * 0.03;
+                    sin(HoPostSeconds() * 0.47 + random2 * 7.2),
+                    cos(HoPostSeconds() * 0.31 + random3 * 9.1)) * motionNoise * 0.03;
 
                 int textureIndex = SelectEnabledFeatherTexture(ColorLayerParticleHash12(cell + layer * 191.7 + 5.3));
                 float localSize = sizeBase * nearScale * lerp(1.0, lerp(0.58, 1.75, random2), saturate(sizeRandom));
@@ -432,7 +433,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/Particle"
                 float2 scale = float2(max(localSize / max(localAspect, 0.0001), 0.0001), max(localSize, 0.0001));
                 float aspect = max(_ScreenParams.x / max(_ScreenParams.y, 1.0), 0.0001);
                 float perspective3D = saturate(rotation3DStrength) * lerp(0.35, 1.0, saturate(directionMode));
-                float flutter = sin(_Time.y * lerp(0.75, 1.6, random2) + age * 6.2831853 + random3 * 8.0);
+                float flutter = sin(HoPostSeconds() * lerp(0.75, 1.6, random2) + age * 6.2831853 + random3 * 8.0);
                 float pitch = (lerp(-1.05, 1.05, random1.y) + dot(direction, float2(0.0, 1.0)) * 0.34 * saturate(directionMode) + flutter * 0.22) * perspective3D;
                 float yaw = (lerp(-1.12, 1.12, random2) + dot(direction, float2(1.0, 0.0)) * 0.38 * saturate(directionMode) + noise * 0.42) * perspective3D;
                 float depthZ = lerp(0.68, 2.25, fakeDepth) * lerp(0.92, 1.18, saturate(directionMode) * age);

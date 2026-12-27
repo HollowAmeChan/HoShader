@@ -1,6 +1,6 @@
 # HoUrpExtension 开发说明
 
-[扩展手册](../../HoUrpExtension/Documentation~/index.md) · [帧数据与类型表](../../HoUrpExtension/Documentation~/FrameData.md) · [图层目录](../../HoUrpExtension/Documentation~/Effects.md) · [验证与发布](Validation.md)
+[后处理计划与进度](PostPlan.md) · [扩展手册](../../HoUrpExtension/Documentation~/index.md) · [帧数据与类型表](../../HoUrpExtension/Documentation~/FrameData.md) · [图层目录](../../HoUrpExtension/Documentation~/Effects.md) · [验证与发布](Validation.md)
 
 HoUrpExtension 在 HoShader 内独立打包，面向 Windows、Unity 6.3、HoURP 17.3、DX12。每个效果拥有自己的 Renderer Feature、Volume 和绘制代码。项目能按镜头选装，纯调色无需接入几何缓冲和光追。
 

@@ -21,7 +21,32 @@ Shader "Hidden/HoUrpExtension/Post/Color/ToonMap"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
 
             float _Intensity;
-            float4 _LayerParams0; // x: mode, 0 = None, 1 = Neutral, 2 = ACES
+            float4 _LayerParams0; // 0 passthrough, 1 Neutral, 2 ACES, 3 adjustable
+            float4 _LayerParams1; // black, toe end, shoulder start, toe exponent
+            float4 _LayerParams2; // shoulder exponent
+
+            float3 AdjustableCurve(float3 color)
+            {
+                color = max(0, color - max(0, _LayerParams1.x));
+                float x = max(color.r, max(color.g, color.b));
+                float shoulder = clamp(_LayerParams1.z, .1, .95);
+                float toe = clamp(_LayerParams1.y, 0, shoulder);
+                // Join both ends to the linear segment at slope 1 and keep RGB ratios.
+                if (x < toe && x > 0)
+                {
+                    float power = clamp(_LayerParams1.w, 1, 4);
+                    float t = pow(x / toe, power);
+                    return color * ((toe * power * t / (1 + (power - 1) * t)) / x);
+                }
+                if (x > shoulder)
+                {
+                    float power = clamp(_LayerParams2.x, .25, 4);
+                    float t = (x - shoulder) / ((1 - shoulder) * power);
+                    float mapped = 1 - (1 - shoulder) * pow(1 + t, -power);
+                    return color * (mapped / x);
+                }
+                return color;
+            }
 
             float3 ApplyColorLayerToonMap(float3 color, float mode)
             {
@@ -37,6 +62,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/ToonMap"
                     return saturate(NeutralTonemap(color));
                 }
 
+                if (mode == 3) return AdjustableCurve(color);
                 return saturate(AcesTonemap(unity_to_ACES(color)));
             }
 

@@ -22,6 +22,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/FilmBreathGateWeave"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+            #include "Packages/com.hoshader.urp-extension/Runtime/Post/ShaderLibrary/HoPostClock.hlsl"
 
             float _Intensity;
             float _LayerTextureEnabled;
@@ -99,7 +100,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/FilmBreathGateWeave"
 
             float2 ApplyGateWeave(float2 uv, float mode, float amount)
             {
-                float time = _Time.y;
+                float time = HoPostSeconds();
                 float posAmp = ProfileValue(mode, 0.020, 0.020, 0.010, 0.010);
                 float posFreq = ProfileValue(mode, 20.0, 20.0, 20.0, 20.0);
                 float rotAmp = ProfileValue(mode, 0.050, 0.050, 0.020, 0.012);
@@ -145,7 +146,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/FilmBreathGateWeave"
 
             float3 ApplyFilmBreath(float3 color, float mode, float amount)
             {
-                float time = _Time.y;
+                float time = HoPostSeconds();
                 float motion = amount * 0.35;
                 float exposureAmp = ProfileValue(mode, 0.20, 0.20, 0.07, 0.07);
                 float exposureFreq = ProfileValue(mode, 15.0, 15.0, 10.0, 9.3);
@@ -188,7 +189,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/FilmBreathGateWeave"
                 float luma = dot(color, float3(0.2126729, 0.7151522, 0.0721750));
                 float3 toned = lerp(luma.xxx, color, 1.0 + saturation);
                 toned = (toned - 0.5) * (1.0 + contrast) + 0.5 + brightness;
-                float frame = floor(_Time.y * 24.0);
+                float frame = HoPostFrame24();
                 toned += (Hash12(float2(frame, frame) + mode) - 0.5) * noiseGain * 0.025;
                 return lerp(color, toned, fade);
             }
@@ -203,7 +204,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/FilmBreathGateWeave"
 
                 float grainSize = max(size, 0.3);
                 float2 tiling = max(_ScreenParams.xy / (128.0 * grainSize), 1.0);
-                float frame = floor(_Time.y * 60.0);
+                float frame = HoPostFrame60();
                 float2 grainCell = floor((uv * tiling + frame * float2(0.06711056, 0.00583715)) * 128.0);
                 float3 noise = Hash32(grainCell);
                 float luma = sqrt(dot(saturate(color), float3(0.2126729, 0.7151522, 0.0721750)));

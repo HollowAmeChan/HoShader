@@ -26,6 +26,10 @@ description: 配置、排查或修改 HoShader 的 HoUrpExtension 渲染包。�
 - **声明资源。** 新通道使用 `RecordRenderGraph`，声明全部读写。`TextureHandle` 的有效范围仅限当前图。跨帧历史由各效果持有，在当前图重新导入。覆盖切镜、失效、重分配、停用、销毁与在途 GPU 资源释放。共享逻辑放入 Core 或对应的查询接口，检查模块循环依赖。参见[架构与实现](../../../docs/HoUrpExtension/README.md)。
 - **新增图层。** 保持 `HoPostEffect` 既有编号。核对 `HoPostCatalog` 的浏览器入口、时机、遮罩和 Shader，并同时维护 `HoPostDefaults`、检查器和资源。创建用 `HoPostLayer.Create`，复制用 `Duplicate`，排序保留原 ID。历史按相机与图层 ID 隔离。对照调整前后的预设、撤销、重载与构建裁剪。
 
+## 后处理时间表
+
+先读[脚本时间表](../../../HoUrpExtension/Documentation~/PostTimeline.md)与[计划和验收范围](../../../docs/HoUrpExtension/PostPlan.md)。通过 `HoPostTimeline.Describe` 导出实际 Profile 的图层 ID、字段和值域。按 Schema 和清单校验后再绑定。保留 Volume 开关、图层顺序与 RT 的生产条件。切镜与降帧预热分开验证。
+
 ## 按改动验证
 
 在 HoShader 仓库根目录做静态检查。`--worktree` 包含当前未跟踪但未被忽略的文件。公共编码以仓库 `ShaderLibrary~` 为源，检查同步时保留 `--check`。

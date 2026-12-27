@@ -20,7 +20,8 @@ Shader "Hidden/HoUrpExtension/Post/Color/Glow"
         float4 _LayerColor;
         float4 _LayerParams0; // x threshold, y soft knee, z radius, w type
         float4 _LayerParams1; // x intensity, y saturation, z contrast, w opacity
-        float4 _LayerParams2; // x star count, y star rotation angle
+        float4 _LayerParams2; // xy star axes and angle, z diffusion stops (CPU)
+        float4 _LayerParams3; // enhanced star, length in pixels (CPU), attenuation in stops, dispersion
         float _Radius;
         float _Angle;
         TEXTURE2D_X(_OriginalTex);
@@ -91,12 +92,56 @@ Shader "Hidden/HoUrpExtension/Post/Color/Glow"
             return color;
         }
 
+        #if defined(HO_POST_STAR_PROFILE)
+        float3 StarPair(float2 uv, float2 offset)
+        {
+            return SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv - offset, 0).rgb
+                 + SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv + offset, 0).rgb;
+        }
+
+        float3 StarProfile(float2 uv, int axes)
+        {
+            // Reuse the center once. Every axis and every channel integrates to the
+            // same energy in a constant field, even at maximum dispersion.
+            float3 center = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv, 0).rgb;
+            if (_Radius <= 0) return center;
+            const int taps = 8;
+            float decay = exp2(-clamp(_LayerParams3.z, 0, 12) / taps);
+            float dispersion = .3 * saturate(_LayerParams3.w);
+            float3 total = center * axes;
+            float energy = axes;
+            [loop] for (int i = 0; i < axes; ++i)
+            {
+                float angle = radians(_LayerParams2.y + (180.0 / axes) * i);
+                float2 stepUv = _BlitTexture_TexelSize.xy * float2(cos(angle), sin(angle)) * (_Radius / taps);
+                float weight = 1;
+                [loop] for (int j = 1; j <= taps; ++j)
+                {
+                    float2 d = stepUv * j;
+                    float3 pair = StarPair(uv, d);
+                    [branch] if (dispersion > 0)
+                    {
+                        pair.r = StarPair(uv, d * (1 + dispersion)).r;
+                        pair.b = StarPair(uv, d * (1 - dispersion)).b;
+                    }
+                    weight *= decay;
+                    total += weight * pair;
+                    energy += 2 * weight;
+                }
+            }
+            return total / energy;
+        }
+        #endif
+
         half4 FragDirectional(Varyings input) : SV_Target
         {
             UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
             float2 uv = input.texcoord;
             int mode = (int)round(_LayerParams0.w);
             int count = mode == 2 ? (int)clamp(round(_LayerParams2.x), 1.0, 6.0) : 1;
+            #if defined(HO_POST_STAR_PROFILE)
+            return half4(StarProfile(uv, count), 1.0);
+            #else
             half3 bloom = half3(0.0, 0.0, 0.0);
 
             [unroll]
@@ -111,6 +156,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/Glow"
 
             bloom /= max((float)count, 1.0);
             return half4(bloom, 1.0);
+            #endif
         }
 
         half4 FragComposite(Varyings input) : SV_Target
@@ -153,6 +199,8 @@ Shader "Hidden/HoUrpExtension/Post/Color/Glow"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment FragDirectional
+            #pragma target 4.5
+            #pragma multi_compile_local_fragment _ HO_POST_STAR_PROFILE
             ENDHLSL
         }
 

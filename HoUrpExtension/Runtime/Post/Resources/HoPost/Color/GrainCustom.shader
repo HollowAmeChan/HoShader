@@ -22,6 +22,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/GrainCustom"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+            #include "Packages/com.hoshader.urp-extension/Runtime/Post/ShaderLibrary/HoPostClock.hlsl"
 
             float _Intensity;
             float4 _LayerParams0;
@@ -63,7 +64,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/GrainCustom"
                 float lumContrib = _LayerParams0.z > 0.0001 ? saturate(_LayerParams0.z) : 0.9;
                 float colored = step(0.5, _LayerParams0.w);
                 float2 tiling = max(_ScreenParams.xy / (128.0 * grainSize), 1.0);
-                float frame = floor(_Time.y * 60.0);
+                float frame = HoPostFrame60();
                 float2 phase = frac(float2(frame * 0.06711056, frame * 0.00583715));
                 float2 grainUV = input.texcoord * tiling + phase;
 

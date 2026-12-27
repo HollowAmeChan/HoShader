@@ -26,13 +26,13 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private int GetGlowLineCount(SerializedProperty element)
         {
-            int count = 8;
+            int count = 9;
             SerializedProperty parameters0 = element?.FindPropertyRelative("parameters0");
             if (GetGlowUsesMappedInput(element) && parameters0 != null && parameters0.vector4Value.x > 1.0f)
                 count += 4; // Three warning lines and its corrective button.
             if (GetGlowMode(element) == 2)
             {
-                count += 2;
+                count += element.FindPropertyRelative("parameters3").vector4Value.x > .5f ? 6 : 3;
             }
 
             return count;
@@ -54,6 +54,7 @@ namespace HoUrpExtension.Editor.PostProcessing
             SerializedProperty parameters0 = element.FindPropertyRelative("parameters0");
             SerializedProperty parameters1 = element.FindPropertyRelative("parameters1");
             SerializedProperty parameters2 = element.FindPropertyRelative("parameters2");
+            SerializedProperty parameters3 = element.FindPropertyRelative("parameters3");
             SerializedProperty color = element.FindPropertyRelative("color");
             SerializedProperty enabled = element.FindPropertyRelative("enabled");
 
@@ -68,6 +69,7 @@ namespace HoUrpExtension.Editor.PostProcessing
             Vector4 threshold = parameters0.vector4Value;
             Vector4 look = parameters1.vector4Value;
             Vector4 star = parameters2.vector4Value;
+            Vector4 profile = parameters3.vector4Value;
 
             threshold.x = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight),
                 new GUIContent("阈值", "按当前图像亮度提取发光。Ho 模式的初始输入为 HDR；发光放在色调映射之前时，阈值可以大于 1。"),
@@ -76,6 +78,9 @@ namespace HoUrpExtension.Editor.PostProcessing
             threshold.y = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "阈值平滑", Mathf.Clamp01(threshold.y), 0.0f, 1.0f);
             y += LineHeight + LineSpacing;
             threshold.z = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "半径", Mathf.Clamp(threshold.z, 0.0f, 6.0f), 0.0f, 6.0f);
+            y += LineHeight + LineSpacing;
+            star.z = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), new GUIContent("扩散倍率（档）",
+                "每档将模糊采样间距放大一倍。只调此项时，模糊次数和中间图尺寸不变。"), star.z, -3, 2);
             y += LineHeight + LineSpacing;
             look.x = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "强度", Mathf.Clamp(look.x, 0.0f, 12.0f), 0.0f, 12.0f);
             y += LineHeight + LineSpacing;
@@ -96,6 +101,20 @@ namespace HoUrpExtension.Editor.PostProcessing
                 y += LineHeight + LineSpacing;
                 star.y = EditorGUI.IntSlider(new Rect(rect.x, y, rect.width, LineHeight), "星芒角度", Mathf.Clamp(Mathf.RoundToInt(star.y), 0, 360), 0, 360);
                 y += LineHeight + LineSpacing;
+                bool enhanced = EditorGUI.Toggle(new Rect(rect.x, y, rect.width, LineHeight), "增强星芒", profile.x > .5f);
+                y += LineHeight + LineSpacing;
+                if (enhanced && profile == Vector4.zero) profile = new Vector4(1, 48, 3, 0);
+                profile.x = enhanced ? 1 : 0;
+                if (enhanced)
+                {
+                    profile.y = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "单侧长度（像素）", profile.y, 0, 128);
+                    y += LineHeight + LineSpacing;
+                    profile.z = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "末端衰减（档）", profile.z, 0, 12);
+                    y += LineHeight + LineSpacing;
+                    profile.w = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight),
+                        new GUIContent("星芒色散", "沿各轴分离红蓝。0 使用同一组采样，打开后会增加采样。"), profile.w, 0, 1);
+                    y += LineHeight + LineSpacing;
+                }
             }
 
             bool mappedInput = GetGlowUsesMappedInput(element);
@@ -112,6 +131,7 @@ namespace HoUrpExtension.Editor.PostProcessing
             parameters0.vector4Value = threshold;
             parameters1.vector4Value = look;
             parameters2.vector4Value = star;
+            parameters3.vector4Value = profile;
             EditorGUI.indentLevel--;
         }
 

@@ -22,7 +22,7 @@
 ## 接口与资源
 
 - [六个 URP 材质包](materials.md)列出完整 Shader 菜单、输入要求和材质同步 API。[LWGUI](../LWGUI/Documentation~/index.md)负责分组控件和属性编辑。
-- [HoUrpExtension](../HoUrpExtension/Documentation~/index.md) 提供 [15 对 Feature / Volume](../HoUrpExtension/Documentation~/FrameData.md)、[49 项可添加效果](../HoUrpExtension/Documentation~/Effects.md)与独立的相机输出。
+- [HoUrpExtension](../HoUrpExtension/Documentation~/index.md) 提供 [15 对 Feature / Volume](../HoUrpExtension/Documentation~/FrameData.md)、[可添加效果](../HoUrpExtension/Documentation~/Effects.md)与独立的相机输出。
 - [HoLive 器材规格](../HoLive/Documentation~/Fixtures.md)对应库存资产。[JSON Schema](../HoLive/Documentation~/HoLiveCue.schema.json)与[编排样例](../HoLive/Samples~/Automation/README.md)对应外部控制接口。
 
 ## 同批可选模块
