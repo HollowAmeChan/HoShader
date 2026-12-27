@@ -1,0 +1,103 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &2297932275521437008
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 313562010403075370, guid: d01e76de242cd674fb85078bf9adb620, type: 3}
+      propertyPath: m_Name
+      value: Duo Floor
+      objectReference: {fileID: 0}
+    - target: {fileID: 4835800747425773479, guid: d01e76de242cd674fb85078bf9adb620, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4835800747425773479, guid: d01e76de242cd674fb85078bf9adb620, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4835800747425773479, guid: d01e76de242cd674fb85078bf9adb620, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4835800747425773479, guid: d01e76de242cd674fb85078bf9adb620, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4835800747425773479, guid: d01e76de242cd674fb85078bf9adb620, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4835800747425773479, guid: d01e76de242cd674fb85078bf9adb620, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4835800747425773479, guid: d01e76de242cd674fb85078bf9adb620, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4835800747425773479, guid: d01e76de242cd674fb85078bf9adb620, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4835800747425773479, guid: d01e76de242cd674fb85078bf9adb620, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4835800747425773479, guid: d01e76de242cd674fb85078bf9adb620, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5837813116384453558, guid: d01e76de242cd674fb85078bf9adb620, type: 3}
+      propertyPath: initial.airAngle
+      value: 43.222115
+      objectReference: {fileID: 0}
+    - target: {fileID: 5837813116384453558, guid: d01e76de242cd674fb85078bf9adb620, type: 3}
+      propertyPath: initial.beamPower
+      value: 29
+      objectReference: {fileID: 0}
+    - target: {fileID: 7125728426478188409, guid: d01e76de242cd674fb85078bf9adb620, type: 3}
+      propertyPath: beamAngle
+      value: 43.222115
+      objectReference: {fileID: 0}
+    - target: {fileID: 7125728426478188409, guid: d01e76de242cd674fb85078bf9adb620, type: 3}
+      propertyPath: intensity
+      value: 29
+      objectReference: {fileID: 0}
+    - target: {fileID: 7125728426478188409, guid: d01e76de242cd674fb85078bf9adb620, type: 3}
+      propertyPath: sourceRadius
+      value: 0.9
+      objectReference: {fileID: 0}
+    - target: {fileID: 7125728426478188409, guid: d01e76de242cd674fb85078bf9adb620, type: 3}
+      propertyPath: apertureRadius
+      value: 0.063
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 313562010403075370, guid: d01e76de242cd674fb85078bf9adb620, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3407189482502113281}
+  m_SourcePrefab: {fileID: 100100000, guid: d01e76de242cd674fb85078bf9adb620, type: 3}
+--- !u!1 &1997939924015106170 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 313562010403075370, guid: d01e76de242cd674fb85078bf9adb620, type: 3}
+  m_PrefabInstance: {fileID: 2297932275521437008}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &3407189482502113281
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1997939924015106170}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 113df2a2e44f4992b23f53440e07e17a, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: HoLive.Runtime::HoLive.Fixtures.HoFixtureAperture

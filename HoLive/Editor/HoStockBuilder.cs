@@ -14,6 +14,7 @@ namespace HoLive.Editor
     {
         public const string Root = "Packages/com.hollow.holive/Runtime/Stock";
         public const string LibraryPath = Root + "/Fixtures.asset";
+        public const string ApertureFolder = Root + "/Prefabs/Aperture";
         public static HoFixtureLibrary Load()
         {
             var value = AssetDatabase.LoadAssetAtPath<HoFixtureLibrary>(LibraryPath);
@@ -115,6 +116,7 @@ namespace HoLive.Editor
             catalog.gobos = new[]{Mask(0, "Slats"), Mask(1, "Fan"), Mask(2, "Dots"), Mask(3, "Annulus")};
             BakeFixtures(catalog, 0);
             HoPropBuilder.Bake();
+            if (HoFixtureAperture.Supported) BakeApertureVariants();
         }
 
         static Material OpticalGlass() => Body("Optical", "414248", .59f, .9f, .032f);
@@ -139,6 +141,7 @@ namespace HoLive.Editor
             catalog.emission = Optics();
             BakeFixtures(catalog, (int)HoFixtureModel.Bank8);
             HoKitBuilder.ResetStockLightColours();
+            if (HoFixtureAperture.Supported) BakeApertureVariants();
             AssetDatabase.SaveAssets();
         }
 
@@ -175,7 +178,8 @@ namespace HoLive.Editor
                 var model = (HoFixtureModel)id;
                 bool hanging = mount == 1;
                 string label = model + (hanging ? " Hanging" : " Floor");
-                var rig = catalog.Create(null, label, model, Vector3.zero, hanging);
+                // The original GUIDs are already linked into authored scenes and kits.
+                var rig = catalog.CreateLegacy(null, label, model, Vector3.zero, hanging);
                 try
                 {
                     if (!PrefabUtility.SaveAsPrefabAsset(rig.gameObject, Root + "/Prefabs/" + label + ".prefab"))
@@ -193,6 +197,48 @@ namespace HoLive.Editor
             var catalog = Object.Instantiate(Load());
             Array.Resize(ref catalog.sets, HoFixtureLibrary.Variants);
             BakeFixtures(catalog, 4);
+            if (HoFixtureAperture.Supported) BakeApertureVariants();
+        }
+
+        /// <summary>Rebuild just the optical overrides. Do not rewrite the linked base prefabs.</summary>
+        public static void BakeApertureVariants()
+        {
+            if (!HoFixtureAperture.Supported)
+                throw new InvalidOperationException("Finite apertures need the matching HoUrpExtension package.");
+            CreateFolder(ApertureFolder);
+            CreateFolder(ApertureFolder + "/Kits");
+            foreach (HoFixtureModel model in Enum.GetValues(typeof(HoFixtureModel)))
+            {
+                BakeAperture(model + " Floor");
+                BakeAperture(model + " Hanging");
+            }
+            foreach (string kit in new[] { "Beam Bridge", "Four PAR Stand", "Deck Edge" })
+                BakeAperture("Kits/" + kit);
+        }
+
+        static void BakeAperture(string label)
+        {
+            string path = ApertureFolder + "/" + label + ".prefab";
+            var original = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "/Prefabs/" + label + ".prefab");
+            if (!original) throw new IOException("Missing base fixture " + label);
+            bool existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            var root = existing ? PrefabUtility.LoadPrefabContents(path) : (GameObject)PrefabUtility.InstantiatePrefab(original);
+            try
+            {
+                foreach (var lamp in root.GetComponentsInChildren<HoFixture>(true))
+                {
+                    if (!HoFixtureLibrary.SetLensDefaults(lamp)) throw new InvalidOperationException(lamp.address);
+                    lamp.Apply(lamp.initial, new HoLiveTime(0));
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(lamp);
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(lamp.volume);
+                }
+                if (!PrefabUtility.SaveAsPrefabAsset(root, path)) throw new IOException(path);
+            }
+            finally
+            {
+                if (existing) PrefabUtility.UnloadPrefabContents(root);
+                else Object.DestroyImmediate(root);
+            }
         }
     }
 }

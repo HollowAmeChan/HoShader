@@ -1,0 +1,235 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &7209839929149148102
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 14304904853015105, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: initial.airAngle
+      value: 26.968203
+      objectReference: {fileID: 0}
+    - target: {fileID: 14304904853015105, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: initial.beamPower
+      value: 36
+      objectReference: {fileID: 0}
+    - target: {fileID: 1145322931838747233, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1145322931838747233, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1145322931838747233, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1145322931838747233, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1145322931838747233, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1145322931838747233, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1145322931838747233, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1145322931838747233, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1145322931838747233, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1145322931838747233, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3959444737328956952, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: beamAngle
+      value: 26.968203
+      objectReference: {fileID: 0}
+    - target: {fileID: 3959444737328956952, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: intensity
+      value: 36
+      objectReference: {fileID: 0}
+    - target: {fileID: 3959444737328956952, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: sourceRadius
+      value: 0.86
+      objectReference: {fileID: 0}
+    - target: {fileID: 3959444737328956952, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: apertureRadius
+      value: 0.076341584
+      objectReference: {fileID: 0}
+    - target: {fileID: 3970500611473175064, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: beamAngle
+      value: 16.116308
+      objectReference: {fileID: 0}
+    - target: {fileID: 3970500611473175064, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: intensity
+      value: 68
+      objectReference: {fileID: 0}
+    - target: {fileID: 3970500611473175064, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: sourceRadius
+      value: 1.06
+      objectReference: {fileID: 0}
+    - target: {fileID: 3970500611473175064, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: apertureRadius
+      value: 0.063
+      objectReference: {fileID: 0}
+    - target: {fileID: 4105159703975632785, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: initial.airAngle
+      value: 16.116308
+      objectReference: {fileID: 0}
+    - target: {fileID: 4105159703975632785, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: initial.beamPower
+      value: 68
+      objectReference: {fileID: 0}
+    - target: {fileID: 5793422784245239697, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: m_Name
+      value: Four PAR Stand
+      objectReference: {fileID: 0}
+    - target: {fileID: 6612611179995967187, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: initial.airAngle
+      value: 26.968203
+      objectReference: {fileID: 0}
+    - target: {fileID: 6612611179995967187, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: initial.beamPower
+      value: 36
+      objectReference: {fileID: 0}
+    - target: {fileID: 7855582783553970826, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: beamAngle
+      value: 26.968203
+      objectReference: {fileID: 0}
+    - target: {fileID: 7855582783553970826, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: intensity
+      value: 36
+      objectReference: {fileID: 0}
+    - target: {fileID: 7855582783553970826, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: sourceRadius
+      value: 0.86
+      objectReference: {fileID: 0}
+    - target: {fileID: 7855582783553970826, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: apertureRadius
+      value: 0.076341584
+      objectReference: {fileID: 0}
+    - target: {fileID: 8453815486390001347, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: beamAngle
+      value: 16.116308
+      objectReference: {fileID: 0}
+    - target: {fileID: 8453815486390001347, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: intensity
+      value: 68
+      objectReference: {fileID: 0}
+    - target: {fileID: 8453815486390001347, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: sourceRadius
+      value: 1.06
+      objectReference: {fileID: 0}
+    - target: {fileID: 8453815486390001347, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: apertureRadius
+      value: 0.06299999
+      objectReference: {fileID: 0}
+    - target: {fileID: 8841555774285787978, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: initial.airAngle
+      value: 16.116308
+      objectReference: {fileID: 0}
+    - target: {fileID: 8841555774285787978, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      propertyPath: initial.beamPower
+      value: 68
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 3870556480786741888, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7348203777089009317}
+    - targetCorrespondingSourceObject: {fileID: 6930121412238666443, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8668024284800653534}
+    - targetCorrespondingSourceObject: {fileID: 2479035422160504336, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 915277829629893977}
+    - targetCorrespondingSourceObject: {fileID: 7944523971406454290, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5402297591404988289}
+  m_SourcePrefab: {fileID: 100100000, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+--- !u!1 &298015489992204557 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6930121412238666443, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+  m_PrefabInstance: {fileID: 7209839929149148102}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &8668024284800653534
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 298015489992204557}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 113df2a2e44f4992b23f53440e07e17a, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: HoLive.Runtime::HoLive.Fixtures.HoFixtureAperture
+--- !u!1 &742778664581404116 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7944523971406454290, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+  m_PrefabInstance: {fileID: 7209839929149148102}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &5402297591404988289
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 742778664581404116}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 113df2a2e44f4992b23f53440e07e17a, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: HoLive.Runtime::HoLive.Fixtures.HoFixtureAperture
+--- !u!1 &5073642133607419350 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2479035422160504336, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+  m_PrefabInstance: {fileID: 7209839929149148102}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &915277829629893977
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5073642133607419350}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 113df2a2e44f4992b23f53440e07e17a, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: HoLive.Runtime::HoLive.Fixtures.HoFixtureAperture
+--- !u!1 &5888603486034981190 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3870556480786741888, guid: 83dba1e457b30aa41b339c88ebd82c3a, type: 3}
+  m_PrefabInstance: {fileID: 7209839929149148102}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &7348203777089009317
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5888603486034981190}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 113df2a2e44f4992b23f53440e07e17a, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: HoLive.Runtime::HoLive.Fixtures.HoFixtureAperture

@@ -23,6 +23,68 @@ public static class HoFixtureChecks
         checks.Add("PASS\t" + what);
     }
 
+    static float Aperture(HoFixture lamp)
+    {
+        using var data = new SerializedObject(lamp.volume);
+        return data.FindProperty("apertureRadius")?.floatValue ?? 0;
+    }
+
+    static void CheckApertures(HoFixtureLibrary stock,Transform parent)
+    {
+        foreach (var level in new[] { HoFixtureOutput.Lens, HoFixtureOutput.Surface })
+        {
+            var bare=stock.Create(parent,"Bare",HoFixtureModel.Beam,Vector3.zero,output:level);
+            Check(!bare.volume && !bare.GetComponent<HoFixtureAperture>(),level+" has no beam driver");
+            Object.DestroyImmediate(bare.gameObject);
+        }
+        var old=stock.CreateLegacy(parent,"Existing beam",HoFixtureModel.Beam,Vector3.zero);
+        Check(!old.GetComponent<HoFixtureAperture>() && Aperture(old)==0 && old.initial.beamPower==340 &&
+            old.initial.airAngle==3.8f && old.volume.sourceRadius==.56f,"Legacy factory keeps original beam");
+        Object.DestroyImmediate(old.gameObject);
+
+        if (!HoFixtureAperture.Supported)
+        {
+            var point=stock.Create(parent,"Fallback",HoFixtureModel.Beam,Vector3.zero);
+            Check(!point.GetComponent<HoFixtureAperture>() && !HoFixtureLibrary.SetLensDefaults(point) &&
+                  point.initial.beamPower==340 && point.initial.airAngle==3.8f && point.volume.sourceRadius==.56f &&
+                  point.volume.intensity==340 && point.volume.beamAngle==3.8f,"Older renderer preserves point settings");
+            Object.DestroyImmediate(point.gameObject);
+            return;
+        }
+        var beam=stock.Create(parent,"Scale",HoFixtureModel.Beam,Vector3.zero);
+        var optics=beam.GetComponent<HoFixtureAperture>();
+        parent.localScale=new Vector3(2,.5f,1);
+        beam.transform.localRotation=Quaternion.Euler(0,0,45);
+        beam.Aim(0,0);
+        Check(Mathf.Abs(Aperture(beam)-.109f*.5f)<1e-5f,"Minor axis under rotated non-uniform parent");
+        var state=beam.initial;
+        state.airAngle=7;state.beamPower=37;state.roll=76;state.cookie=stock.gobos[1];
+        parent.localScale=Vector3.one*2;
+        beam.Apply(state,new HoLiveTime(0));
+        Check(Mathf.Abs(Aperture(beam)-.218f)<1e-5f && beam.volume.intensity==37 && beam.volume.beamAngle==7 &&
+            beam.lamp.cookie==state.cookie,"World scale applied once, cue wins and roll leaves radius intact");
+        optics.enabled=false;
+        Check(Aperture(beam)==0,"Disable aperture to return to point emission");
+        parent.localScale=Vector3.one;
+        optics.enabled=true;
+        Check(Mathf.Abs(Aperture(beam)-.109f)<1e-5f,"Re-enable measures current size");
+        Object.DestroyImmediate(beam.gameObject);
+
+        int count=0;
+        foreach (var kit in new[] { "Beam Bridge", "Four PAR Stand", "Deck Edge" })
+        {
+            var path="/Kits/"+kit+".prefab";
+            var original=AssetDatabase.LoadAssetAtPath<GameObject>(HoStockBuilder.Root+"/Prefabs"+path);
+            var variant=AssetDatabase.LoadAssetAtPath<GameObject>(HoStockBuilder.ApertureFolder+path);
+            var lamps=variant.GetComponentsInChildren<HoFixture>(true);
+            Check(PrefabUtility.GetCorrespondingObjectFromSource(variant)==original &&
+                lamps.Select(f=>f.address).SequenceEqual(original.GetComponentsInChildren<HoFixture>(true).Select(f=>f.address)) &&
+                lamps.All(f=>f.GetComponent<HoFixtureAperture>() && Aperture(f)>0),kit+" linked and addressed aperture lights");
+            count+=lamps.Length;
+        }
+        Check(count==14,"All nested kit lights");
+    }
+
     static void ProbeCells(HoFixture f,Camera camera)
     {
         const int dim=512;
@@ -104,6 +166,7 @@ public static class HoFixtureChecks
                 Mathf.Approximately(rim.r,rim.g) && Mathf.Approximately(rim.b,rim.g),
                 "Neutral stock emission and rim");
             Check(stock.gobos.Length==4 && stock.gobos.All(x=>x && x.width==192), "All procedural cookies baked");
+            CheckApertures(stock,space);
             var slots = new HashSet<int>();
             foreach(HoFixtureModel model in Enum.GetValues(typeof(HoFixtureModel)))
             for(int v=0;v<4;v++)
@@ -132,6 +195,13 @@ public static class HoFixtureChecks
                         label+" normalised diffuser normals");
                 }
                 var r=stock.Create(space,label,model,new Vector3(.6f,1.2f,-.83f),hanging,HoFixtureOutput.Volume,compact,0,17,.81f);
+                var extents=g.Lens.bounds.extents;
+                float nominal=Mathf.Min(extents.x,extents.y);
+                if (HoFixtureAperture.Supported)
+                    Check(Mathf.Abs(Aperture(r)-nominal*.81f)<1e-5f && r.initial.airAngle>0 &&
+                        r.volume.beamAngle==r.initial.airAngle && r.volume.intensity==r.initial.beamPower,
+                        label+" actual lens and calibrated initialization");
+                else Check(!r.GetComponent<HoFixtureAperture>(),label+" older renderer fallback");
                 Check(g.Lens.uv2.Select(t=>Mathf.RoundToInt(t.x*r.CellCount)).Distinct().OrderBy(k=>k)
                     .SequenceEqual(Enumerable.Range(0,r.CellCount)),label+" cell address continuity");
                 foreach(var target in new[]{new Vector3(.2f,0,3),new Vector3(-1,2,-3),new Vector3(2,4,0)})
@@ -151,6 +221,18 @@ public static class HoFixtureChecks
                 Check(prefab && prefab.GetComponent<HoFixture>() && prefab.GetComponentsInChildren<MeshFilter>().Length==4 &&
                     prefab.GetComponentsInChildren<MeshRenderer>().All(m=>m.sharedMaterials.All(v=>v)),label+" prefab bindings");
                 var loaded=prefab.GetComponent<HoFixture>();
+                Check(!loaded.GetComponent<HoFixtureAperture>() && Aperture(loaded)==0,label+" base prefab unchanged");
+                if (HoFixtureAperture.Supported)
+                {
+                    var variant=AssetDatabase.LoadAssetAtPath<GameObject>(HoStockBuilder.ApertureFolder+"/"+prefab.name+".prefab");
+                    var optical=variant.GetComponent<HoFixture>();
+                    Check(PrefabUtility.GetCorrespondingObjectFromSource(variant)==prefab && optical.GetComponent<HoFixtureAperture>() &&
+                        Mathf.Abs(Aperture(optical)-nominal)<1e-5f && optical.initial.lightPower==loaded.initial.lightPower &&
+                        optical.initial.angle==loaded.initial.angle && optical.initial.lensPower==loaded.initial.lensPower &&
+                        (optical.initial.beamPower>0)==(loaded.initial.beamPower>0) &&
+                        optical.initial.airAngle==optical.volume.beamAngle && optical.initial.beamPower==optical.volume.intensity,
+                        label+" linked variant, surface, lens, standby and volume");
+                }
                 Check(loaded.initial.color==Color.white && loaded.initial.cells.mix==0 &&
                     loaded.lamp.color==Color.white && Mathf.Approximately(loaded.initial.lensPower,1.12f),
                     label+" neutral lens and spot");

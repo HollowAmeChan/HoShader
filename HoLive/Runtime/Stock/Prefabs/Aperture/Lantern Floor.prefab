@@ -1,0 +1,91 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &6521764706806718892
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 330721761913882377, guid: 601bc9a3524dd1e4a839f76b35ba7f17, type: 3}
+      propertyPath: beamAngle
+      value: 117.55256
+      objectReference: {fileID: 0}
+    - target: {fileID: 330721761913882377, guid: 601bc9a3524dd1e4a839f76b35ba7f17, type: 3}
+      propertyPath: apertureRadius
+      value: 0.117
+      objectReference: {fileID: 0}
+    - target: {fileID: 416709643812545372, guid: 601bc9a3524dd1e4a839f76b35ba7f17, type: 3}
+      propertyPath: initial.airAngle
+      value: 117.55256
+      objectReference: {fileID: 0}
+    - target: {fileID: 3302343161766617654, guid: 601bc9a3524dd1e4a839f76b35ba7f17, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3302343161766617654, guid: 601bc9a3524dd1e4a839f76b35ba7f17, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3302343161766617654, guid: 601bc9a3524dd1e4a839f76b35ba7f17, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3302343161766617654, guid: 601bc9a3524dd1e4a839f76b35ba7f17, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3302343161766617654, guid: 601bc9a3524dd1e4a839f76b35ba7f17, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3302343161766617654, guid: 601bc9a3524dd1e4a839f76b35ba7f17, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3302343161766617654, guid: 601bc9a3524dd1e4a839f76b35ba7f17, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3302343161766617654, guid: 601bc9a3524dd1e4a839f76b35ba7f17, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3302343161766617654, guid: 601bc9a3524dd1e4a839f76b35ba7f17, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3302343161766617654, guid: 601bc9a3524dd1e4a839f76b35ba7f17, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3308008900197635382, guid: 601bc9a3524dd1e4a839f76b35ba7f17, type: 3}
+      propertyPath: m_Name
+      value: Lantern Floor
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 3308008900197635382, guid: 601bc9a3524dd1e4a839f76b35ba7f17, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7355099134423213509}
+  m_SourcePrefab: {fileID: 100100000, guid: 601bc9a3524dd1e4a839f76b35ba7f17, type: 3}
+--- !u!1 &8604583260929438874 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3308008900197635382, guid: 601bc9a3524dd1e4a839f76b35ba7f17, type: 3}
+  m_PrefabInstance: {fileID: 6521764706806718892}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &7355099134423213509
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8604583260929438874}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 113df2a2e44f4992b23f53440e07e17a, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: HoLive.Runtime::HoLive.Fixtures.HoFixtureAperture

@@ -77,6 +77,7 @@ namespace HoLive.Fixtures
         [Tooltip("Optional. A lens-only instance has no Unity Light or volume source.")]
         public Light lamp;
         public HoVolumeLightSource volume;
+        [System.NonSerialized] internal HoFixtureAperture aperture;
         public bool applyOnEnable = true;
         public HoFixtureState initial = HoFixtureState.Default;
         public Vector2 initialPanTilt;
@@ -125,6 +126,7 @@ namespace HoLive.Fixtures
             PanTilt = new Vector2(panDegrees, Mathf.Clamp(tiltDegrees, -90f, 90f));
             pan.localRotation = Quaternion.AngleAxis(PanTilt.x, Vector3.up);
             tilt.localRotation = Quaternion.AngleAxis(-PanTilt.y, Vector3.right);
+            aperture?.Sync();
         }
 
         public void AimAt(Vector3 worldTarget)
@@ -155,6 +157,7 @@ namespace HoLive.Fixtures
             }
             if (volume)
             {
+                aperture?.Sync();
                 volume.enabled = active && state.beamPower > .0001f;
                 volume.stabilizeBeam = state.stabilize;
                 volume.beamAngle = Mathf.Clamp(state.airAngle, 0, 170);

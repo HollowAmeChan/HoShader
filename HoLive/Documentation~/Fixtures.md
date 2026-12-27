@@ -42,13 +42,42 @@ var lamp = library.Create(parent, "balcony/A01", HoFixtureModel.Spot,
 // 采样阶段读取绝对时钟和目标位置。
 var t = new HoLive.HoLiveTime(seconds, 120, 0, 30);
 lamp.AimAt(performer.position + Vector3.up * 1.1f);
-var state = HoFixtureState.Default;
-state.cookie = library.gobos[2];
-state.roll = (float)(t.Beat * 15 % 360);
+var state = lamp.initial;  // 继承当前灯型的体积增益与外角。无 Cookie 时使用灯面口径。
+state.beamPower *= Mathf.Lerp(.6f, 1f, .5f + .5f * Mathf.Cos((float)t.Beat * 2f * Mathf.PI));
 lamp.Apply(state, t);
 ```
 
 创建一次，逐帧调用瞄准与采样。`Lens` 只绘制镜面和机身，`Surface` 增加 Spot Light，`Volume` 再增加 Ho 局部体积光。物理灯、空气增益、发光面分别使用 `lightPower`、`beamPower`、`lensPower`。光柱依赖启用的 Light。`angle` 控制落地范围，`airAngle=0` 跟随它，正值可单独调空气光束宽度。`stabilize` 让窄束扫向摄影机时更稳定。`Blackout()` 同时关闭三路。颜色直接传线性值。材质参数经每个 Renderer 的属性块传入。
+
+## 出光口径与默认体积亮度
+
+新灯可直接拖入 [Aperture 单灯](../Runtime/Stock/Prefabs/Aperture) 或 [Aperture 组合](../Runtime/Stock/Prefabs/Aperture/Kits)。42 个单灯和 Beam Bridge、Four PAR Stand、Deck Edge 三套组合链接原预制件，保留挂点、寻址、材质和灯面颜色。搭配提供 `HoVolumeLightSource.apertureRadius` 的 HoUrpExtension 使用。只在 **SD、Spot、无 Cookie** 时改变空气光束的截面。HD、Cookie、表面投影与阴影继续使用原有光路。
+
+|使用情形|做法|
+|---|---|
+|新建灯具|`library.Create(..., output: HoFixtureOutput.Volume)` 自动按灯面设置半径、空气外角与增益。用 `lamp.initial` 起笔保留该型号的默认值。|
+|保留旧演出|旧场景和基础预制件无自动迁移。按脚本重新生成原版灯光时改用同签名的 `library.CreateLegacy(...)`。旧渲染包缺少口径字段时，`Create` 也会使用原版设置。|
+|旧灯只需有限口径|在有 `HoFixture`、镜片和体积光源的灯具根物体添加 [HoFixtureAperture](../Runtime/Fixtures/HoFixtureAperture.cs)。增益、外角、柔化半径均保持原值。近场可能会更亮。禁用该组件会将口径归零。|
+|旧灯同时采用新标定|对选中的灯调用 `if (HoFixtureLibrary.SetLensDefaults(lamp)) lamp.Apply(lamp.initial, t);` 一次。它替换初始空气外角、体积增益和柔化半径。已编排的灯具请先保存自定义参数。|
+
+口径组件以灯面网格局部 X、Y 包围盒的半轴为基准，投影到垂直于光轴的平面，取变换后椭圆的短半轴。单位为世界米。灯头转动、父级缩放和倾斜吊装时会重新测量。多眼或长条灯按整片灯面拟合一个圆形出光口，每只灯仍只用一个体积光源。自制灯请让镜片平面位于局部 XY，发光口中心与 Emitter 光轴对齐。
+
+下表以原始尺寸标定。空气外角使用全角。按 8 米处的几何束宽计算，新半角的正切等于旧半角的正切减去标称半径除以 8 米。之后缩放只更新口径，逐帧变焦由 `airAngle` 控制。空气增益和 `sourceRadius` 依据均匀介质下的侧视亮度调节，后者控制近场反平方衰减的柔化。亮度随舞台雾密度与曝光变化，远景需要更强光柱时可单独提 `beamPower`。
+
+|型号|出光半径 m|表面外角 °|空气外角 °|体积增益|柔化半径 m|
+|---|---:|---:|---:|---:|---:|
+|Beam|0.109|5|2.24|128|2.08|
+|Spot|0.086|9|7.77|128|2.28|
+|Wash|0.117|30|28.43|46|2.12|
+|Blinder|0.157|42|40.03|30|1.54|
+|Par|0.063|17|16.12|68|1.06|
+|Par7|0.076|28|26.97|36|0.86|
+|Duo|0.063|44|43.22|29|0.90|
+|Matrix25|0.261|52|48.94|18|1.16|
+|Bank8|0.153|44|42.10|20|1.09|
+|FresnelDoor|0.093|33|31.77|38|1.15|
+
+其余 11 款灯具保留零体积增益，已预设各自的口径和空气外角。需要光束时提高 `beamPower`，并保持 `lightPower` 大于零。只输出 `Lens` 或 `Surface` 时不会附加口径组件。`HoFixtureState.Default` 仍是原有通用值，显式传入的编排参数优先。
 
 ## 吊装与音箱
 
@@ -108,6 +137,7 @@ Wash 的第 0 颗在中心，1 至 6 为内圈，7 至 18 为外圈。Blinder �
 | 编辑器入口 | 重建范围 |
 | --- | --- |
 | [HoStockBuilder.Bake](../Editor/HoStockBuilder.cs) | 整库，含材质、图案、灯具、道具和组合 |
+| `HoStockBuilder.BakeApertureVariants()` | 只重建 45 个光学变体。需要先有基础预制件和支持有限口径的渲染包 |
 | `HoStockBuilder.BakeAdditionalFixtures()` | 从 Beam 起的灯具网格和预制件 |
 | `HoStockBuilder.BakeScenicFixtures()` | 从 Bank8 起的灯具、光学材质和带灯组合的中性白光 |
 | [HoPropBuilder.Bake](../Editor/HoPropBuilder.cs) | 单件道具和组合 |

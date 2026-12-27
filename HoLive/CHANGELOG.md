@@ -2,6 +2,8 @@
 
 ## 主线增量（v20261220-121830 之后）
 
+- 新建 Volume 灯具通过灯面有效尺寸驱动 SD 无 Cookie 聚光灯的出光口半径。按型号标定体积增益、柔化半径和空气外角。新增 [42 个单灯和 3 套组合的光学变体](Runtime/Stock/Prefabs/Aperture)。
+- 原场景和基础预制件保留原样。脚本需要原版默认值时使用 `HoFixtureLibrary.CreateLegacy`。旧渲染包缺少口径字段时，`Create` 自动沿用原值。参阅[迁移方式和标定表](Documentation~/Fixtures.md#出光口径与默认体积亮度)。
 - 增加 Bank8、Marquee8、Halo12、FresnelDoor、Dome、Lantern 和 Petal7。保留原有型号与槽位，共 21 种灯具、84 组网格、42 个灯具预制件。
 - 单灯、组合与示例静置时使用中性白，库存镜片启用反光杯细节。旧项目手动覆盖和演出颜色保持有效。
 - Equipment Stage 示例切换至紫粉色编排。后排四灯的副色与追逐在播放时应用，保留灯位、寻址及采样时序。

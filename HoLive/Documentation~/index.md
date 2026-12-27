@@ -8,8 +8,8 @@ HoLive 将舞台绑定和演出时间分开。设备清单描述现场有哪些�
 
 | 目标 | 上游 | 接口和产物 |
 | --- | --- | --- |
-| 做固定舞台或可复用灯架 | [库存目录](../Runtime/Stock/Prefabs) 或桁架路径 | 21 款灯具、42 个落地或吊装预制件、15 件道具、6 套嵌套组合。[安装点与拼接尺寸](Equipment.md) |
-| 按需生成器材 | [Fixtures.asset](../Runtime/Stock/Fixtures.asset) 和父级局部坐标 | `HoFixtureLibrary.Create` 创建灯具层级，`HoStructureBuilder.Build` 返回网格与材质槽。[规格和挂点](Fixtures.md) |
+| 做固定舞台或可复用灯架 | [基础库存](../Runtime/Stock/Prefabs) 或 [按灯面出光的变体](../Runtime/Stock/Prefabs/Aperture) | 21 款灯具、42 个落地或吊装基础预制件、15 件道具、6 套嵌套组合。另有 42 个单灯和 3 套组合的有限口径变体。[安装点与拼接尺寸](Equipment.md) |
+| 按需生成器材 | [Fixtures.asset](../Runtime/Stock/Fixtures.asset) 和父级局部坐标 | `HoFixtureLibrary.Create` 按灯面设置体积光，`CreateLegacy` 保留原版默认值，`HoStructureBuilder.Build` 返回网格与材质槽。[规格、口径和挂点](Fixtures.md) |
 | 外部程序或 AI 编排 | `HoLiveInventory.Capture(stageRoot)` 输出的场馆清单 + [JSON Schema](HoLiveCue.schema.json) | `LoadByAddress` 按精确地址绑定局部设备，`Controls` 判断某台设备是否已被接管。[字段、校验与换表](Cues.md) |
 | 复用项目内分组 | `HoGroup[]`、跟随目标和 [Performance.json](../Samples~/Automation/Performance.json) | `Load` 按组名绑定。`SetFrame` 按表内帧率定位，`Sample` 接受秒数 |
 | 同步观众与灯光 | 一个主时钟、灯具与应援区 | `HoFixture.Apply`、`HoAudienceSection.Apply` 更新灯光、材质参数与观众姿态。[输出条件与历史](Rendering.md) |
