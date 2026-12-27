@@ -29,6 +29,7 @@ Shader "Hidden/HoLive/Audience"
             float4 joint : TEXCOORD1;
             float4 seat : TEXCOORD2;
             float4 seed : COLOR;
+            float4 appearance : TEXCOORD3;
             UNITY_VERTEX_INPUT_INSTANCE_ID
         };
         struct Output
@@ -60,7 +61,22 @@ Shader "Hidden/HoLive/Audience"
             brightness = lerp(1, .31 + .69*pow(saturate(drive),2), _HoRhythm.w);
             p = v.pos;
             normal = v.normal;
-            if (v.part.x > .5)
+            if (v.part.x < -.5)
+            {
+                // Optional mesh body, rocking around its own seat pivot in every pass.
+                float3 right = float3(v.seat.x,0,v.seat.y);
+                float roll = .23 * strength * v.part.y * sin(angle);
+                float s, c;
+                sincos(roll, s, c);
+                float3 q = p - v.joint.xyz;
+                float2 a = float2(dot(q,right), q.y);
+                float2 b = float2(dot(normal,right), normal.y);
+                p += right * ((c-1)*a.x + s*a.y);
+                p.y += (c-1)*a.y - s*a.x + strength * v.part.y * .044 * (wave-.5);
+                normal += right * ((c-1)*b.x + s*b.y);
+                normal.y += (c-1)*b.y - s*b.x;
+            }
+            else if (v.part.x > .5)
             {
                 float3 right = float3(v.seat.x,0,v.seat.y);
                 float3 front = float3(-v.seat.y,0,v.seat.x);
@@ -103,7 +119,15 @@ Shader "Hidden/HoLive/Audience"
             o.pos = TransformWorldToHClip(world);
             o.normal = TransformObjectToWorldNormal(n);
             float3 tint = lerp(_HoPrimary.rgb, _HoSecondary.rgb, step(v.seed.y + .0001,_HoCall.z));
-            if (v.part.x > 2.5)
+            if (v.part.x < -.5)
+            {
+                float3 viewDir = GetWorldSpaceNormalizeViewDir(world);
+                float rim = 1 - saturate(dot(o.normal,viewDir));
+                float light = saturate(.42 + .52*o.normal.y + .12*o.normal.x);
+                o.rgb = v.appearance.rgb * (.28 + .60*light + .12*drive)
+                    + tint * (.044 * saturate(_HoRhythm.y) * rim*rim * drive * v.appearance.a);
+            }
+            else if (v.part.x > 2.5)
                 o.rgb = tint * (_HoRhythm.y * lerp(.36,1.17,v.seed.z) * drive);
             else
             {

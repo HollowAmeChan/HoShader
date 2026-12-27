@@ -61,6 +61,8 @@ namespace HoLive.Audience
         public bool applyOnEnable = true;
         [Tooltip("Use an explicit shared material. The package's stock catalog supplies this material.")]
         public Material surface;
+        [Tooltip("Optional mesh appearance. Leave empty for the standard audience. Call Rebuild after changing mesh data.")]
+        public HoAudienceAppearance appearance;
         public int People { get; private set; }
         public int Sticks { get; private set; }
         public Mesh GeneratedMesh => generated;
@@ -86,7 +88,11 @@ namespace HoLive.Audience
         static readonly int Waves = Shader.PropertyToID("_HoWaves");
 
         public static HoAudienceSection Create(Transform parent, string id, Vector3 position, Quaternion rotation,
-            in HoAudienceLayout plan, Material material, int layer = 0)
+            in HoAudienceLayout plan, Material material, int layer = 0) =>
+            Create(parent, id, position, rotation, plan, material, layer, null);
+
+        public static HoAudienceSection Create(Transform parent, string id, Vector3 position, Quaternion rotation,
+            in HoAudienceLayout plan, Material material, int layer, HoAudienceAppearance appearance)
         {
             var go = new GameObject(id);
             go.SetActive(false);
@@ -97,6 +103,7 @@ namespace HoLive.Audience
             section.address = id;
             section.layout = plan;
             section.surface = material;
+            section.appearance = appearance;
             go.SetActive(true);
             return section;
         }
@@ -115,6 +122,15 @@ namespace HoLive.Audience
             if (applyOnEnable) Apply(initial, new HoLiveTime(0));
         }
 
+        /// <summary>Install a different mesh profile once, or pass null to restore the built-in body.</summary>
+        public void SetAppearance(HoAudienceAppearance value)
+        {
+            if (appearance == value) return;
+            appearance = value;
+            if (isActiveAndEnabled) Rebuild();
+            else dirty = true;
+        }
+
         public void Rebuild()
         {
             dirty = false;
@@ -124,7 +140,9 @@ namespace HoLive.Audience
             if (!filter) filter = GetComponent<MeshFilter>();
             ReleaseGenerated();
             if (!surface) return;
-            generated = HoAudienceMesh.Build(layout, out int people, out int sticks);
+            if (appearance && !appearance.ResolveBody(layout.distant))
+                Debug.LogWarning("HoLive: unreadable or invalid audience mesh. Using the standard audience.", this);
+            generated = HoAudienceMesh.Build(layout, appearance, out int people, out int sticks);
             generated.hideFlags = HideFlags.HideAndDontSave;
             People = people; Sticks = sticks;
             filter.sharedMesh = generated;

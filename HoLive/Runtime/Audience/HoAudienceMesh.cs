@@ -8,6 +8,7 @@ namespace HoLive.Audience
     /// <summary>
     /// Low-poly bodies, jointed arms, grips and rods. Position and pose data stay on the GPU.
     /// UV0 = part/side, UV1 = shoulder/upper arm length, UV2 = local right XZ/seat/row.
+    /// Optional body: UV0.x = -1, UV0.y = rocking, UV1 = pivot and scale, UV3 = linear body RGB and tint mask.
     /// Color = phase, palette index, intensity variance, reflectance. One draw per section per pass.
     /// </summary>
     public static class HoAudienceMesh
@@ -31,19 +32,29 @@ namespace HoLive.Audience
             new(1.335f,.119f,.074f), new(1.52f,.102f,.071f), new(1.64f,.085f,.07f)
         };
 
-        public static Mesh Build(HoAudienceLayout layout, out int people, out int sticks)
+        public static Mesh Build(HoAudienceLayout layout, out int people, out int sticks) =>
+            Build(layout, null, out people, out sticks);
+
+        public static Mesh Build(HoAudienceLayout layout, HoAudienceAppearance appearance, out int people, out int sticks)
         {
             int rows = Mathf.Clamp(layout.rows, 1, 60), count = Mathf.Clamp(layout.columns, 1, 160);
             if (rows * count > 2400)
                 throw new ArgumentOutOfRangeException(nameof(layout), "Split large audiences into cullable sections of at most 2400 seats.");
-            int capacity = rows * count * (layout.distant ? 84 : 155);
+            var custom = appearance ? appearance.ResolveBody(layout.distant) : null;
+            // Pull readable data once per section. No extra renderers, materials or per-seat updates.
+            var points = custom ? custom.vertices : null;
+            var directions = custom ? custom.normals : null;
+            var colors = custom ? custom.colors : null;
+            var indices = custom ? custom.GetTriangles(0) : null;
+            int capacity = checked(rows * count * (custom ? points.Length + (layout.distant ? 32 : 40) : layout.distant ? 84 : 155));
+            var appearanceData = custom ? new List<Vector4>(capacity) : null;
             var vertices = new List<Vector3>(capacity);
             var normals = new List<Vector3>(capacity);
             var uv = new List<Vector2>(capacity);
             var pivots = new List<Vector4>(capacity);
             var seats = new List<Vector4>(capacity);
             var palette = new List<Color32>(capacity);
-            var triangles = new List<int>(capacity * 5);
+            var triangles = new List<int>(checked(custom ? rows * count * (indices.Length + 180) : capacity * 5));
             float spacing = Mathf.Max(.38f, layout.spacing), depth = Mathf.Max(.45f, layout.rowDepth);
             int aisles = layout.aisleEvery > 0 ? (count - 1) / layout.aisleEvery : 0;
             float width = (count - 1) * spacing + aisles * layout.aisleWidth;
@@ -70,6 +81,7 @@ namespace HoLive.Audience
                     float a = 2 * Mathf.PI * n / sides;
                     Vector3 dx = Mathf.Cos(a) * right, dz = Mathf.Sin(a) * front;
                     vertices.Add(origin + (dx * ring.x + dz * ring.z + Vector3.up * ring.y) * scale);
+                    appearanceData?.Add(Vector4.zero);
                     normals.Add(dx + dz);
                     uv.Add(part); pivots.Add(shoulder); seats.Add(seat); palette.Add(tint);
                     if (level == 0) continue;
@@ -104,6 +116,30 @@ namespace HoLive.Audience
                 Cap(vertices.Count - n, n, true);
             }
 
+            void CustomBody(float variation)
+            {
+                var c = appearance.pivot;
+                Vector3 origin = Position(c.x, c.y, c.z);
+                float size = scale * Mathf.Max(.0001f, appearance.scale);
+                Vector4 joint = new Vector4(origin.x, origin.y, origin.z, size);
+                // Generate the two colour variants independently of the animated stick palette.
+                Color paint = (variation < appearance.secondaryFraction ? appearance.secondary : appearance.primary).linear;
+                float power = Mathf.Max(0f, appearance.brightness);
+                int start = vertices.Count;
+                Vector2 tag = new Vector2(-1, Mathf.Clamp01(appearance.rocking));
+                for (int i = 0; i < points.Length; i++)
+                {
+                    Vector3 pt = points[i], normal = directions[i];
+                    vertices.Add(origin + size * (pt.x * right + pt.y * Vector3.up + pt.z * front));
+                    normals.Add(normal.x * right + normal.y * Vector3.up + normal.z * front);
+                    uv.Add(tag); pivots.Add(joint); seats.Add(seat); palette.Add(tint);
+                    Color v = colors.Length == points.Length ? colors[i] : Color.white;
+                    Color value = v * Color.Lerp(Color.white, paint, v.a) * power;
+                    appearanceData.Add(new Vector4(value.r, value.g, value.b, v.a));
+                }
+                for (int i = 0; i < indices.Length; i++) triangles.Add(start + indices[i]);
+            }
+
             people = sticks = 0;
             for (int row = 0; row < rows; ++row)
             for (int column = 0; column < count; ++column)
@@ -131,7 +167,15 @@ namespace HoLive.Audience
                 seat = new Vector4(right.x, right.z, (column + .5f) / count, (row + .5f) / rows);
                 tint = new Color(Rand(), Rand(), Rand(), 1);
                 part = Vector2.zero; shoulder = default;
-                if (layout.distant)
+                // Consume exactly the stock random stream, even when a body asset replaces the person.
+                float shirt = layout.distant ? 0 : Rand();
+                float hair = Rand();
+                bool fringe = !layout.distant && Rand() < .29f;
+                if (custom)
+                {
+                    CustomBody(hair);
+                }
+                else if (layout.distant)
                 {
                     tint.a = 82;
                     Tube(basePoint,.16f,1.38f,.128f,.20f,4);
@@ -141,10 +185,13 @@ namespace HoLive.Audience
                     tint.a = 52;
                     Tube(Position(-.093f,0,0),0,.82f,.062f,.091f,4);
                     Tube(Position(.093f,0,0),0,.82f,.062f,.091f,4);
-                    Body(basePoint,Torso,(byte)(82+Rand()*98));
+                    Body(basePoint,Torso,(byte)(82+shirt*98));
                 }
-                Body(Position(0,0,.018f), Head, (byte)(28 + 60 * Rand()));
-                if (!layout.distant && Rand() < .29f) Body(Position(0,0,-.057f), Fringe, tint.a);
+                if (!custom)
+                {
+                    Body(Position(0,0,.018f), Head, (byte)(28 + 60 * hair));
+                    if (fringe) Body(Position(0,0,-.057f), Fringe, tint.a);
+                }
                 ++people;
                 int leading = Rand() < .72f ? 1 : -1;
                 bool pair = Rand() < layout.doubleSticks;
@@ -153,6 +200,23 @@ namespace HoLive.Audience
                 {
                     int side = k == 0 ? leading : -leading;
                     bool raised = k == 0 || pair;
+                    if (custom)
+                    {
+                        if (!raised) continue;
+                        var socket = appearance.stickSocket;
+                        var pivot = Position(side * socket.x, socket.y, socket.z);
+                        float grip = Mathf.Max(0, appearance.gripLength);
+                        shoulder = new Vector4(pivot.x, pivot.y, pivot.z, grip * .5f * scale);
+                        part = new Vector2(2, side);
+                        tint.a = 120;
+                        if (grip > 0) Tube(pivot, 0, grip, .017f, .021f, 4);
+                        part.x = 3;
+                        tint.a = 255;
+                        float diameter = layout.distant ? .027f : .022f;
+                        Tube(pivot, grip, grip + rodLength, diameter, diameter, layout.distant ? 4 : 6);
+                        ++sticks;
+                        continue;
+                    }
                     if (!raised && layout.distant) continue;
                     var origin = Position(side * .184f, 1.32f, .023f);
                     shoulder = new Vector4(origin.x, origin.y, origin.z, .275f * scale);
@@ -185,6 +249,7 @@ namespace HoLive.Audience
                 indexFormat = vertices.Count > 65534 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             mesh.SetVertices(vertices);mesh.SetNormals(normals);mesh.SetColors(palette);
             mesh.SetUVs(0,uv);mesh.SetUVs(1,pivots);mesh.SetUVs(2,seats);
+            if (custom) mesh.SetUVs(3, appearanceData);
             mesh.SetTriangles(triangles,0,true);
             var bounds = mesh.bounds;
             bounds.Expand(new Vector3(2.3f, .72f, 2.3f));

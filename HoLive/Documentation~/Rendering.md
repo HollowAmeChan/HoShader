@@ -36,6 +36,27 @@
 
 `HoAudienceSection.Create` 接父级、地址、局部位置、旋转、布局和材质。`HoAudienceState` 驱动 Still、Sway、Pump、Wave、Jump 以及双色、同步度和相位，不需要每帧重建模型。
 
+### 可替换的观众外观
+
+在 Project 里选择 **Create → HoLive → Audience Appearance**，把生成的 `HoAudienceAppearance` 资产拖到每个区的 `appearance`。空槽继续使用内置人形。源文件、模型和演出配色可以全部放在使用方工程。
+
+| 配置 | 约定 |
+| --- | --- |
+| `body`、`distantBody` | 可读 Mesh，只有一个三角形子网格并带法线。正面朝局部 +Z，+Y 向上，原点是摇摆中心。远区由 `layout.distant` 选择简模，没有有效简模时使用近模。都不可用时区块告警并回退到人形 |
+| `pivot`、`scale`、`rocking` | 以每个座位的地面中心为原点。高度、模型缩放和随节奏摇摆幅度可独立调整 |
+| `stickSocket`、`gripLength` | 右侧握点按座位空间填写，左侧镜像 X。荧光棒独立生成，复用原有单双棒、颜色和动作 |
+| `primary`、`secondary`、`secondaryFraction`、`brightness` | 两种身体色、第二种颜色的比例与整体亮度。网格顶点 RGB 是线性乘数，Alpha 为分区染色权重，0 可保留眼睛等原色。没有顶点色时默认白色且完全染色 |
+
+```csharp
+// 同一个资产可以给多个区使用。传 null 恢复默认外观。
+section.SetAppearance(profile);
+section.Apply(state, time);
+```
+
+首次创建时也可用 `HoAudienceSection.Create(parent, id, position, rotation, plan, material, layer, profile)`。运行时切换用 `SetAppearance`，修改同一外观资产或其网格后调用一次 `Rebuild()`。两者都会重置运动历史，适合在换场或硬切时执行。停用区块在下次启用时重建。
+
+继续使用 `library.audience` 材质。每区合成单网格，复用相同布局和种子能保留座位、随机相位与持棒侧。色彩、深度、法线和运动矢量共享姿态。外观使用顶点色，不复制源模型的材质、纹理、骨骼或动画。内存与席数乘以单体顶点数成正比，建议使用简模并拆区。外观是场馆配置，节目数据仍只驱动应援状态。
+
 ## 运动历史和硬切
 
 连续向前采样且间隔不超过 0.15 秒时，观众保留上次姿态、幅度、同步度和座位波形以计算运动矢量。倒序或跨越更长时间会重置历史。同一渲染帧重复提交相同样本可复用已有运动。暂停后首个绘制帧的机位共享原运动记录，下一帧清除观众自身的速度并保留相机运动。

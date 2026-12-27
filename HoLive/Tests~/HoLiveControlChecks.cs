@@ -49,6 +49,7 @@ public static class HoLiveControlChecks
         l.distant=true;l.seed=984;l.rows=6;l.columns=32;l.step=.36f;l.spacing=.67f;l.radius=25;
         var high=HoAudienceSection.Create(root,"upper bowl",new Vector3(0,2,-11.5f),Quaternion.identity,l,lib.audience);
         mixer.groups=new[]{new HoGroup{id="front",fixtures=f,follow=follow},new HoGroup{id="floor",audience=new[]{crowd,high}}};
+        CheckAppearance(crowd,high);
         mixer.library=lib;
         var info=UnityEditor.PackageManager.PackageInfo.FindForAssetPath(HoStockBuilder.LibraryPath);
         var json=File.ReadAllText(Path.Combine(info.resolvedPath,"Samples~/Automation/Performance.json"));
@@ -249,6 +250,58 @@ public static class HoLiveControlChecks
         mixer.Bind(manual);
         Require(mixer.Controls(high)&&ReferenceEquals(original,mixer.groups)&&!mixer.stageSpace,
             "Rebinding the authored groups restores all targets without changing scene references");
+    }
+
+    // A body is optional, seat timing and individual stick assignments are part of the score.
+    static void CheckAppearance(HoAudienceSection near,HoAudienceSection far)
+    {
+        var skin=ScriptableObject.CreateInstance<HoAudienceAppearance>();
+        var a=new Mesh { name="Custom audience test" };
+        var b=new Mesh { name="Custom audience distant test" };
+        try
+        {
+            a.vertices=new[]{Vector3.zero,Vector3.right,Vector3.up,Vector3.forward};
+            a.triangles=new[]{0,1,2,0,2,3,0,3,1,1,3,2};
+            a.RecalculateNormals();
+            b.vertices=new[]{Vector3.zero,Vector3.right,Vector3.up};
+            b.triangles=new[]{0,1,2};
+            b.RecalculateNormals();
+            skin.body=a;
+            Require(skin.ResolveBody(true)==a,"Missing distant appearance uses the primary body");
+            skin.distantBody=b;
+            skin.scale=.145f;
+            foreach(var area in new[]{near,far})
+            {
+                var original=area.GeneratedMesh.vertices;
+                int people=area.People,rods=area.Sticks;
+                var expected=RodKeys(area.GeneratedMesh);
+                area.SetAppearance(skin);
+                Mesh mesh=area.GeneratedMesh;
+                var src=area.layout.distant?b:a;
+                Require(area.People==people&&area.Sticks==rods&&expected.SequenceEqual(RodKeys(mesh)),
+                    "Custom body keeps hand, seat, palette and per-stick variation");
+                Require(mesh.subMeshCount==1&&mesh.uv.Count(x=>x.x<-.5f)==people*src.vertexCount&&
+                    mesh.HasVertexAttribute(VertexAttribute.TexCoord3),"Custom body LOD and colour data share one batch");
+                area.SetAppearance(skin);
+                Require(mesh==area.GeneratedMesh,"Reapplying the same appearance keeps the mesh");
+                area.SetAppearance(null);
+                Require(!mesh&&original.SequenceEqual(area.GeneratedMesh.vertices),"Null appearance restores default seats");
+            }
+        }
+        finally
+        {
+            near.SetAppearance(null);far.SetAppearance(null);
+            Object.DestroyImmediate(skin);Object.DestroyImmediate(a);Object.DestroyImmediate(b);
+        }
+
+        static IEnumerable<(Vector4,float,Color32)> RodKeys(Mesh mesh)
+        {
+            var seat=new List<Vector4>();mesh.GetUVs(2,seat);
+            var part=mesh.uv;var color=mesh.colors32;
+            var keys=new List<(Vector4,float,Color32)>();
+            for(int i=0;i<part.Length;i++)if(part[i].x>2.5f)keys.Add((seat[i],part[i].y,color[i]));
+            return keys;
+        }
     }
 
     // Run without -quit. Two real camera contexts share a frame, then the driver
