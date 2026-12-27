@@ -94,7 +94,7 @@ namespace HoUrpExtension.VolumeLight
             return slot < lights.additionalLightsCount ? slot : -1;
         }
 
-        private static Vector4 Beam(Light light, HoVolumeLightSource source, Vector4 attenuation, int cookie, float aperture,
+        private static Vector4 Beam(Light light, HoVolumeLightSource source, Vector4 attenuation, int cookie, float aperture, float beamAngle,
             out float gain, out float tangent)
         {
             gain = 1;
@@ -103,7 +103,7 @@ namespace HoUrpExtension.VolumeLight
             if (light.type != LightType.Spot)
                 return parameters;
             float realAngle = light.spotAngle;
-            float angle = Mathf.Clamp(HoAtmosphereRegion.Finite(source.beamAngle), 0, 179);
+            float angle = Mathf.Clamp(HoAtmosphereRegion.Finite(beamAngle), 0, 179);
             bool independent = angle > 0;
             float halfAngle = (independent ? Mathf.Max(angle, .1f) : realAngle) * Mathf.Deg2Rad * .5f;
             tangent = Mathf.Tan(halfAngle);
@@ -232,6 +232,7 @@ namespace HoUrpExtension.VolumeLight
             var full = new Rect(0, 0, desc.width, desc.height);
             bool crop = useScissor && cameraData.isDefaultViewport && !desc.useDynamicScale && !desc.useDynamicScaleExplicit;
             var vp = cameraData.GetProjectionMatrix() * cameraData.GetViewMatrix();
+            var optics = HoLightOptics.For(cameraData.camera);
             sources.AddRange(HoVolumeLightSource.Active);
             foreach (var source in sources)
             {
@@ -266,9 +267,12 @@ namespace HoUrpExtension.VolumeLight
                     light.spotAngle, light.innerSpotAngle, out var attenuation, out var spotDirection);
                 int cookie = CookieSlot(lights, visibleIndex, light, source);
                 // Neither a missing atlas slot nor an unshadowed HD draw opts into SD optics.
-                float aperture = !point && source.quality == HoVolumeLightQuality.SD && source.apertureRadius > 0 && light.cookie == null
-                    ? Mathf.Min(HoAtmosphereRegion.Finite(source.apertureRadius), light.range) : 0;
-                var beam = Beam(light, source, attenuation, cookie, aperture, out float gain, out float tangent);
+                // A view can opt an unconfigured SD spot into a different air shape, without
+                // mutating the shared light or source during nested camera rendering.
+                var shape = HoLightOptics.Resolve(optics, source);
+                float aperture = !point && source.quality == HoVolumeLightQuality.SD && shape.Aperture > 0 && light.cookie == null
+                    ? Mathf.Min(HoAtmosphereRegion.Finite(shape.Aperture), light.range) : 0;
+                var beam = Beam(light, source, attenuation, cookie, aperture, shape.Angle, out float gain, out float tangent);
                 Rect scissor = crop ? Scissor(vp * lightPose, point, light.range, tangent, aperture, full) : full;
                 int resolution = Mathf.Clamp(Mathf.NextPowerOfTwo(source.shadowResolution), 128, 2048), faces = point ? 6 : 1;
                 int columns = point ? 3 : 1, rows = point ? 2 : 1;
@@ -355,7 +359,7 @@ namespace HoUrpExtension.VolumeLight
                     data.scissor = scissor;
                     data.restrictRaster = scissor != full;
                     data.parameters = new Vector4(intensity, distance, Mathf.Clamp(source.stepCount, 16, 256), anisotropy);
-                    data.shape = new Vector4(Mathf.Max(.01f, source.sourceRadius), Mathf.Clamp(source.edgeSoftness, .001f, 1), tangent, source.jitter ? 1 : 0);
+                    data.shape = new Vector4(Mathf.Max(.01f, shape.Softness), Mathf.Clamp(source.edgeSoftness, .001f, 1), tangent, source.jitter ? 1 : 0);
                     data.shadowParameters = new Vector4(captured || useBake ? shadowStrength : 0, 1f / (resolution * columns), 1f / (resolution * rows), light.shadows == LightShadows.Soft ? 1 : 0);
                     builder.UseTexture(data.depth, AccessFlags.Read);
                     builder.UseTexture(medium.densityTexture, AccessFlags.Read);

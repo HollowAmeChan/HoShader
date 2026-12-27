@@ -8,6 +8,7 @@ HoUrpExtension 使用 **15 对独立的 Renderer Feature 与 Volume**。Renderer
 
 | 目标 | 需要启用或提供的上游 | 下游与核对点 |
 | --- | --- | --- |
+| 按光源绘制镜片星芒或试排出光口径 | 单视图透视相机、深度与世界空间发光面。整束口径还需要有效体积光 | [灯面光刺与相机口径](LightOptics.md) 说明 `HoLightOptics` 的相机隔离与生命周期 |
 | 全屏调色或风格化 | Ho 后处理与至少一个有效图层 | [效果目录](Effects.md)。纯颜色层可单独使用 |
 | 限定角色、服装、发梢 | Ho Region Mask、场景成员与共享名称。材质限定另需 Ho Geometry Buffer 的材质表面和语义 | [选区来源](FrameData.md#区域查询与作用域) 供图层与角色效果按覆盖率采样 |
 | 表情张力、关节压缩、描边修正 | Ho GeometryData 与目标网格的参考数据 | [张力与修正](Renderer.md#几何张力和皮肤散射) 供材质按顶点读取 |
