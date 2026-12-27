@@ -13,7 +13,7 @@ Shader "Hidden/HoUrpExtension/VolumeLight/Local"
             #pragma vertex Vert
             #pragma fragment LocalVolume
             #pragma multi_compile_fragment _ _LIGHT_COOKIES
-            #pragma multi_compile_local_fragment _ HO_VOLUME_BOUNDED_POINT HO_VOLUME_BOUNDED_SPOT HO_VOLUME_UNSHADOWED HO_VOLUME_BAKED HO_VOLUME_SPARSE
+            #pragma multi_compile_local_fragment _ HO_VOLUME_BOUNDED_POINT HO_VOLUME_BOUNDED_SPOT HO_VOLUME_UNSHADOWED HO_VOLUME_BAKED HO_VOLUME_SPARSE HO_VOLUME_APERTURE
             #if defined(HO_VOLUME_SPARSE)
                 #define HO_VOLUME_BAKED
             #endif
@@ -25,7 +25,7 @@ Shader "Hidden/HoUrpExtension/VolumeLight/Local"
             TEXTURE2D_FLOAT(_HoShadowBounds);
             float4x4 _HoLocalShadowMatrices[6], _HoLocalWorldToLight;
             float4 _HoLocalPositionRange, _HoLocalDirectionType, _HoLocalColor, _HoLocalAttenuation, _HoLocalShape, _HoLocalShadowParams;
-            float4 _HoLocalBeam; // independent sin² outer angle, inverse sin² range, URP cookie slot or -1, valid shadow bounds
+            float4 _HoLocalBeam; // sin² outer angle, inverse sin² range, cookie slot or -1, shadow bounds flag (aperture variant: radius in metres)
 
             #if defined(HO_VOLUME_BOUNDED_POINT) || defined(HO_VOLUME_BOUNDED_SPOT)
                 #define HO_VOLUME_BOUNDED
@@ -35,7 +35,7 @@ Shader "Hidden/HoUrpExtension/VolumeLight/Local"
             {
                 #if defined(HO_VOLUME_BOUNDED_POINT)
                     return true;
-                #elif defined(HO_VOLUME_BOUNDED_SPOT)
+                #elif defined(HO_VOLUME_BOUNDED_SPOT) || defined(HO_VOLUME_APERTURE)
                     return false;
                 #else
                     return _HoLocalDirectionType.w > .5;
@@ -57,7 +57,7 @@ Shader "Hidden/HoUrpExtension/VolumeLight/Local"
             #if !defined(HO_VOLUME_BAKED)
             float LocalShadow(float3 p, float3 direction)
             {
-                #if defined(HO_VOLUME_UNSHADOWED)
+                #if defined(HO_VOLUME_UNSHADOWED) || defined(HO_VOLUME_APERTURE)
                 return 1;
                 #else
                 #if !defined(HO_VOLUME_BOUNDED)
@@ -116,6 +116,10 @@ Shader "Hidden/HoUrpExtension/VolumeLight/Local"
                     {
                         float3 n = planes[plane]; if (plane > 0) n.z = -_HoLocalShape.z;
                         float a = dot(n, o), slope = dot(n, d);
+                        #if defined(HO_VOLUME_APERTURE)
+                        // Expand only the four sides. Light-local z = 0 stays the exit plane.
+                        if (plane > 0) a -= _HoLocalBeam.w;
+                        #endif
                         if (abs(slope) < 1e-8) { if (a > 0) return false; }
                         else if (slope > 0) ray.end = min(ray.end, -a/slope); else ray.start = max(ray.start, -a/slope);
                     }
@@ -123,6 +127,7 @@ Shader "Hidden/HoUrpExtension/VolumeLight/Local"
                 return ray.end > ray.start;
             }
 
+            // The finite aperture has a different apex. Never apply this point-cone cutoff to it.
             #if defined(HO_VOLUME_BOUNDED_SPOT) || defined(HO_VOLUME_UNSHADOWED) || defined(HO_VOLUME_BAKED)
             // For a lit sample q (sample to light) and any unit vector n,
             // dot(axis, q) >= cos(outer) * length(q) >= cos(outer) * dot(n, q).
@@ -176,7 +181,14 @@ Shader "Hidden/HoUrpExtension/VolumeLight/Local"
                     HoAtmosphereMediumSample medium = HoAtmosphereSampleMedium(p, _HoAtmosphereMediumTime, interior);
                     float3 toLight = _HoLocalPositionRange.xyz-p;
                     float distanceSquared = max(dot(toLight, toLight), 1e-5);
+                    #if defined(HO_VOLUME_APERTURE)
+                    // Radius(z) = aperture + z*tan(halfAngle). Use the virtual apex for
+                    // angular falloff and scattering, but the real lamp for range and energy.
+                    float3 beamVector = toLight * _HoLocalShape.z + _HoLocalDirectionType.xyz * _HoLocalBeam.w;
+                    float3 direction = beamVector * rsqrt(max(dot(beamVector, beamVector), 1e-20));
+                    #else
                     float3 direction = toLight * rsqrt(distanceSquared);
+                    #endif
                     float attenuation = DistanceAttenuation(distanceSquared, _HoLocalAttenuation.xy);
                     attenuation *= distanceSquared / max(distanceSquared, _HoLocalShape.x * _HoLocalShape.x);
                     if (_HoLocalDirectionType.w < .5) attenuation *= BeamAngularFalloff(direction);
@@ -204,7 +216,7 @@ Shader "Hidden/HoUrpExtension/VolumeLight/Local"
                     integral += amount * attenuation * visibility * phase;
                     #else
                     float3 scatter = amount * medium.tint * _HoAtmosphereMediumAlbedo.rgb * attenuation * visibility * phase;
-                    #if defined(_LIGHT_COOKIES)
+                    #if defined(_LIGHT_COOKIES) && !defined(HO_VOLUME_APERTURE)
                         // Same atlas, perspective and color-channel selection as URP surface lighting.
                         UNITY_BRANCH if (_HoLocalBeam.z >= 0)
                             scatter *= SampleAdditionalLightCookie((int)_HoLocalBeam.z, p);

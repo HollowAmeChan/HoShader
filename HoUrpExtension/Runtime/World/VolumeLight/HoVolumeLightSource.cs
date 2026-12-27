@@ -32,6 +32,8 @@ namespace HoUrpExtension.VolumeLight
         public bool ignoreCookie;
         [Range(0, 179), InspectorName("独立光柱外角"), Tooltip("单位为度。0 跟随 Light。大于 0 时只改变可见光柱宽度，保留内外角比例。物表、Cookie 和投影仍按实际灯光计算。")]
         public float beamAngle;
+        [Min(0), InspectorName("出光口半径（米）"), Tooltip("仅 SD 且 Light 未指定 Cookie 的聚光灯生效。以灯原点为出光面，输入世界空间半径，0 保持原点出光。只改变空气里的束形，不随 Transform 缩放。")]
+        public float apertureRadius;
         [InspectorName("稳定窄束轴心亮度"), Tooltip("仅补偿 URP 在极窄角时的中心衰减，不改变真实灯光强度，也不补偿空气路径长度。")]
         public bool stabilizeBeam;
         [Min(1), InspectorName("最大轴心增益")] public float maxBeamGain = 16;

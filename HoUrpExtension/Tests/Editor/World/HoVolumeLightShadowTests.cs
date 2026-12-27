@@ -100,6 +100,91 @@ namespace HoUrpExtension.Tests.World
             });
         }
 
+        [TestCase(0f)]
+        [TestCase(4.7f)]
+        [TestCase(1.87f)]
+        public void SdSpotApertureStartsAtTheExitPlaneAndRespectsCameraClipping(float beamAngle)
+        {
+            WithLight((camera, feature, source, _, destination, draw) =>
+            {
+                HoVolumeLightLocalPass.DebugShadowTarget = null;
+                camera.orthographic = true;
+                camera.orthographicSize = 2;
+                Light light = source.GetComponent<Light>();
+                light.transform.SetPositionAndRotation(Vector3.left, Quaternion.LookRotation(Vector3.right));
+                light.range = 6;
+                // Keep the far end of the real Light visible even at the second near plane.
+                light.spotAngle = 26;
+                light.innerSpotAngle = 18;
+                source.quality = HoVolumeLightQuality.SD;
+                source.beamAngle = beamAngle;
+                source.jitter = false;
+                Assert.AreEqual(0, source.apertureRadius);
+                draw();
+                draw();
+                var original = Read(destination);
+
+                // 4 m wide at 128 px. The exit is at column 32, facing right.
+                // At 14 cm downstream the probe is 17 cm off-axis, outside the old cone.
+                const int probe = 69 * 128 + 36;
+                source.apertureRadius = .3f;
+                draw();
+                var opened = Read(destination);
+                Assert.Greater(opened[probe].r, original[probe].r + .001f, source.Status);
+                Assert.IsTrue(opened.Where((c, i) => i % 128 < 32).SequenceEqual(original.Where((c, i) => i % 128 < 32)),
+                    "Behind the exit plane");
+                Assert.AreEqual(original[76 * 128 + 36], opened[76 * 128 + 36], "Outside the aperture");
+
+                light.transform.localScale = new Vector3(2, .5f, 3);
+                draw();
+                Assert.IsTrue(opened.SequenceEqual(Read(destination)), "World radius must not be scaled twice");
+                light.transform.localScale = Vector3.one;
+                using var editor = new SerializedObject(feature);
+                editor.FindProperty("settings.localLightScissor").boolValue = false;
+                editor.ApplyModifiedPropertiesWithoutUndo();
+                draw();
+                Assert.IsTrue(opened.SequenceEqual(Read(destination)), "Aperture clipped by the scissor");
+                // Compare at the same near plane: it also changes the visible background fog.
+                float previousNear = camera.nearClipPlane;
+                camera.nearClipPlane = 4.5f;
+                draw();
+                StringAssert.StartsWith("SD", source.Status);
+                var clipped = Read(destination);
+                source.apertureRadius = 0;
+                draw();
+                Assert.AreEqual(Read(destination)[probe], clipped[probe], "In front of the camera near plane");
+                camera.nearClipPlane = previousNear;
+                draw();
+                Assert.IsTrue(original.SequenceEqual(Read(destination)), "Restoring zero must restore the original draw");
+            });
+        }
+
+        [TestCase(LightType.Point, HoVolumeLightQuality.SD, false, false)]
+        [TestCase(LightType.Spot, HoVolumeLightQuality.HD, false, false)]
+        [TestCase(LightType.Spot, HoVolumeLightQuality.SD, true, false)]
+        [TestCase(LightType.Spot, HoVolumeLightQuality.SD, true, true)]
+        public void ApertureIsIgnoredOutsideCookieFreeSdSpots(LightType type, HoVolumeLightQuality quality, bool cookie, bool ignoreCookie)
+        {
+            WithLight((_, _, source, _, destination, draw) =>
+            {
+                HoVolumeLightLocalPass.DebugShadowTarget = null;
+                Light light = source.GetComponent<Light>();
+                light.type = type;
+                light.shadows = LightShadows.None;
+                if (cookie) light.cookie = Texture2D.whiteTexture;
+                source.quality = quality;
+                source.ignoreCookie = ignoreCookie;
+                source.jitter = false;
+                draw();
+                draw();
+                var original = Read(destination);
+                Assert.IsTrue(original.Any(c => c.r > 0), source.Status);
+                source.apertureRadius = .5f;
+                draw();
+                Assert.IsTrue(original.SequenceEqual(Read(destination)), source.Status);
+            });
+        }
+
         [TestCase(LightType.Point)]
         [TestCase(LightType.Spot)]
         public void ThinStaticWallBlocksTheFieldBehindItAndLeavesAdjacentAirLit(LightType type)

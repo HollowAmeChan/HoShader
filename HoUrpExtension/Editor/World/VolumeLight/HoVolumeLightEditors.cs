@@ -47,11 +47,19 @@ namespace HoUrpExtension.Editor.VolumeLight
             foreach (string name in new[] { "quality", "intensity", "tint", "sourceRadius", "edgeSoftness", "stepCount", "jitter" })
                 EditorGUILayout.PropertyField(serializedObject.FindProperty(name));
             var light = ((HoVolumeLightSource)target).GetComponent<Light>();
+            var quality = serializedObject.FindProperty("quality");
             if (targets.Length > 1 || light && light.type == LightType.Spot)
             {
                 EditorGUILayout.LabelField("聚光灯与光柱", EditorStyles.boldLabel);
                 EditorGUILayout.PropertyField(serializedObject.FindProperty("ignoreCookie"));
                 EditorGUILayout.PropertyField(serializedObject.FindProperty("beamAngle"));
+                bool sd = quality.hasMultipleDifferentValues || quality.enumValueIndex == (int)HoVolumeLightQuality.SD;
+                bool blocked = !sd || (targets.Length == 1 && light.cookie != null);
+                var aperture = serializedObject.FindProperty("apertureRadius");
+                using (new EditorGUI.DisabledScope(blocked))
+                    EditorGUILayout.PropertyField(aperture);
+                if (blocked && (aperture.hasMultipleDifferentValues || aperture.floatValue > 0))
+                    EditorGUILayout.HelpBox("出光口半径已保留。仅 SD 聚光灯且 Light 上未指定 Cookie 时生效，勾选忽略 Cookie 仍使用原束形。", MessageType.Info);
                 var stabilize = serializedObject.FindProperty("stabilizeBeam");
                 EditorGUILayout.PropertyField(stabilize);
                 if (stabilize.hasMultipleDifferentValues || stabilize.boolValue)
@@ -59,7 +67,6 @@ namespace HoUrpExtension.Editor.VolumeLight
                 if (targets.Length == 1 && light.spotAngle < 2.6f)
                     EditorGUILayout.HelpBox("本版 URP 将物表角度衰减的外角下限设为 2.6°。建议实际灯角至少 2.6°，再用独立光柱外角控制更细的光束。", MessageType.Info);
             }
-            var quality = serializedObject.FindProperty("quality");
             if (quality.hasMultipleDifferentValues || quality.enumValueIndex == (int)HoVolumeLightQuality.HD)
                 foreach (string name in new[] { "occlusion", "shadowResolution", "shadowStrength" })
                     EditorGUILayout.PropertyField(serializedObject.FindProperty(name));

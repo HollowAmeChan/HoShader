@@ -12,7 +12,7 @@ namespace HoUrpExtension.VolumeLight
     // Transient per-camera atlases: neither the SDF nor screen depth crops source shadows.
     internal sealed class HoVolumeLightLocalPass : HoDebugRenderPass
     {
-        private Material material, boundedSpot, boundedPoint, unshadowed, baked, sparse;
+        private Material material, boundedSpot, boundedPoint, unshadowed, apertureSpot, baked, sparse;
         private RTHandle noise;
         private float intensity, anisotropy, distance;
         private bool useScissor;
@@ -43,9 +43,10 @@ namespace HoUrpExtension.VolumeLight
             CoreUtils.Destroy(boundedSpot);
             CoreUtils.Destroy(boundedPoint);
             CoreUtils.Destroy(unshadowed);
+            CoreUtils.Destroy(apertureSpot);
             CoreUtils.Destroy(baked);
             CoreUtils.Destroy(sparse);
-            material = boundedSpot = boundedPoint = unshadowed = baked = sparse = null;
+            material = boundedSpot = boundedPoint = unshadowed = apertureSpot = baked = sparse = null;
             noise?.Release();
             noise = null;
             sources.Clear();
@@ -93,7 +94,7 @@ namespace HoUrpExtension.VolumeLight
             return slot < lights.additionalLightsCount ? slot : -1;
         }
 
-        private static Vector4 Beam(Light light, HoVolumeLightSource source, Vector4 attenuation, int cookie,
+        private static Vector4 Beam(Light light, HoVolumeLightSource source, Vector4 attenuation, int cookie, float aperture,
             out float gain, out float tangent)
         {
             gain = 1;
@@ -112,7 +113,9 @@ namespace HoUrpExtension.VolumeLight
             float peak = axis * axis;
             if (source.stabilizeBeam)
                 gain = Mathf.Min(Mathf.Max(1, HoAtmosphereRegion.Finite(source.maxBeamGain, 16)), 1f / Mathf.Max(peak, 1e-6f));
-            if (independent)
+            // Below URP's 2.6 degree floor the actual cone would fill the corners
+            // of the aperture's square clip bounds. Evaluate the true circular cone.
+            if (independent || (aperture > 0 && realAngle < 2.6f))
             {
                 // Evaluate the art cone in sin² rather than subtracting nearly identical cosines.
                 // Its peak still follows the emitting light, including the optional stabilization.
@@ -125,18 +128,19 @@ namespace HoUrpExtension.VolumeLight
             return parameters;
         }
 
-        // A spot's apex and four far-plane corners conservatively enclose the entire
-        // integration frustum. A point uses a box enclosing its sphere. Never crop
+        // Enclose both ends of the frustum. A zero-radius spot only needs one
+        // vertex at the apex. A point uses a box enclosing its sphere. Never crop
         // shadow capture to this rectangle: it can have off-camera casters.
-        private static Rect Scissor(Matrix4x4 clipFromLight, bool point, float range, float tangent, Rect full)
+        private static Rect Scissor(Matrix4x4 clipFromLight, bool point, float range, float tangent, float aperture, Rect full)
         {
             Vector2 lo = Vector2.one, hi = Vector2.zero;
-            float r = point ? range : tangent * range;
-            for (int i = 0; i < (point ? 8 : 5); ++i)
+            float farRadius = point ? range : tangent * range + aperture;
+            float nearRadius = point ? range : aperture;
+            for (int i = 0; i < (nearRadius > 0 ? 8 : 5); ++i)
             {
-                var p = !point && i == 4 ? Vector3.zero : new Vector3((i & 1) == 0 ? -r : r,
-                    (i & 2) == 0 ? -r : r, (i & 4) == 0 ? range : -range);
-                Vector4 clip = clipFromLight * new Vector4(p.x, p.y, p.z, 1);
+                float r = i < 4 ? farRadius : nearRadius;
+                float z = i < 4 ? range : (point ? -range : 0);
+                Vector4 clip = clipFromLight * new Vector4((i & 1) == 0 ? -r : r, (i & 2) == 0 ? -r : r, z, 1);
                 if (!(clip.w > 1e-4f))
                     return full;
                 Vector2 uv = new Vector2(clip.x, clip.y) * (.5f / clip.w) + Vector2.one * .5f;
@@ -261,8 +265,11 @@ namespace HoUrpExtension.VolumeLight
                 UniversalRenderPipeline.GetLightAttenuationAndSpotDirection(light.type, light.range, lightPose,
                     light.spotAngle, light.innerSpotAngle, out var attenuation, out var spotDirection);
                 int cookie = CookieSlot(lights, visibleIndex, light, source);
-                var beam = Beam(light, source, attenuation, cookie, out float gain, out float tangent);
-                Rect scissor = crop ? Scissor(vp * lightPose, point, light.range, tangent, full) : full;
+                // Neither a missing atlas slot nor an unshadowed HD draw opts into SD optics.
+                float aperture = !point && source.quality == HoVolumeLightQuality.SD && source.apertureRadius > 0 && light.cookie == null
+                    ? Mathf.Min(HoAtmosphereRegion.Finite(source.apertureRadius), light.range) : 0;
+                var beam = Beam(light, source, attenuation, cookie, aperture, out float gain, out float tangent);
+                Rect scissor = crop ? Scissor(vp * lightPose, point, light.range, tangent, aperture, full) : full;
                 int resolution = Mathf.Clamp(Mathf.NextPowerOfTwo(source.shadowResolution), 128, 2048), faces = point ? 6 : 1;
                 int columns = point ? 3 : 1, rows = point ? 2 : 1;
                 TextureHandle shadow = graph.defaultResources.defaultShadowTexture;
@@ -320,6 +327,8 @@ namespace HoUrpExtension.VolumeLight
                         }
                         else data.material = Variant(ref baked, "HO_VOLUME_BAKED");
                     }
+                    else if (aperture > 0)
+                        data.material = Variant(ref apertureSpot, "HO_VOLUME_APERTURE");
                     else if (!shadowed)
                         data.material = Variant(ref unshadowed, "HO_VOLUME_UNSHADOWED");
                     else if (tileBounds.IsValid() && cookie < 0 && beam.x <= 0)
@@ -341,7 +350,8 @@ namespace HoUrpExtension.VolumeLight
                     data.color = new Vector4(color.r, color.g, color.b, Mathf.Max(0, source.intensity) * gain);
                     data.attenuation = attenuation;
                     data.beam = beam;
-                    data.beam.w = tileBounds.IsValid() ? 1 : 0;
+                    // SD aperture and HD shadow bounds are mutually exclusive.
+                    data.beam.w = tileBounds.IsValid() ? 1 : aperture;
                     data.scissor = scissor;
                     data.restrictRaster = scissor != full;
                     data.parameters = new Vector4(intensity, distance, Mathf.Clamp(source.stepCount, 16, 256), anisotropy);
