@@ -47,8 +47,8 @@ public sealed class ShotLook : MonoBehaviour
 }
 ```
 
-1. 在选定 Profile 上执行 `Inventory`。结果是 JSON，包含 `layerId`、当前类型、启用状态、参数、单位类型、范围和初值。可按[滤镜参数速查](PostFilterFields.md)查字段，再用当前清单核对通道和有效范围。先检查 `access`、`mask`、`history` 和 `clock`。清单只说明配置，实际相机输入仍以本帧 Render Graph 为准。
-2. 用清单中的真实 ID 替换示例里的 `stage-id`。按 [v1 Schema](HoPostTimeline.schema.json) 校验结构，再调用 `StartShot` 一次。预检通过后可复用 `HoPostPlan` 分别绑定多台相机。每台相机只能有一个有效绑定。换相机或换源 Profile 前先 `StopShot`。
+1. 在选定 Profile 上执行 `Inventory`。结果是 JSON，包含 `layerId`、用途备注 `bindingKey`、当前类型、启用状态、参数、单位类型、范围和初值。可按[滤镜参数速查](PostFilterFields.md)查字段，再用当前清单核对通道和有效范围。先检查 `access`、`mask`、`history` 和 `clock`。清单只说明配置，实际相机输入仍以本帧 Render Graph 为准。
+2. 用清单中的真实 ID 替换示例里的 `stage-id`。按 [时间表 Schema](HoPostTimeline.schema.json) 校验结构，再调用 `StartShot` 一次。预检通过后可复用 `HoPostPlan` 分别绑定多台相机。每台相机只能有一个有效绑定。换相机或换源 Profile 前先 `StopShot`。
 3. 每次提交相机前调用 `BeforeCamera` 或 `BeforeCapture`。可直接传入 `director.time`，也可按整数帧逐张出片。在相机开始绘制以后改时间只影响下次提交。开始绑定时位于第 0 帧，时间停留在最后一次采样处，负时间归零。
 4. 同一源上替换时间表用 `Reload`，保留当前秒数。解析、类型或范围失败会抛出异常，旧表继续生效。停用时释放绑定，后续画面读取原列表及 Unity 时间。需要单独查值时可调用 `plan.TryEvaluate(frame, layerId, field, out Vector4 value)`。返回 `false` 表示未编排此字段或目标已失效，返回值不代表相机已执行绘制。
 
@@ -137,6 +137,32 @@ public sealed class PostDirectorLink : IDisposable
 }
 ```
 
+## 在不同舞台复用同一张表
+
+假设两座舞台都有镜头辉光，其中一座还多挂了一层灯饰柔光。分别展开要控制的图层，在「用途备注」里填自己的文字。两座舞台可以把用于镜头的那一层都写成「镜头辉光」。文字随项目定，允许中文、空格和标点，可留空。包内没有用途词表，也不会按类型、图层名或排列顺序自动挑一层。
+
+1. 在每座舞台的实际 Volume 上导出清单。每条后处理轨道从 `layerId` 和 `bindingKey` 中选一个。前者指向具体图层，后者引用该列表的一条备注。备注去掉首尾空白后精确比较，区分大小写。
+2. 直接用同一份 JSON 对各自的 `HoPostVolume` 调用 `Compile`。编译时把备注解析为本地 ID，之后移动图层或改备注不会让播放中的轨道换目标。想换目标时重新编译。重置参数保留备注，复制整个 Profile 也保留，单独复制图层或从预设添加时留空。
+3. 指定 `optional: true` 只允许目标缺失，例如没有灯饰柔光的舞台。用 `plan.SkippedTrackIds` 查看跳过的轨道。全部缺失时不会接管相机的后处理时钟。普通备注可以重复，但被轨道引用的备注必须唯一，关闭的层也参与查重。遇到歧义、类型不符、不可写字段或错误片段，编译失败。关闭的层依旧关闭。
+4. 用 [5 秒样例](PostStageCue.example.json) 试拍。需要发光层「镜头辉光」、渐变层「上下渐变」和深度雾层「远景雾」。另一层发光「灯饰柔光」可省略。这些文字只属于本例。第 36 帧仅让镜头辉光乘 1.2，第 90 帧叠加重拍，第 114 帧灯饰柔光可单独响应，第 138 帧开始恢复底值。
+
+旧表继续用第 1 版。使用备注、可选轨道或运算符时写 `"version": 2`，让旧播放器拒绝新表，避免把倍率当作绝对值。导出清单的格式号仍为 1。角色受光表沿用角色自己的灯光 ID，不从后处理图层找灯。
+
+### 设置绝对值或相对变化
+
+运算符写在片段的 `op` 上。以图层强度 0.4 为例，满权重时有以下结果。
+
+| 运算 | 片段写法 | 得到的强度 |
+|---|---|---|
+| 指定值 | `"op": "set", "value": [0.6]` | 0.6 |
+| 增加 | `"op": "add", "value": [0.1]` | 0.5 |
+| 减少 | `"op": "subtract", "value": [0.1]` | 0.3 |
+| 倍乘 | `"op": "multiply", "value": [1.5]` | 0.6 |
+
+- 省略 `op` 时使用 `set`。离散参数只能指定值。相对运算同样支持 `to`、`smooth`、淡入和淡出。颜色与向量按分量运算，保持原数组长度。角度的绝对目标走短弧，相对变化先插值偏移量或倍率，再将结果环绕到角度范围。
+- 每帧从当前源参数重算，不累积上一帧的结果。相对数值可以超出参数自身的范围，例如强度可以乘 1.5。每段先计算目标并限制在合法范围，再按权重混合。
+- 同一优先级的片段读取同一输入，求目标的加权平均。要先乘再加，把倍率轨放在 `priority: 0`，增量轨放在 `priority: 1`。强度 0.4 乘 1.5 后再加 0.2，得到 0.8。高优先级片段结束后，若倍率仍生效，结果回到 0.6。
+
 ## 三层转场样例
 
 [三秒转场](PostFilterFields.md#三秒转场)使用[这份 JSON](PostFilterCue.example.json)。前两层改变颜色和光晕位置，最后一层控制黑边。示例包括短弧角度、双分量位置、显示空间颜色和整数切换。
@@ -176,7 +202,7 @@ public static HoPostPlan ScreenPlan(string json, HoPostVolume source,
 
 ## 按角色调灯
 
-[角色受光](FrameData.md#角色受光)和普通图层可以使用同一个播放头。两者各自绑定时间表。角色灯表使用相同的 v1 片段格式和重叠规则。每个「相机、角色」组合分别绑定一次，脚本不会改变预设、Transform、角色组件或 Volume 开关。
+[角色受光](FrameData.md#角色受光)和普通图层可以使用同一个播放头。两者各自绑定时间表。角色灯表支持原有绝对值片段和第 2 版的相对运算，沿用相同的重叠规则。每个「相机、角色」组合分别绑定一次，脚本不会改变预设、Transform、角色组件或 Volume 开关。
 
 ```csharp
 using HoUrpExtension.CharacterSpecialization;
@@ -224,7 +250,7 @@ lights.Dispose();
 - 清单按当前显示顺序列出所有层。`enabled` 与 `overridesLayers` 描述这份 Volume，图层自己的 `enabled` 独立保存。`access` 为 `fields` 时可写清单里的参数。`lighting` 和 `readOnly` 不接受时间轨道。`passIndex` 是生成清单时使用的着色器通道。
 - `mask` 表示需要遮罩输入。`maskPreview` 表示正在看遮罩调试。`clock` 表示使用相机时钟，`history` 提示需要前一姿态或历史画面。速度模糊的脸部保护单独读取身份，通用 `mask` 仍为假。开启后还要结合实际 Renderer、相机和选区检查。
 - 每个字段的 `activeInMode` 描述导出时所选的模式和槽位状态。假如发光仍是正常模式，星芒角度可写但不会用于画面。目标跟焦中的 `focusDistance` 是备用值，目标可用时先看 `focusOffset`。暗角色散的开关、网点形状、光斑变焦的对焦模式等也能被时间表改变。图标槽位要先分配贴图。这个标志用于提醒，不会阻止保存轨道。
-- `value` 是当前设置，可能保留旧 Profile 中未使用的默认值。新关键帧用清单的 `min` 和 `max` 检查每个分量。`tintLinear` 只写 RGB，留下原 Alpha。需要独立调 Alpha 时先查本层有没有 `tintAlpha`。`intensity` 指图层总强度，特效内部的发光增益等另有各自字段。
+- `value` 是当前设置，可能保留旧 Profile 中未使用的默认值。绝对值用清单的 `min` 和 `max` 检查每个分量。相对运算限制的是计算后的目标。`tintLinear` 只写 RGB，留下原 Alpha。需要独立调 Alpha 时先查本层有没有 `tintAlpha`。`intensity` 指图层总强度，特效内部的发光增益等另有各自字段。
 - 图层未启用、当前模式没用到参数、总强度始终为 0、遮罩预览或没有相应选区，都可能导致合法的时间表看不出变化。检查以上条件后，再检查是否有另一份 Volume 接管列表。
 - 一个 Profile 能同时供多台相机使用，绑定和播放位置按相机隔离。主线程先读取源 Volume。安装包内不保存场次、相机或演出的文件路径。不要直接在共享 Profile 上逐帧改值。
 
@@ -251,4 +277,4 @@ lights.Dispose();
 
 ## 校验和失败处理
 
-[编译器](../Runtime/Post/Animation/HoPostTimeline.cs) 检查版本、帧率、图层 ID、类型、参数名、数组维度、值域、重复 ID 与时段。未知参数会失败。Unity 的 `JsonUtility` 会忽略未知 JSON 属性，且无法可靠区分重复键。脚本生成的文件先用上面的 Schema 和导出清单做严格检查。仓库另含离线校验工具，运行方法见仓库开发计划。Unity 运行时不依赖 Python。清单和时间表可以保存到调用方自己的目录，不要写到安装包内。
+[编译器](../Runtime/Post/Animation/HoPostTimeline.cs) 检查版本、帧率、图层 ID 或备注、类型、参数名、运算符、数组维度、值域、重复 ID 与时段。未知参数会失败。Unity 的 `JsonUtility` 会忽略未知 JSON 属性，且无法可靠区分重复键。脚本生成的文件先用上面的 Schema 和导出清单做严格检查。仓库另含离线校验工具，运行方法见仓库开发计划。Unity 运行时不依赖 Python。清单和时间表可以保存到调用方自己的目录，不要写到安装包内。

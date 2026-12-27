@@ -137,3 +137,70 @@ class PostPreflightTests(unittest.TestCase):
             "MASK_PREVIEW stage-id", "FIELD_INACTIVE_IN_MODE stage-id lightACenter",
         ])
         self.assertEqual(original, self.script)
+
+    def test_stage_notes_are_local_and_only_resolved_when_referenced(self):
+        self.script["version"] = 2
+        note = "舞台 / 镜头 主光"
+        self.layer["bindingKey"] = note
+        second = deepcopy(self.layer)
+        second.update(layerId="spare", enabled=False)
+        self.inventory["layers"].append(second)
+        self.assertTrue(tool.check(self.script, self.inventory)["ok"])
+        track = self.script["tracks"][0]
+        del track["layerId"]
+        track.update(bindingKey=note, optional=True)
+        with self.assertRaisesRegex(ValueError, "^AMBIGUOUS_BINDING_KEY"):
+            tool.check(self.script, self.inventory)
+        second["bindingKey"] = ""
+        track["bindingKey"] = "   " + note
+        self.assertEqual(tool.check(self.script, self.inventory)["warnings"], [])
+        track["bindingKey"] = "missing"
+        self.assertEqual(tool.check(self.script, self.inventory)["warnings"],
+                         [f"OPTIONAL_LAYER_MISSING {track['id']} 'missing'"])
+        track["optional"] = False
+        with self.assertRaisesRegex(ValueError, "^LAYER_NOT_FOUND"):
+            tool.check(self.script, self.inventory)
+        track.update(layerId="stage-id")
+        with self.assertRaisesRegex(ValueError, "^SCHEMA"):
+            tool.check(self.script, self.inventory)
+
+    def test_relative_operands_and_versions(self):
+        track = self.script["tracks"][0]
+        clip = track["clips"][0]
+        clip.update(op="multiply", value=[12])
+        with self.assertRaisesRegex(ValueError, "^SCHEMA"):
+            tool.check(self.script, self.inventory)
+        self.script["version"] = 2
+        for op in ("add", "subtract", "multiply"):
+            clip["op"] = op
+            self.assertTrue(tool.check(self.script, self.inventory)["ok"])
+        clip.update(value=[1e100])
+        with self.assertRaisesRegex(ValueError, "^NONFINITE_NUMBER"):
+            tool.check(self.script, self.inventory)
+        clip.update(value=[1])
+        self.layer["fields"][0]["kind"] = "Step"
+        with self.assertRaisesRegex(ValueError, "^DISCRETE_OPERATION"):
+            tool.check(self.script, self.inventory)
+        clip["op"] = "typo"
+        with self.assertRaisesRegex(ValueError, "^SCHEMA"):
+            tool.check(self.script, self.inventory)
+
+    def test_shared_cue_chooses_the_lens_and_allows_a_missing_lamp_layer(self):
+        script = tool.load(GUIDES / "PostStageCue.example.json")
+
+        def layer(key, note, effect, names):
+            fields = [dict(field=n, kind="Number", min=0, max=1, value=[.25]) for n in names]
+            return dict(layerId=key, bindingKey=note, name="same", effect=effect,
+                        enabled=True, history=False, mask=False, access="fields", fields=fields)
+
+        layers = [layer("a", "灯饰柔光", "Glow", ["intensity"]),
+                  layer("b", "镜头辉光", "Glow", ["intensity", "threshold", "gain"]),
+                  layer("c", "上下渐变", "Gradient", ["opacity"]),
+                  layer("d", "远景雾", "DepthFog", ["intensity"])]
+        self.inventory["layers"] = layers
+        self.assertEqual(tool.check(script, self.inventory),
+                         {"ok": True, "tracks": 7, "clips": 8, "warnings": []})
+        layers.pop(0)
+        layers.reverse()
+        self.assertEqual(tool.check(script, self.inventory)["warnings"],
+                         ["OPTIONAL_LAYER_MISSING lamps '灯饰柔光'"])

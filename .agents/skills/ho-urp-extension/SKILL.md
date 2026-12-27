@@ -29,7 +29,7 @@ description: 配置、排查或修改 HoShader 的 HoUrpExtension 渲染包。�
 
 ## 后处理时间表
 
-先读[脚本时间表](../../../HoUrpExtension/Documentation~/PostTimeline.md)、[滤镜参数速查](../../../HoUrpExtension/Documentation~/PostFilterFields.md)与[计划和验收范围](../../../docs/HoUrpExtension/PostPlan.md)。通过 `HoPostTimeline.Describe` 导出实际 Profile 的图层 ID、字段和值域。按 Schema 和清单校验后再绑定。保留 Volume 开关、图层顺序与 RT 的生产条件。新增参数时运行 `HoPostFilterChannelTests`，再用 `HoPostPipelineTests` 对照手调、取样、退出和回跳的画面。切镜与降帧预热分开验证。
+先读[脚本时间表](../../../HoUrpExtension/Documentation~/PostTimeline.md)、[滤镜参数速查](../../../HoUrpExtension/Documentation~/PostFilterFields.md)与[计划和验收范围](../../../docs/HoUrpExtension/PostPlan.md)。通过 `HoPostTimeline.Describe` 导出实际 Profile 的图层 ID、用途备注、字段和值域。跨舞台时按本地填写的备注选择图层，不按名称或顺序猜测。用备注、可选轨或相对运算时使用第 2 版表，按 Schema 和各舞台清单校验后再绑定。保留 Volume 开关、图层顺序与 RT 的生产条件。新增参数时运行 `HoPostFilterChannelTests`，再用 `HoPostPipelineTests` 对照手调、取样、退出和回跳的画面。切镜与降帧预热分开验证。
 
 ## 按改动验证
 

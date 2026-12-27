@@ -2,9 +2,10 @@
 
 [按时间控制 Ho 后处理](PostTimeline.md) · [效果目录与遮罩](Effects.md) · [三层转场样例](PostFilterCue.example.json)
 
-在[实际参与渲染的 Volume 上导出清单](PostTimeline.md#接入已有相机)。用 `layerId` 指向要改的那一层，把下表的英文枚举填进 `effect`，选一个参数名填进 `field`。同名滤镜可重复挂载。每种内置普通滤镜都有 `intensity`，范围 0 到 1，表中省略。RTDI、RTGI、自定义材质、表面材质和被材质或 Shader 覆盖的层保持只读。
+在[实际参与渲染的 Volume 上导出清单](PostTimeline.md#接入已有相机)。用 `layerId` 指向具体图层，或在第 2 版表里用 `bindingKey` 引用该列表的用途备注。把下表的英文枚举填进 `effect`，选一个参数名填进 `field`。同名滤镜可重复挂载。每种内置普通滤镜都有 `intensity`，范围 0 到 1，表中省略。RTDI、RTGI、自定义材质、表面材质和被材质或 Shader 覆盖的层保持只读。
 
 - 下面列出 50 种滤镜默认通道的参数名。`value` 和 `to` 都写数组。×2、×3 表示分量数，° 表示沿短弧插值。这些标记不写入字段名。
+- 连续参数的片段可用 `set`、`add`、`subtract` 或 `multiply`。见[跨舞台与相对运算](PostTimeline.md#在不同舞台复用同一张表)。
 - 离散参数只写整数 `value`，括号内是范围。开关用 0 或 1。可连续调节的数值范围、初始值和 `activeInMode` 以本次导出的清单为准。一个片段可以切换模式，另一条轨道可同时写入该模式的参数。
 - `tintLinear` 只改工作空间 RGB，`tintAlpha` 单独改透明度。多个分量组成一条轨道时，保留不想改的分量要把它们的原值一起填入。
 

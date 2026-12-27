@@ -88,6 +88,9 @@ namespace HoUrpExtension.PostProcessing
         internal static HoPostPlayback Resolve(Camera camera, HoPostVolume volume)
         {
             if (!camera || !volume || !bindings.TryGetValue(camera, out var playback)) return null;
+            // A table made entirely of missing optional layers must not change
+            // unrelated noise, motion or hold effects to the timeline clock.
+            if (playback.plan.targets.Count == 0) return null;
             var source = playback.plan.source;
             return source && source.active && source.layers?.value != null &&
                 ReferenceEquals(source.layers.value, volume.layers?.value) ? playback : null;

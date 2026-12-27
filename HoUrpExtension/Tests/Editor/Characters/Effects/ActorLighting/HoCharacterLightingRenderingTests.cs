@@ -195,6 +195,30 @@ namespace HoUrpExtension.Tests
             Assert.Throws<System.ObjectDisposedException>(() => playback.Sample(1));
         }
 
+        [Test]
+        public void CharacterTracksKeepTheirOwnIdsAndShareRelativeOperations()
+        {
+            var actor = GameObject("Cue actor").AddComponent<HoCharacterLighting>();
+            var fill = actor.AddFill("edge");
+            fill.intensity = 2;
+            var track = new HoPostTimeline.Track
+            {
+                id = "fill", effect = "CharacterLight", field = "intensity", bindingKey = "edge",
+                clips = new[] { new HoPostTimeline.Clip { id = "accent", end = 10,
+                    op = "multiply", value = new[] { 1.5f } } }
+            };
+            var cue = new HoPostTimeline { version = 2, tracks = new[] { track } };
+            Assert.Throws<System.FormatException>(() => HoCharacterLightingPlayback.Bind(camera, actor, cue));
+            track.bindingKey = null;
+            track.layerId = fill.Id;
+            using var play = HoCharacterLightingPlayback.Bind(camera, actor, cue);
+            play.SetFrame(5);
+            var pose = new HoCharacterLightingPlayback.Values(fill);
+            play.Apply(fill, ref pose);
+            Assert.AreEqual(3, pose.intensity);
+            Assert.AreEqual(2, fill.intensity);
+        }
+
         [Category("MaterialPackageIntegration"), Test]
         public void HoCharacterLightingRampAndTransformAffectOnlyContributions()
         {

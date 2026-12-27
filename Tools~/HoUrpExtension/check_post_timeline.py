@@ -39,6 +39,7 @@ def check(script, inventory):
     if inventory["version"] != 1:
         raise ValueError("INVENTORY_VERSION")
     layers = {}
+    notes = {}
     warnings = set()
     inactive = {}
     if not inventory["enabled"] or not inventory["overridesLayers"]:
@@ -48,6 +49,9 @@ def check(script, inventory):
         if not isinstance(key, str) or not key.strip() or key in layers:
             raise ValueError(f"INVALID_LAYER_ID {key!r}")
         layers[key] = layer
+        note = (layer.get("bindingKey") or "").strip()
+        if note:
+            notes[note] = None if note in notes else layer
         if layer["enabled"] and layer["history"]:
             warnings.add(f"HISTORY_REQUIRES_PREROLL {key}")
     ids = set()
@@ -57,25 +61,37 @@ def check(script, inventory):
         if track["id"] in ids:
             raise ValueError(f"DUPLICATE_TRACK_ID {path}.id")
         ids.add(track["id"])
-        layer_id = track["layerId"]
-        if layer_id not in layers:
-            raise ValueError(f"LAYER_NOT_FOUND {path}.layerId {layer_id!r}")
-        layer = layers[layer_id]
-        if layer["effect"] != track["effect"]:
-            raise ValueError(f"EFFECT_MISMATCH {path}.effect expected {layer['effect']}")
-        if not layer["enabled"]:
-            warnings.add(f"LAYER_MUTED {layer_id}")
-        if layer.get("maskPreview"):
-            warnings.add(f"MASK_PREVIEW {layer_id}")
-        if layer["mask"]:
-            warnings.add(f"CHECK_REGION_INPUT {layer_id}")
-        field = next((f for f in layer["fields"] if f["field"] == track["field"]), None)
-        if not field:
-            raise ValueError(f"UNAVAILABLE_FIELD {path}.field {track['field']!r} ({layer['access']})")
-        if field.get("activeInMode") is False:
-            inactive.setdefault(layer_id, set()).add(field["field"])
-        discrete = field["kind"] == "Step"
-        size = len(field["value"])
+        note = track.get("bindingKey", "").strip()
+        address = note or track["layerId"]
+        lookup = notes if note else layers
+        field = None
+        if address not in lookup:
+            if not track.get("optional"):
+                raise ValueError(f"LAYER_NOT_FOUND {path} {address!r}")
+            warnings.add(f"OPTIONAL_LAYER_MISSING {track['id']} {address!r}")
+            # The stage inventory only describes present effects. Use a matching
+            # declaration if available. Unity also checks absent targets at compile time.
+            field = next((f for item in layers.values() if item["effect"] == track["effect"]
+                          for f in item["fields"] if f["field"] == track["field"]), None)
+        else:
+            layer = lookup[address]
+            if layer is None:
+                raise ValueError(f"AMBIGUOUS_BINDING_KEY {path}.bindingKey {address!r}")
+            layer_id = layer["layerId"]
+            if layer["effect"] != track["effect"]:
+                raise ValueError(f"EFFECT_MISMATCH {path}.effect expected {layer['effect']}")
+            if not layer["enabled"]:
+                warnings.add(f"LAYER_MUTED {layer_id}")
+            if layer.get("maskPreview"):
+                warnings.add(f"MASK_PREVIEW {layer_id}")
+            if layer["mask"]:
+                warnings.add(f"CHECK_REGION_INPUT {layer_id}")
+            field = next((f for f in layer["fields"] if f["field"] == track["field"]), None)
+            if not field:
+                raise ValueError(f"UNAVAILABLE_FIELD {path}.field {track['field']!r} ({layer['access']})")
+            if field.get("activeInMode") is False:
+                inactive.setdefault(layer_id, set()).add(field["field"])
+        discrete = field is not None and field["kind"] == "Step"
         clips = set()
         for j, clip in enumerate(track["clips"]):
             count += 1
@@ -86,14 +102,21 @@ def check(script, inventory):
             length = clip["end"] - clip["start"]
             if length <= 0 or clip.get("fadeIn", 0) + clip.get("fadeOut", 0) > length:
                 raise ValueError(f"INVALID_INTERVAL {at}")
+            relative = clip.get("op", "") not in ("", "set")
+            if relative and discrete:
+                raise ValueError(f"DISCRETE_OPERATION {at}.op")
+            size = len((field or clip)["value"])
             for name in ("value", "to"):
                 if name == "to" and not clip.get(name):
                     continue
                 values = clip[name]
                 if len(values) != size or (discrete and name == "to"):
-                    raise ValueError(f"FIELD_TYPE_MISMATCH {at}.{name} expected {field['kind']}")
+                    raise ValueError(f"FIELD_TYPE_MISMATCH {at}.{name} expected {size} component(s)")
                 for k, x in enumerate(values):
-                    if not field["min"] <= x <= field["max"] or (discrete and x != int(x)):
+                    if abs(x) > 3.4028234663852886e38 or not math.isfinite(x):
+                        raise ValueError(f"NONFINITE_NUMBER {at}.{name}[{k}]")
+                    if field and not relative and (
+                            not field["min"] <= x <= field["max"] or (discrete and x != int(x))):
                         raise ValueError(f"FIELD_OUT_OF_RANGE {at}.{name}[{k}]")
     for key, names in inactive.items():
         warnings.add(f"FIELD_INACTIVE_IN_MODE {key} {','.join(sorted(names))}")

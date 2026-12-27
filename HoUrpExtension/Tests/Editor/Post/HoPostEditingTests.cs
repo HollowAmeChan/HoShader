@@ -106,6 +106,7 @@ namespace HoUrpExtension.Tests.Post
             string id = authored.Id;
             authored.enabled = false;
             authored.name = "Actor A";
+            authored.bindingKey = "Left wash";
             authored.useMask = authored.invertMask = true;
             authored.maskSource = AttributeComposite.HoACQueryKind.Group;
             authored.maskId = 23;
@@ -124,6 +125,7 @@ namespace HoUrpExtension.Tests.Post
                 var layer = Layers.Single();
                 Assert.That(layer.Id, Is.EqualTo(id));
                 Assert.That(layer.name, Is.EqualTo("Actor A"));
+                Assert.That(layer.bindingKey, Is.EqualTo("Left wash"));
                 Assert.That(layer.enabled, Is.False);
                 Assert.That(layer.intensity, Is.EqualTo(expected.intensity));
                 Assert.That(layer.maskSource, Is.EqualTo(AttributeComposite.HoACQueryKind.Group));

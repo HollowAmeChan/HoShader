@@ -1,0 +1,73 @@
+{
+  "version": 2,
+  "fpsNum": 30,
+  "fpsDen": 1,
+  "tracks": [
+    {
+      "id": "lens",
+      "bindingKey": "镜头辉光",
+      "effect": "Glow",
+      "field": "intensity",
+      "clips": [
+        { "id": "lift", "start": 8, "end": 60, "fadeIn": 18, "fadeOut": 16, "smooth": true, "op": "multiply", "value": [1.2] },
+        { "id": "swell", "start": 60, "end": 138, "fadeIn": 22, "fadeOut": 30, "smooth": true, "op": "multiply", "value": [1.7] }
+      ]
+    },
+    {
+      "id": "beat",
+      "bindingKey": "镜头辉光",
+      "effect": "Glow",
+      "field": "intensity",
+      "priority": 1,
+      "clips": [
+        { "id": "accent", "start": 82, "end": 104, "fadeIn": 5, "fadeOut": 12, "smooth": true, "op": "add", "value": [0.08] }
+      ]
+    },
+    {
+      "id": "spread",
+      "bindingKey": "镜头辉光",
+      "effect": "Glow",
+      "field": "threshold",
+      "clips": [
+        { "id": "lower", "start": 60, "end": 138, "fadeIn": 22, "fadeOut": 30, "smooth": true, "op": "subtract", "value": [0.14] }
+      ]
+    },
+    {
+      "id": "radiance",
+      "bindingKey": "镜头辉光",
+      "effect": "Glow",
+      "field": "gain",
+      "clips": [
+        { "id": "bloom", "start": 60, "end": 138, "fadeIn": 22, "fadeOut": 30, "smooth": true, "op": "multiply", "value": [1.65] }
+      ]
+    },
+    {
+      "id": "sky",
+      "bindingKey": "上下渐变",
+      "effect": "Gradient",
+      "field": "opacity",
+      "clips": [
+        { "id": "wash", "start": 60, "end": 138, "fadeIn": 22, "fadeOut": 30, "smooth": true, "op": "set", "value": [0.68] }
+      ]
+    },
+    {
+      "id": "air",
+      "bindingKey": "远景雾",
+      "effect": "DepthFog",
+      "field": "intensity",
+      "clips": [
+        { "id": "soften", "start": 60, "end": 138, "fadeIn": 22, "fadeOut": 30, "smooth": true, "op": "add", "value": [0.055] }
+      ]
+    },
+    {
+      "id": "lamps",
+      "bindingKey": "灯饰柔光",
+      "optional": true,
+      "effect": "Glow",
+      "field": "intensity",
+      "clips": [
+        { "id": "echo", "start": 102, "end": 138, "fadeIn": 8, "fadeOut": 20, "smooth": true, "op": "add", "value": [0.12] }
+      ]
+    }
+  ]
+}

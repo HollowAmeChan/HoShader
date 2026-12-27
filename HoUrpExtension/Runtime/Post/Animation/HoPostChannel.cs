@@ -10,6 +10,7 @@ namespace HoUrpExtension.PostProcessing
     {
         internal readonly HoPostField field;
         readonly Span[][] groups;
+        enum Operation : byte { Set, Add, Subtract, Multiply }
 
         HoPostChannel(HoPostField field, Span[][] groups)
         {
@@ -42,15 +43,27 @@ namespace HoUrpExtension.PostProcessing
                         throw new FormatException($"{key} has an invalid frame interval or fade duration.");
                     if (!float.IsFinite(clip.weight) || clip.weight < 0 || clip.weight > 1)
                         throw new FormatException($"{key}.weight must be between 0 and 1.");
-                    Vector4 from = field.Validate(clip.value, key + ".value");
+                    var op = clip.op switch
+                    {
+                        null or "" or "set" => Operation.Set,
+                        "add" => Operation.Add,
+                        "subtract" => Operation.Subtract,
+                        "multiply" => Operation.Multiply,
+                        _ => throw new FormatException($"{key}.op '{clip.op}' is not a post operation.")
+                    };
+                    bool relative = op != Operation.Set;
+                    if (relative && field.kind == HoPostField.Kind.Step)
+                        throw new FormatException($"{key}.op must be set for a discrete field.");
+                    Vector4 from = field.Validate(clip.value, key + ".value", relative);
                     bool ramp = clip.to != null && clip.to.Length > 0;
                     if (ramp && field.kind == HoPostField.Kind.Step)
                         throw new FormatException($"{key}.to is not valid for a discrete field.");
-                    Vector4 to = ramp ? field.Validate(clip.to, key + ".to") : from;
-                    if (field.kind == HoPostField.Kind.Degrees) to.x = from.x + Mathf.DeltaAngle(from.x, to.x);
+                    Vector4 to = ramp ? field.Validate(clip.to, key + ".to", relative) : from;
+                    if (!relative && field.kind == HoPostField.Kind.Degrees)
+                        to.x = from.x + Mathf.DeltaAngle(from.x, to.x);
                     group.Add(new Span
                     {
-                        track = track.id, id = clip.id, order = track.order,
+                        track = track.id, id = clip.id, order = track.order, op = op,
                         start = clip.start, end = clip.end, fadeIn = clip.fadeIn, fadeOut = clip.fadeOut,
                         smooth = clip.smooth, weight = clip.weight, from = from, to = to
                     });
@@ -84,6 +97,7 @@ namespace HoUrpExtension.PostProcessing
         {
             internal int start, end, fadeIn, fadeOut, order, maxEnd;
             internal string track, id;
+            internal Operation op;
             internal bool smooth;
             internal float weight;
             internal Vector4 from, to;
@@ -101,6 +115,27 @@ namespace HoUrpExtension.PostProcessing
                 return smooth ? t * t * (3 - 2 * t) : t;
             }
 
+            // Operands can exceed the output range (e.g. intensity * 1.5). Interpolate
+            // in double before applying the operation, then blend legal targets as usual.
+            internal Vector4 Value(HoPostField field, in Vector4 basis, float t)
+            {
+                if (op == Operation.Set) return Vector4.LerpUnclamped(from, to, t);
+                Vector4 output = default;
+                for (int i = 0; i < field.Size; i++)
+                {
+                    double operand = from[i] + ((double)to[i] - from[i]) * t;
+                    double value = op switch
+                    {
+                        Operation.Add => basis[i] + operand,
+                        Operation.Subtract => basis[i] - operand,
+                        _ => basis[i] * operand
+                    };
+                    output[i] = field.kind == HoPostField.Kind.Degrees
+                        ? (float)(value % 360.0) : (float)Math.Clamp(value, field.min, field.max);
+                }
+                return output;
+            }
+
             internal float Weight(double frame) =>
                 weight * Ease(Math.Min(fadeIn == 0 ? 1 : (frame - start) / fadeIn,
                               fadeOut == 0 ? 1 : (end - frame) / fadeOut));
@@ -109,7 +144,7 @@ namespace HoUrpExtension.PostProcessing
         struct Mix
         {
             internal float total, best, anchor;
-            internal Vector4 sum;
+            internal Vector4 sum, basis;
             internal int winner;
         }
 
@@ -137,7 +172,7 @@ namespace HoUrpExtension.PostProcessing
                     else
                     {
                         float t = item.Ease((frame - item.start) / (item.end - item.start));
-                        var value = Vector4.LerpUnclamped(item.from, item.to, t);
+                        var value = item.Value(field, mix.basis, t);
                         if (field.kind == HoPostField.Kind.Degrees)
                         {
                             if (mix.total == 0) mix.anchor = value.x;
@@ -162,7 +197,8 @@ namespace HoUrpExtension.PostProcessing
             written = false;
             foreach (var spans in groups)
             {
-                Mix mix = default;
+                // Same-priority peers see the same input. Higher priorities consume the mixed result.
+                var mix = new Mix { basis = result };
                 Collect(spans, 0, spans.Length, frame, ref mix);
                 if (mix.total <= 0) continue;
                 written = true;

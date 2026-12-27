@@ -16,6 +16,9 @@ namespace HoUrpExtension.PostProcessing
         public sealed class Track
         {
             public string id, layerId, effect, field;
+            // A free-form local note, resolved only at compile time. Never infer it from the display name.
+            public string bindingKey;
+            public bool optional;
             public int priority, order;
             public Clip[] clips;
         }
@@ -23,7 +26,7 @@ namespace HoUrpExtension.PostProcessing
         [Serializable]
         public sealed class Clip
         {
-            public string id;
+            public string id, op;
             public int start, end, fadeIn, fadeOut;
             public bool smooth;
             public float weight = 1;
@@ -41,10 +44,30 @@ namespace HoUrpExtension.PostProcessing
         /// <summary>Validate all targets and copy the authored keys before changing any active binding.</summary>
         public HoPostPlan Compile(HoPostVolume source) => new(this, source);
 
-        internal void ValidateHeader()
+        internal void ValidateHeader(bool characterLights = false)
         {
-            if (version != 1 || fpsNum <= 0 || fpsDen <= 0 || tracks == null || tracks.Length == 0)
-                throw new FormatException("Expected post timeline version 1, positive fpsNum/fpsDen and at least one track.");
+            if (version is not (1 or 2) || fpsNum <= 0 || fpsDen <= 0 || tracks == null || tracks.Length == 0)
+                throw new FormatException("Expected post timeline version 1 or 2, positive fpsNum/fpsDen and at least one track.");
+            // Earlier players ignore unknown JSON properties. Require v2 to prevent relative
+            // operands from silently becoming absolute keys when played by a v1 reader.
+            for (int i = 0; i < tracks.Length; i++)
+            {
+                var track = tracks[i];
+                if (track == null) throw new FormatException($"tracks[{i}] is null.");
+                bool byKey = !string.IsNullOrWhiteSpace(track.bindingKey);
+                bool byId = !string.IsNullOrWhiteSpace(track.layerId);
+                if (byKey == byId)
+                    throw new FormatException($"tracks[{i}] needs exactly one of layerId and bindingKey.");
+                if (characterLights && (byKey || track.optional))
+                    throw new FormatException($"tracks[{i}] must address a character light by its ID.");
+                if (version != 1) continue;
+                if (byKey || track.optional)
+                    throw new FormatException($"tracks[{i}] needs version 2 for bindingKey or optional.");
+                if (track.clips == null) continue;
+                foreach (var clip in track.clips)
+                    if (!string.IsNullOrEmpty(clip?.op))
+                        throw new FormatException($"tracks[{i}] needs version 2 for clip operations.");
+            }
         }
 
         [Serializable] internal sealed class Inventory
@@ -56,7 +79,7 @@ namespace HoUrpExtension.PostProcessing
 
         [Serializable] internal sealed class LayerInfo
         {
-            public string layerId, name, effect;
+            public string layerId, bindingKey, name, effect;
             public bool enabled, mask, maskPreview, history, clock;
             public int passIndex;
             public string access;
@@ -94,7 +117,8 @@ namespace HoUrpExtension.PostProcessing
                 bool writable = HoPostFields.Supported(layer);
                 var row = new LayerInfo
                 {
-                    layerId = layer.Id, name = layer.name, effect = layer.effect.ToString(), enabled = layer.enabled,
+                    layerId = layer.Id, bindingKey = layer.bindingKey, name = layer.name,
+                    effect = layer.effect.ToString(), enabled = layer.enabled,
                     passIndex = layer.passIndex, mask = layer.NeedsMask, maskPreview = layer.PreviewMask,
                     history = layer.effect is HoPostEffect.ChangeFrameRate or HoPostEffect.MotionBlur,
                     clock = writable && (layer.effect == HoPostEffect.MotionBlur || HoPostClock.UsesShaderTime(layer.effect)),
@@ -149,6 +173,7 @@ namespace HoUrpExtension.PostProcessing
         internal readonly HoPostVolume source;
         internal readonly Dictionary<string, Target> targets = new(StringComparer.Ordinal);
         internal readonly int numerator, denominator;
+        public IReadOnlyList<string> SkippedTrackIds { get; }
 
         internal static List<HoPostLayer> Layers(HoPostVolume source)
         {
@@ -165,11 +190,17 @@ namespace HoUrpExtension.PostProcessing
             timeline.ValidateHeader();
 
             var layers = new Dictionary<string, HoPostLayer>(StringComparer.Ordinal);
+            var notes = new Dictionary<string, HoPostLayer>(StringComparer.Ordinal);
+            List<string> skipped = null;
             foreach (var layer in Layers(source))
             {
                 if (layer == null) continue;
                 if (string.IsNullOrWhiteSpace(layer.Id) || !layers.TryAdd(layer.Id, layer))
                     throw new FormatException($"Missing or duplicate post layer ID '{layer.Id}'.");
+                if (timeline.version == 1 || string.IsNullOrWhiteSpace(layer.bindingKey)) continue;
+                // Repeated notes are harmless until a track actually asks for one.
+                string note = layer.bindingKey.Trim();
+                if (!notes.TryAdd(note, layer)) notes[note] = null;
             }
 
             var ids = new HashSet<string>(StringComparer.Ordinal);
@@ -178,10 +209,25 @@ namespace HoUrpExtension.PostProcessing
             {
                 var track = timeline.tracks[i];
                 string path = $"tracks[{i}]";
-                if (track == null || string.IsNullOrWhiteSpace(track.id) || !ids.Add(track.id))
+                if (string.IsNullOrWhiteSpace(track.id) || !ids.Add(track.id))
                     throw new FormatException($"{path}.id is missing or duplicated.");
-                if (string.IsNullOrWhiteSpace(track.layerId) || !layers.TryGetValue(track.layerId, out var layer))
-                    throw new FormatException($"{path}.layerId '{track.layerId}' not found.");
+                bool byNote = !string.IsNullOrWhiteSpace(track.bindingKey);
+                string address = byNote ? track.bindingKey.Trim() : track.layerId;
+                if (!(byNote ? notes : layers).TryGetValue(address, out var layer))
+                {
+                    if (!track.optional)
+                        throw new FormatException($"{path}.{(byNote ? "bindingKey" : "layerId")} '{address}' not found.");
+                    // Optional only tolerates an absent layer. Validate the authored curve even
+                    // on a stage where it cannot be bound, including the field's type and limits.
+                    if (!Enum.TryParse(track.effect, out HoPostEffect effect) || effect.ToString() != track.effect ||
+                        HoPostFields.Find(new HoPostLayer { effect = effect }, track.field) is not { } missingField)
+                        throw new FormatException($"{path}.field '{track.field}' unavailable for {track.effect}.");
+                    new HoPostChannel.Builder(missingField).Add(track, path);
+                    (skipped ??= new List<string>()).Add(track.id);
+                    continue;
+                }
+                if (layer == null)
+                    throw new FormatException($"{path}.bindingKey '{address}' is ambiguous in this volume.");
                 if (track.effect != layer.effect.ToString())
                     throw new FormatException($"{path}.effect '{track.effect}' does not match {layer.effect}.");
                 var field = HoPostFields.Find(layer, track.field);
@@ -193,6 +239,7 @@ namespace HoUrpExtension.PostProcessing
                     channels.Add(key, builder = new HoPostChannel.Builder(field));
                 builder.Add(track, path);
             }
+            SkippedTrackIds = skipped == null ? Array.Empty<string>() : skipped.AsReadOnly();
             foreach (var pair in channels)
             {
                 var target = targets[pair.Key.id];

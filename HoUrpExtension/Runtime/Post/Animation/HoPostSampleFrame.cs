@@ -40,6 +40,7 @@ namespace HoUrpExtension.PostProcessing
             queryCached = false;
             layerId = source.layerId;
             name = source.name;
+            bindingKey = source.bindingKey;
             enabled = source.enabled;
             effect = source.effect;
             materialOverride = source.materialOverride;

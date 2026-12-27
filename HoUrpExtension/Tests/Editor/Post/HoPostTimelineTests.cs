@@ -245,7 +245,7 @@ namespace HoUrpExtension.Tests
             var curve = Curve("o", "intensity", Key("intro", .1f));
             var source = Timeline(curve);
             void Reject() => Assert.Throws<FormatException>(() => source.Compile(volume));
-            source.version = 2;
+            source.version = 3;
             Reject();
             source.version = 1;
             source.fpsNum = 0;
@@ -288,6 +288,214 @@ namespace HoUrpExtension.Tests
                 curve.effect = effect.ToString();
                 Reject();
             }
+        }
+
+        [Test]
+        public void LocalNotesDoNotChangeIdentityOrMakeNamesIntoSelectors()
+        {
+            const string note = "窗边 / 主镜 💡";
+            first.bindingKey = "  " + note + " ";
+            second.name = first.name = note;
+            second.bindingKey = "灯饰";
+            second.intensity = .7f;
+            var cue = Curve("lift", "intensity", Key("a", 1.5f));
+            cue.bindingKey = note;
+            cue.layerId = null;
+            cue.clips[0].op = "multiply";
+            var timeline = Timeline(cue);
+            timeline.version = 2;
+            string json = JsonUtility.ToJson(timeline);
+            var plan = HoPostTimeline.Parse(json).Compile(volume);
+            StringAssert.Contains("窗边 / 主镜", HoPostTimeline.Describe(volume));
+            Assert.That(Read(plan, "intensity", 9).x, Is.EqualTo(.3f).Within(1e-6f));
+            Assert.False(plan.TryEvaluate(9, second.Id, "intensity", out _));
+
+            var other = Object.Instantiate(volume);
+            try
+            {
+                var lamp = second.Duplicate();
+                var lens = first.Duplicate();
+                Assert.IsEmpty(lens.bindingKey);
+                Assert.AreNotEqual(lens.Id, first.Id);
+                lens.bindingKey = note;
+                lens.intensity = .5f;
+                other.layers.Override(new List<HoPostLayer> { lamp, lens });
+                var otherPlan = HoPostTimeline.Parse(json).Compile(other);
+                Assert.True(otherPlan.TryEvaluate(9, lens.Id, "intensity", out var value));
+                Assert.That(value.x, Is.EqualTo(.75f).Within(1e-6f));
+                Assert.False(otherPlan.TryEvaluate(9, lamp.Id, "intensity", out _));
+                Assert.That(lens.intensity, Is.EqualTo(.5f));
+            }
+            finally { Object.DestroyImmediate(other); }
+
+            // Edits cannot redirect a previously bound track to somebody else's layer.
+            volume.layers.value.Reverse();
+            first.bindingKey = "renamed";
+            second.bindingKey = note;
+            first.intensity = .4f;
+            Assert.That(Read(plan, "intensity", 9).x, Is.EqualTo(.6f).Within(1e-6f));
+            Assert.False(plan.TryEvaluate(9, second.Id, "intensity", out _));
+            Assert.True(timeline.Compile(volume).TryEvaluate(9, second.Id, "intensity", out var rebound));
+            Assert.AreEqual(1, rebound.x);
+        }
+
+        [Test]
+        public void OnlyMissingOptionalLayersAreSkipped()
+        {
+            var cue = Curve("lift", "intensity", Key("a", .3f));
+            var timeline = Timeline(cue);
+            timeline.version = 2;
+            first.bindingKey = second.bindingKey = "Same";
+            second.enabled = false;
+            Assert.DoesNotThrow(() => timeline.Compile(volume)); // direct ID ignores unrelated notes
+            void Reject() => Assert.Throws<FormatException>(() => timeline.Compile(volume));
+            cue.bindingKey = "Same";
+            Reject(); // two selectors
+            cue.layerId = null;
+            cue.optional = true;
+            Reject(); // ambiguous even when one layer is muted
+            cue.bindingKey = " ";
+            Reject();
+            cue.bindingKey = "same";
+            var absent = timeline.Compile(volume);
+            Assert.That(absent.SkippedTrackIds, Is.EqualTo(new[] { "lift" }));
+            using (absent.Bind(a))
+                Assert.IsNull(HoPostPlayback.Resolve(a, volume));
+            cue.optional = false;
+            Reject();
+            cue.optional = true;
+            cue.clips[0].op = "mulitply";
+            Reject();
+            cue.clips[0].op = "add";
+            cue.field = "missingField";
+            Reject();
+            cue.field = "intensity";
+            second.bindingKey = "same";
+            cue.effect = "Gradient";
+            Reject();
+            cue.effect = "Glow";
+            second.passIndex = 7;
+            Reject();
+            second.passIndex = 0;
+            Assert.IsEmpty(timeline.Compile(volume).SkippedTrackIds);
+            Assert.False(second.enabled);
+            timeline.version = 1;
+            Reject();
+            cue.layerId = first.Id;
+            cue.bindingKey = null;
+            cue.optional = false;
+            Reject(); // v1 readers must never take deltas as absolute keys
+        }
+
+        [Test]
+        public void WeightedRelativeClipsUseCurrentInputPerPriorityWithoutCompounding()
+        {
+            first.bindingKey = "lens";
+            first.intensity = .4f;
+            var swell = Curve("swell", "intensity", Key("mul", 1.5f, 0, 60, 10, 10));
+            swell.layerId = null;
+            swell.bindingKey = "lens";
+            swell.clips[0].op = "multiply";
+            var accent = Curve("beat", "intensity", Key("rise", .2f, 20, 30));
+            accent.clips[0].op = "add";
+            accent.priority = 10;
+            var dip = Curve("dip", "intensity", Key("fall", .1f, 30, 40));
+            dip.clips[0].op = "subtract";
+            dip.priority = 10;
+            var table = Timeline(dip, accent, swell);
+            table.version = 2;
+            var plan = table.Compile(volume);
+            foreach (var (frame, expected) in new[] { (20, .8f), (30, .5f), (5, .5f), (40, .6f),
+                (60, .4f), (25, .8f), (0, .4f), (55, .5f), (20, .8f) })
+                Assert.That(Read(plan, "intensity", frame).x, Is.EqualTo(expected).Within(1e-6f), "frame " + frame);
+
+            accent.priority = 0; // peers average their targets, independently of array order
+            accent.clips[0].value[0] = -.2f;
+            var a = table.Compile(volume);
+            Array.Reverse(table.tracks);
+            var b = table.Compile(volume);
+            Assert.That(Read(a, "intensity", 25).x, Is.EqualTo(.4f).Within(1e-6f));
+            Assert.AreEqual(Read(a, "intensity", 25), Read(b, "intensity", 25));
+            Assert.That(Read(plan, "intensity", 25).x, Is.EqualTo(.8f).Within(1e-6f));
+            first.intensity = .1f;
+            Assert.That(Read(plan, "intensity", 25).x, Is.EqualTo(.35f).Within(1e-6f));
+            Assert.That(Read(plan, "intensity", 60).x, Is.EqualTo(.1f));
+        }
+
+        [Test]
+        public void RelativeOperandsInterpolateBeforeClampingAndPreserveOtherComponents()
+        {
+            var key = Key("rise", 1);
+            key.op = "multiply";
+            key.to = new[] { 3f };
+            var tint = Key("rgb", 0);
+            tint.op = "add";
+            tint.value = new[] { -.5f, .5f, 2f };
+            var rotate = Key("turn", 35);
+            rotate.op = "add";
+            var table = Timeline(Curve("gain", "intensity", key), Curve("tint", "tintLinear", tint),
+                Curve("turn", "starAngle", rotate));
+            table.version = 2;
+            first.intensity = .4f;
+            first.color = new Color(.1f, .75f, 63f, .27f);
+            first.parameters2.y = 340;
+            var plan = table.Compile(volume);
+            Assert.That(Read(plan, "intensity", 60).x, Is.EqualTo(.8f).Within(1e-6f));
+            Assert.AreEqual(1, Read(plan, "intensity", 100).x);
+            Assert.That(Read(plan, "starAngle", 20).x, Is.EqualTo(15).Within(.001f));
+            using var player = plan.Bind(a);
+            player.SetFrame(60);
+            var frame = new HoPostSampleFrame();
+            var snapshot = frame.Capture(first, player.IndexLayers().ForLayer(first));
+            Assert.AreEqual(new Color(0, 1.25f, 64, .27f), snapshot.color);
+            Assert.AreEqual(new Color(.1f, .75f, 63f, .27f), first.color);
+            key.value[0] = -float.MaxValue;
+            key.to[0] = float.MaxValue;
+            Assert.That(Read(table.Compile(volume), "intensity", 60).x, Is.Zero);
+            key.value[0] = float.PositiveInfinity;
+            Assert.Throws<FormatException>(() => table.Compile(volume));
+        }
+
+        [Test]
+        public void RelativeOperationsRejectDiscreteControlsAndMalformedOperands()
+        {
+            var key = Key("clip", 2);
+            var curve = Curve("effect", "starCount", key);
+            var table = Timeline(curve);
+            table.version = 2;
+            foreach (string op in new[] { "add", "multiply", "subtract", "typo" })
+            {
+                key.op = op;
+                Assert.Throws<FormatException>(() => table.Compile(volume));
+            }
+            key.op = "set";
+            Assert.AreEqual(2, Read(table.Compile(volume), "starCount", 0).x);
+            curve.field = "intensity";
+            Assert.Throws<FormatException>(() => table.Compile(volume));
+            key.op = "subtract";
+            Assert.AreEqual(0, Read(table.Compile(volume), "intensity", 0).x);
+            curve.field = "tintLinear";
+            Assert.Throws<FormatException>(() => table.Compile(volume));
+        }
+
+        [Test]
+        public void NoteBasedReplacementIsAtomicAndKeepsThePlaybackPosition()
+        {
+            first.bindingKey = "key";
+            var original = Curve("effect", "intensity", Key("x", .7f));
+            using var player = Timeline(original).Compile(volume).Bind(a);
+            player.SetFrame(42);
+            original.layerId = null;
+            original.bindingKey = "gone";
+            original.clips[0].op = "multiply";
+            var replacement = Timeline(original);
+            replacement.version = 2;
+            Assert.Throws<FormatException>(() => player.Replace(replacement));
+            Assert.That(player.IndexLayers().ForLayer(first).Intensity(first), Is.EqualTo(.7f));
+            original.bindingKey = "key";
+            player.Replace(replacement);
+            Assert.That(player.Frame, Is.EqualTo(42));
+            Assert.That(player.IndexLayers().ForLayer(first).Intensity(first), Is.EqualTo(.14f).Within(1e-6f));
         }
 
         [Test]
@@ -373,10 +581,21 @@ namespace HoUrpExtension.Tests
             Assert.AreEqual(new Vector4(0, 0, 0, 1), new HoPostClock(this, 0).ShaderValue);
         }
 
-        [Test]
-        public void SteadyStateSeekAndSnapshotDoNotAllocateManagedMemory()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void SteadyStateSeekAndSnapshotDoNotAllocateManagedMemory(bool relative)
         {
-            var plan = Timeline(Curve("glow", "gain", Key("a", 5))).Compile(volume);
+            var curve = Curve("glow", "gain", Key("a", 5));
+            var timeline = Timeline(curve);
+            if (relative)
+            {
+                first.bindingKey = "optional note";
+                curve.layerId = null;
+                curve.bindingKey = first.bindingKey;
+                curve.clips[0].op = "multiply";
+                timeline.version = 2;
+            }
+            var plan = timeline.Compile(volume);
             using var binding = plan.Bind(a);
             var snapshots = new HoPostSampleFrame();
             void Tick(int t)

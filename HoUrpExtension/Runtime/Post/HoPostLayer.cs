@@ -25,6 +25,7 @@ namespace HoUrpExtension.PostProcessing
             var reset = Create(effect);
             reset.layerId = layerId;
             reset.name = name;
+            reset.bindingKey = bindingKey;
             reset.enabled = enabled;
             if (keepOverrides)
             {
@@ -51,6 +52,7 @@ namespace HoUrpExtension.PostProcessing
         {
             var copy = (HoPostLayer)MemberwiseClone();
             copy.layerId = Guid.NewGuid().ToString("N");
+            copy.bindingKey = string.Empty;
             copy.queryCached = false;
             if (!copy.SupportsMask) copy.ResetMask();
             if (ramp != null)
@@ -63,6 +65,9 @@ namespace HoUrpExtension.PostProcessing
 
         [Tooltip("显示在 Volume 图层列表里的名称。")]
         public string name = "Post Process Layer";
+
+        [Tooltip("可留空，自由填写。时间表可引用这条备注来区分同类图层。被引用的备注在本列表里应只出现一次。")]
+        public string bindingKey = string.Empty;
 
         [Tooltip("不从列表移除，但跳过这个图层。")]
         public bool enabled = true;

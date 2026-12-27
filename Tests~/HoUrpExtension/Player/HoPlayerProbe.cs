@@ -212,7 +212,36 @@ public sealed class HoPlayerProbe : MonoBehaviour
         var sharp = Draw(null);
         Check("Camera pan blurs without GTAO", Different(moved, sharp));
         Check("A cut matches zero shutter", !Different(cut, sharp));
+        CheckStageCue(post);
         view.targetTexture.Release();
+    }
+
+    private void CheckStageCue(HoPostVolume post)
+    {
+        // Exercise deserialization, repeated filters and actual material uploads in a built Player.
+        var lift = HoPostLayer.Create(HoPostEffect.LevelAdjustment);
+        lift.parameters1.x = .5f;
+        var other = lift.Duplicate();
+        lift.bindingKey = "镜头";
+        other.bindingKey = "背景";
+        other.intensity = .3f;
+        post.layers.Override(new List<HoPostLayer> { other, lift });
+        lift.intensity = .75f;
+        var manual = Draw(null);
+        lift.intensity = .2f;
+        var rest = Draw(null);
+        var timeline = HoPostTimeline.Parse(@"{""version"":2,""fpsNum"":30,""fpsDen"":1,""tracks"":[
+            {""id"":""base"",""bindingKey"":""镜头"",""effect"":""LevelAdjustment"",""field"":""intensity"",
+             ""clips"":[{""id"":""a"",""start"":0,""end"":30,""op"":""multiply"",""value"":[2]}]},
+            {""id"":""beat"",""bindingKey"":""镜头"",""effect"":""LevelAdjustment"",""field"":""intensity"",""priority"":1,
+             ""clips"":[{""id"":""b"",""start"":0,""end"":30,""op"":""add"",""value"":[0.35]}]}]}");
+        using var playback = timeline.Compile(post).Bind(view);
+        playback.SetFrame(15);
+        Check("Stage cue changes actual output and matches hand settings",
+            Different(rest, manual) && !Different(manual, Draw(null)));
+        playback.SetFrame(30);
+        Check("Stage cue restores the profile without touching its peer",
+            !Different(rest, Draw(null)) && lift.intensity == .2f && other.intensity == .3f);
     }
 
     private static bool Different(Color[] a, Color[] b, int only = -1)
@@ -236,8 +265,8 @@ public sealed class HoPlayerProbe : MonoBehaviour
         RenderTexture.active = old;
         var pixels = tmp.GetPixels();
         Destroy(tmp);
-        Check((name ?? "Motion") + " finite", pixels.All(c => float.IsFinite(c.r) && float.IsFinite(c.g) && float.IsFinite(c.b) && float.IsFinite(c.a)));
-        Check((name ?? "Motion") + " no pink error material", !pixels.Any(c => c.r > .95f && c.g < .01f && c.b > .95f));
+        Check((name ?? "Frame") + " finite", pixels.All(c => float.IsFinite(c.r) && float.IsFinite(c.g) && float.IsFinite(c.b) && float.IsFinite(c.a)));
+        Check((name ?? "Frame") + " no pink error material", !pixels.Any(c => c.r > .95f && c.g < .01f && c.b > .95f));
         if (name == null) return pixels;
         var png = new Texture2D(target.width, target.height, TextureFormat.RGBA32, false, true);
         png.SetPixels(pixels.Select(c => c.gamma).ToArray());

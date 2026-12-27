@@ -64,7 +64,7 @@ namespace HoUrpExtension.PostProcessing
                 for (int i = 0; i < Size; i++) vector(layer)[i + offset] = value[i];
         }
 
-        internal Vector4 Validate(float[] data, string path)
+        internal Vector4 Validate(float[] data, string path, bool relative = false)
         {
             if (data == null || data.Length != Size)
                 throw new FormatException($"{path} expects {Size} number(s) for {name}.");
@@ -72,7 +72,9 @@ namespace HoUrpExtension.PostProcessing
             for (int i = 0; i < data.Length; i++)
             {
                 float x = data[i];
-                if (!float.IsFinite(x) || x < min || x > max || kind == Kind.Step && x != Mathf.Round(x))
+                if (!float.IsFinite(x))
+                    throw new FormatException($"{path}[{i}] must be finite.");
+                if (!relative && (x < min || x > max || kind == Kind.Step && x != Mathf.Round(x)))
                     throw new FormatException($"{path}[{i}] outside {name} range [{min}, {max}] ({kind}).");
                 value[i] = x;
             }

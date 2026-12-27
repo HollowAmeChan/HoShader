@@ -372,6 +372,7 @@ namespace HoUrpExtension.Editor.PostProcessing
             int lineCount = info.UsesSceneInputs ? GetSceneLineCount(element) : GetElementLineCount(element);
             if (!info.UsesSceneInputs && CanDrawMask(element))
                 lineCount += 1 + GetMaskExtraLineCount(element);
+            if (ShowsBindingKey(info.Effect)) lineCount++;
             return (LineHeight + LineSpacing) * lineCount + 12.0f;
         }
 
@@ -933,11 +934,18 @@ namespace HoUrpExtension.Editor.PostProcessing
             return layerList.serializedProperty.GetArrayElementAtIndex(index);
         }
 
+        private static bool ShowsBindingKey(HoPostEffect effect) =>
+            !HoPostCatalog.IsRTLightingEffect(effect) &&
+            effect is not (HoPostEffect.CustomMaterial or HoPostEffect.SurfaceMaterial);
+
         private static GUIContent GetLayerLabel(SerializedProperty layer)
         {
             var info = HoPostCatalog.Get(GetEffect(layer));
             bool early = info.Stage == HoPostStage.BeforeTransparents;
             string stage = early ? "透明物前" : "普通后期";
+            string note = ShowsBindingKey(info.Effect) ? layer.FindPropertyRelative("bindingKey").stringValue : null;
+            if (!string.IsNullOrWhiteSpace(note))
+                return new GUIContent(info.Label + "  ·  " + note, stage + "  ·  " + note);
             return new GUIContent(info.Label + "  ·  " + stage,
                 early ? "透明物绘制前混合已有光照。可在同一阶段内排序。" : "按列表顺序处理普通后期。");
         }
@@ -1017,7 +1025,13 @@ namespace HoUrpExtension.Editor.PostProcessing
                 intensity.floatValue = GUI.HorizontalSlider(sliderRect, intensity.floatValue, 0.0f, 1.0f);
             }
 
-            return y + LineHeight + LineSpacing;
+            y += LineHeight + LineSpacing;
+            if (element.isExpanded && ShowsBindingKey(GetEffect(element)))
+            {
+                using (new EditorGUI.IndentLevelScope())
+                    y = DrawPropertyLine(rect.x, y, rect.width, element.FindPropertyRelative("bindingKey"), "用途备注");
+            }
+            return y;
         }
 
         private float DrawLayerCoreFields(

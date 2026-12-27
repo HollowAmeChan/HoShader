@@ -73,7 +73,7 @@ namespace HoUrpExtension.CharacterSpecialization
         {
             this.camera = camera;
             this.actor = actor;
-            timeline.ValidateHeader();
+            timeline.ValidateHeader(characterLights: true);
             numerator = timeline.fpsNum;
             denominator = timeline.fpsDen;
             var ids = new HashSet<string>(StringComparer.Ordinal);
