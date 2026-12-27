@@ -30,6 +30,7 @@ Shader "Hidden/HoUrpExtension/Post/Scene/SkyTyndall"
             static const int MaxSkyTyndallSamples = 48;
 
             float _Intensity;
+            float4 _HoPostExplicitValues; // literal zero for dither
             float _LayerBlendMode;
             float _HoSPBlurSampleStride;
             float4 _LayerColor;
@@ -68,7 +69,7 @@ Shader "Hidden/HoUrpExtension/Post/Scene/SkyTyndall"
 
             float ResolveDitherAmount()
             {
-                return _LayerParams5.w > 0.0001 ? saturate(_LayerParams5.w) : 0.99;
+                return _HoPostExplicitValues.x > 0 || _LayerParams5.w > 0.0001 ? saturate(_LayerParams5.w) : 0.99;
             }
 
             float ResolveBlueNoiseLikeValue(float2 pixel)

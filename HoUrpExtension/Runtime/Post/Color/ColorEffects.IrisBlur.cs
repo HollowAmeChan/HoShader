@@ -4,25 +4,35 @@ using UnityEngine.Rendering.RenderGraphModule;
 
 namespace HoUrpExtension.PostProcessing
 {
+    public sealed partial class HoPostLayer
+    {
+        // Legacy profiles use zero as the unset value. Resolve it once in UV units
+        // for both the shader and the inspector-space (-1..1) animation channel.
+        internal float IrisRadius => explicitValues.x > 0 || parameters1.x > 0 ? parameters1.x : 1;
+        internal Vector2 IrisCenter => explicitValues.y == 0 && Mathf.Abs(parameters2.x) + Mathf.Abs(parameters2.y) < .0001f
+            ? new Vector2(.5f, .5f) : new Vector2(parameters2.x, parameters2.y);
+        internal float IrisCenterSize => explicitValues.z > 0 || parameters2.z > 0 ? parameters2.z : .8f;
+        internal float IrisSoftness => explicitValues.w > 0 || parameters2.w > 0 ? parameters2.w : .1f;
+    }
+
     internal sealed partial class ColorEffects
     {
         private static IrisBlurParameters GetIrisBlurParameters(HoPostLayer layer)
         {
             Vector4 parameters0 = layer.parameters0;
             Vector4 parameters1 = layer.parameters1;
-            Vector4 parameters2 = layer.parameters2;
             Vector4 parameters3 = layer.parameters3;
 
             return new IrisBlurParameters
             {
                 resolutionType = Mathf.Clamp(Mathf.RoundToInt(parameters0.x), 0, 1),
                 customResolution = new Vector2Int(Mathf.RoundToInt(parameters0.y), Mathf.RoundToInt(parameters0.z)),
-                radius = parameters1.x > 0.0f ? parameters1.x : 1.0f,
+                radius = layer.IrisRadius,
                 downScale = Mathf.Clamp(Mathf.RoundToInt(parameters1.y > 0.0f ? parameters1.y : 2.0f), 1, 4),
                 iterations = Mathf.Clamp(Mathf.RoundToInt(parameters1.z > 0.0f ? parameters1.z : 3.0f), 1, 8),
-                center = new Vector2(parameters2.x, parameters2.y),
-                centerSize = parameters2.z > 0.0f ? parameters2.z : 0.8f,
-                smoothness = parameters2.w > 0.0f ? parameters2.w : 0.1f,
+                center = layer.IrisCenter,
+                centerSize = layer.IrisCenterSize,
+                smoothness = layer.IrisSoftness,
                 enableRgbSplit = parameters3.x > 0.5f,
                 blurRadiusR = Mathf.Max(0.0f, parameters3.y),
                 blurRadiusG = Mathf.Max(0.0f, parameters3.z),
@@ -43,6 +53,8 @@ namespace HoUrpExtension.PostProcessing
             HoPostLayer layer = runtimeLayer.settings;
             Material material = runtimeLayer.material;
             IrisBlurParameters parameters = GetIrisBlurParameters(layer);
+            // Downsampling alone would still blur the image at the end of a fade.
+            if (parameters.radius <= 0 && !parameters.enableRgbSplit) return source;
 
             int width = parameters.resolutionType == 1 && parameters.customResolution.x > 0 ? parameters.customResolution.x : sourceDesc.width;
             int height = parameters.resolutionType == 1 && parameters.customResolution.y > 0 ? parameters.customResolution.y : sourceDesc.height;

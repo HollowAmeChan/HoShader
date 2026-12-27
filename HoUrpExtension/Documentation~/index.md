@@ -1,6 +1,6 @@
 # HoUrpExtension 渲染扩展
 
-[安装与依赖](../README.md) · [Renderer 和 Volume](Renderer.md) · [帧数据与材质接口](FrameData.md) · [图层与遮罩](Post.md) · [脚本时间表](PostTimeline.md) · [后处理效果目录](Effects.md) · [相机输出](Output.md)
+[安装与依赖](../README.md) · [Renderer 和 Volume](Renderer.md) · [帧数据与材质接口](FrameData.md) · [图层与遮罩](Post.md) · [脚本时间表](PostTimeline.md) · [滤镜参数速查](PostFilterFields.md) · [后处理效果目录](Effects.md) · [相机输出](Output.md)
 
 HoUrpExtension 使用 **15 对独立的 Renderer Feature 与 Volume**。Renderer 决定该相机具备哪些能力，混合后的 Volume 决定本次渲染启用哪些功能。材质提供几何、表面属性与专用通道。后处理按层消费颜色或光照。相机输出接口将画面交给舞台屏幕、录制或其他调用方。
 

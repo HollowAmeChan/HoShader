@@ -1,6 +1,6 @@
 # 后处理效果目录
 
-[扩展手册](index.md) · [图层、预设与遮罩](Post.md) · [材质和场景输入](FrameData.md)
+[扩展手册](index.md) · [图层、预设与遮罩](Post.md) · [滤镜时间轴参数](PostFilterFields.md) · [材质和场景输入](FrameData.md)
 
 **Ho 后处理** 浏览器公开 54 项。左列为面板原名，第二列为 `HoPostEffect` 的成员和序列化整数。编号用于辨识保存的 Profile 和脚本数据，和列表位置无关。可在浏览器输入中文名或英文枚举名查找。
 

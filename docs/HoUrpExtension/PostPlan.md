@@ -10,12 +10,13 @@
 
 ## 进度
 
-**当前进度**　普通 MMD、独立运镜与导演控制已接入 [HoUnityTools 通用播放](#通用播放与切镜方案)。烘焙调光继续暂缓。保持现有材质、透明和观众路径。下表的“已验证”表示源码工程通过对应检查。正式演出、整段录制、GPU 预算、安装包与 Player 分别记录。
+**当前进度**　50 种内置普通滤镜均可按字段写时间表，详见[参数速查](../../HoUrpExtension/Documentation~/PostFilterFields.md)。普通 MMD、独立运镜与导演控制已接入 [HoUnityTools 通用播放](#通用播放与切镜方案)。烘焙调光继续暂缓。保持现有材质、透明和观众路径。下表的“已验证”表示源码工程通过对应检查。正式演出、整段录制、GPU 预算、安装包与 Player 分别记录。
 
 | 阶段 | 状态 | 当前交付 | 下一步与通过条件 |
 |---|---|---|---|
 | 基线 | 已记录 | 源码版本、相机、缩放、阴影、历史共 91 张 PNG 及其散列 | 每轮保留原输入，关闭新增能力后做相同检查 |
-| P0a 时间表 | 已验证 | 稳定图层 ID、逐参数混合、任意定位、换表、停用、相机隔离、清单和预检 | 内置 Director 取时示例已实测，正式宿主仍待接入。预热后比较顺放、倒序、跳帧的同一镜头 |
+| P0a 时间表 | 已验证 | 稳定图层 ID、逐参数混合、任意定位、换表、停用、相机隔离、清单和预检 | 通用宿主见 P3。历史类效果在预热后比较顺放、倒序、跳帧的同一镜头 |
+| P0a 滤镜参数 | 已验证 | 补齐 31 种滤镜的 347 组专用参数。内置普通滤镜均支持逐参数控制 | 新增滤镜时同时验证清单、实际画面与片段结束后的还原。资源、画质、调试和光照入口继续用原配置 |
 | P0b 调色和双软光 | 已验证 | 曝光、三段调色、两盏椭圆软光、保护人物、暗角、白平衡、色差和色轮 | 代理物与头发、服装材质的描边通过。另验正式角色的透明发丝、半透明服饰、转身和极亮背景 |
 | P1a 人物受光 | 已验证 | [角色根节点主光和多盏补光](../../HoUrpExtension/Documentation~/FrameData.md#角色受光)、本地选区、受光渐变、前发投影跟随、[独立相机时间表](../../HoUrpExtension/Documentation~/PostTimeline.md#按角色调灯) | 继续用正式角色检查转头与透明发丝。保留真实 Cast、独立 Rim 和既有材质受光，眼神光搁置 |
 | P1b 镜头 | 已验证 | 手动清晰范围、前景扩展、独立辉光扩散、星芒长度、衰减及色散 | 验收运动前景和出片亮度。单列增强星芒的轴数与色散成本 |
@@ -106,7 +107,7 @@
 
 ## 实现与维护
 
-[HoPostTimeline](../../HoUrpExtension/Runtime/Post/Animation/HoPostTimeline.cs) 负责清单、输入与编译。[HoPostFields](../../HoUrpExtension/Runtime/Post/Animation/HoPostFields.cs) 把稳定字段名映射到现有图层数据。[HoPostChannel](../../HoUrpExtension/Runtime/Post/Animation/HoPostChannel.cs) 按字段和优先级查当帧有效片段。[HoPostPlayback](../../HoUrpExtension/Runtime/Post/Animation/HoPostPlayback.cs) 为每台相机维护绑定。[HoPostSampleFrame](../../HoUrpExtension/Runtime/Post/Animation/HoPostSampleFrame.cs) 保存当前 Render Graph 使用的图层副本。
+[HoPostTimeline](../../HoUrpExtension/Runtime/Post/Animation/HoPostTimeline.cs) 负责清单、输入与编译。[HoPostFields](../../HoUrpExtension/Runtime/Post/Animation/HoPostFields.cs) 把稳定字段名映射到现有图层数据。新增映射分为[场景](../../HoUrpExtension/Runtime/Post/Animation/HoPostFields.Scene.cs)、[调色](../../HoUrpExtension/Runtime/Post/Animation/HoPostFields.Color.cs)、[叠图](../../HoUrpExtension/Runtime/Post/Animation/HoPostFields.Overlays.cs)与[镜头](../../HoUrpExtension/Runtime/Post/Animation/HoPostFields.Optics.cs)。[HoPostChannel](../../HoUrpExtension/Runtime/Post/Animation/HoPostChannel.cs) 按字段和优先级查当帧有效片段。[HoPostPlayback](../../HoUrpExtension/Runtime/Post/Animation/HoPostPlayback.cs) 为每台相机维护绑定。[HoPostSampleFrame](../../HoUrpExtension/Runtime/Post/Animation/HoPostSampleFrame.cs) 保存当前 Render Graph 使用的图层副本。
 
 - 新增字段时同步检查范围、单位、离散与连续规则、`activeInMode`、初值、编辑器面板和着色器。新增图层成员时检查快照复制和引用释放。编译后更改外部脚本对象不应影响运行中的镜头表。
 - 相机提交时扫描一次列表，重复 ID 跳过全部冲突项。只有绑定的图层需要参数副本。被编排的强度降为 0 时，为该层保留材质位置，避免后续材质反复重建。该层不绘制、不申请纹理。停用、解绑或列表变化后仍由原材质池裁剪。
@@ -129,7 +130,7 @@
 - [相机测试](../../HoUrpExtension/Tests/Editor/Post/Scene/HoPostPlaybackRenderingTests.cs) 验证镜头隔离、优先 Volume 接管与还原、强度跨零与材质复用、切镜、曝光、双软光、移动选区。[区域轮廓](../../HoUrpExtension/Tests/Editor/Post/Scene/HoPostRegionOutlineTests.cs) 用已知距离和空选区检查边缘。
 - [景深](../../HoUrpExtension/Tests/Editor/Post/Scene/HoPostFocusBandTests.cs)、[星芒](../../HoUrpExtension/Tests/Editor/Post/Scene/HoPostGlowTests.cs)、[球雾](../../HoUrpExtension/Tests/Editor/Post/Scene/HoPostSphereFogTests.cs) 各有独立的解析输入。[颜色与短镜头](../../HoUrpExtension/Tests/Editor/Post/Scene/HoPostColorControlTests.cs) 检查通道、负系数、曲线、采样节奏、暗部与组合镜头。
 - [速度模糊测试](../../HoUrpExtension/Tests/Editor/Post/Scene/HoPostMotionTests.cs) 覆盖资源请求、快门与帧率换算、镜头历史、脸和眼睛、静止前景、运动方向、HDR 和 Alpha。Windows [Player 检查](../../Tests~/HoUrpExtension/Player/HoPlayerProbe.cs) 单独验证不启用 GTAO 的平移、首帧和切镜。
-- 当前源码的 54 个可见入口中有 52 个普通滤镜和 2 个透明前光照入口。50 个内置普通滤镜支持强度，19 个还支持专用参数。每种效果各建一层的默认清单共 248 个参数组合。自定义材质、覆盖材质和透明前光照保持只读。另行导出每个角色的灯光清单，不计入后处理入口数。
+- 当前源码的 54 个可见入口中有 52 个普通滤镜和 2 个透明前光照入口。50 个内置普通滤镜均支持强度和专用参数。每种效果各建一层的默认清单共 595 个参数组合，其中整层强度 50 个，专用参数 545 个。自定义材质、覆盖材质和透明前光照保持只读。另行导出每个角色的灯光清单，不计入后处理入口数。
 
 ## 验证记录
 
@@ -158,3 +159,12 @@
 - BREAK_URP 的 19 个旧演出场景各取 6 个时间点。改造前后 114 行骨骼、形态键、相机及时长数据完全相同。每个场景只增加一个相机组件，未默认分配时间表。双人测试使用同一模型的两份实例和不同的动作。固定姿态分别开冷暖补光，960×540 的 HDR 结果转为 8 位 sRGB 后，另一半画面的最大通道差为 1。退场与回跳后的 PNG 各自与对照一致。
 - 录制按 Recorder 5.1.6 完成帧的节奏推进，启动时额外等待的尺寸调整帧不推进动作。1280×720 实录解码 24、30、60 fps，曝光两段的起止帧全部符合预期，源第 12 帧硬切分别落在 10、12、24。额外录制 1920×1080、30 fps、TAA 的双人演示，120 个输出帧，切点为 39 和 78。各测试均按零起始计数。
 - 同一横移镜头用两台独立相机比较 270° 和零快门。544×288 的首帧、硬切、暂停、倒跳与零快门图逐像素相同。硬切后一帧有 83,270 个像素的线性 RGBA 距离大于 0.005。正式演出没有改动，未测整曲稳定性和 GPU 耗时。
+
+### 2026-12-27　P0a 内置滤镜参数
+
+- 以 `001997a` 的逐层默认清单为基线，原有 248 组字段的名称、类型、范围、初值和模式提示保持一致。31 种原先仅有强度的滤镜增加 347 组字段，其中连续数值 236 组、短弧角度 12 组、双分量 24 组、线性 RGB 20 组、显示空间 RGB 2 组、离散值 53 组。时间表仍用第 1 版格式。
+- [字段测试](../../HoUrpExtension/Tests/Editor/Post/HoPostFilterChannelTests.cs)对 50 个图层同时写入、倒序采样、退出和回跳。每个字段分别写入上下限后检查其他字段。预热后连续采样并复用快照 128 次，测试线程托管分配为 0 字节。这里只测采样与快照，未测整帧耗时。
+- [画面对照](../../HoUrpExtension/Tests/Editor/Post/Scene/HoPostFilterPlaybackRenderingTests.cs)在 192×128 的合成测试场景中为 31 种滤镜各选一个参数，要求手调能改变画面，再对照相同时间的轨道、退出和回跳。逐像素线性 RGBA 距离均小于 0.001。另测跟焦及偏移、角落中心、黑色与显式零值。天光丁达尔需要表面缓冲的天空采集。
+- 只读扫描 BREAK_URP 的 51 份后处理资产，48 份包含本轮涉及的图层。提取 251 个图层的数值在隔离工程重建，4,117 个字段值能重新编译和回读。旧渐变、空图标槽的零值和天光采样模糊的越界旧值按绘制边界读取。未改资产，未重放这些场景。
+- [三层转场](../../HoUrpExtension/Documentation~/PostFilterCue.example.json)用实际导出的 ID 通过预检，10 条轨道共 12 段。独立相机按帧播放 12 个时刻，再按秒乱序跳转到同一组画面，逐像素线性 RGBA 距离小于 0.00001。第 29、30 和 120 帧回到原图。
+- Unity 6000.3.15f1、HoURP 17.3、Windows DX12、RTX 4060。脚本默认清单 595 组通过预检。源码工程 EditMode 355/355，渲染检查 721/721，Windows Player 143/143。91 张编辑器 PNG 和 8 张 Player PNG 与同机基线逐文件相同，含时序光照对照。未制作发布包。

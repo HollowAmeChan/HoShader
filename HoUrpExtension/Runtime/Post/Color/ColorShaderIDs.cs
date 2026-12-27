@@ -46,6 +46,7 @@ namespace HoUrpExtension.PostProcessing
         public static readonly int LayerParams3Id = Shader.PropertyToID("_LayerParams3");
         public static readonly int LayerParams4Id = Shader.PropertyToID("_LayerParams4");
         public static readonly int LayerParams5Id = Shader.PropertyToID("_LayerParams5");
+        public static readonly int ExplicitValuesId = Shader.PropertyToID("_HoPostExplicitValues");
         public static readonly int LayerParams6Id = Shader.PropertyToID("_LayerParams6");
         public static readonly int LayerParams7Id = Shader.PropertyToID("_LayerParams7");
         public static readonly int LayerParams8Id = Shader.PropertyToID("_LayerParams8");

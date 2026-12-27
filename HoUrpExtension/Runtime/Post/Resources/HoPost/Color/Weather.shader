@@ -25,6 +25,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/Weather"
             #include "Packages/com.hoshader.urp-extension/Runtime/Post/ShaderLibrary/HoPostClock.hlsl"
 
             float _Intensity;
+            float4 _HoPostExplicitValues; // literal zero for motion
             float4 _LayerColor;
             float4 _LayerParams0; // x particle type, y spawn rate, z opacity, w focus distance
             float4 _LayerParams1; // x blur amount, y blur softness, z blur curve, w blend mode
@@ -339,10 +340,11 @@ Shader "Hidden/HoUrpExtension/Post/Color/Weather"
                 float countMul = _LayerParams2.x <= 0.0001 && _LayerParams2.y <= 0.0001 && _LayerParams2.z <= 0.0001 && _LayerParams2.w <= 0.0001 ? 1.0 : max(_LayerParams2.y, 0.0);
                 float sizeMul = _LayerParams2.x <= 0.0001 && _LayerParams2.y <= 0.0001 && _LayerParams2.z <= 0.0001 && _LayerParams2.w <= 0.0001 ? 1.0 : max(_LayerParams2.z, 0.05);
                 float randomness = _LayerParams2.x <= 0.0001 && _LayerParams2.y <= 0.0001 && _LayerParams2.z <= 0.0001 && _LayerParams2.w <= 0.0001 ? 1.0 : max(_LayerParams2.w, 0.0);
-                float depthSpread = _LayerParams3.x <= 0.0001 && _LayerParams3.y <= 0.0001 && _LayerParams3.z <= 0.0001 && _LayerParams3.w <= 0.0001 ? 1.0 : max(_LayerParams3.x, 0.0);
-                float verticalAmount = _LayerParams3.x <= 0.0001 && _LayerParams3.y <= 0.0001 && _LayerParams3.z <= 0.0001 && _LayerParams3.w <= 0.0001 ? 1.0 : max(_LayerParams3.y, 0.0);
-                float shimmerAmount = _LayerParams3.x <= 0.0001 && _LayerParams3.y <= 0.0001 && _LayerParams3.z <= 0.0001 && _LayerParams3.w <= 0.0001 ? 1.0 : max(_LayerParams3.z, 0.0);
-                float driftAmount = _LayerParams3.x <= 0.0001 && _LayerParams3.y <= 0.0001 && _LayerParams3.z <= 0.0001 && _LayerParams3.w <= 0.0001 ? 1.0 : max(_LayerParams3.w, 0.0);
+                bool defaultMotion = _HoPostExplicitValues.x == 0 && all(_LayerParams3 <= 0.0001);
+                float depthSpread = defaultMotion ? 1.0 : max(_LayerParams3.x, 0.0);
+                float verticalAmount = defaultMotion ? 1.0 : max(_LayerParams3.y, 0.0);
+                float shimmerAmount = defaultMotion ? 1.0 : max(_LayerParams3.z, 0.0);
+                float driftAmount = defaultMotion ? 1.0 : max(_LayerParams3.w, 0.0);
                 float3 tint = max(_LayerColor.rgb, 0.0);
                 float alpha;
                 float3 result;

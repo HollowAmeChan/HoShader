@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "fpsNum": 30,
+  "fpsDen": 1,
+  "tracks": [
+    {"id": "wash.gain", "layerId": "wash-id", "effect": "Gradient", "field": "intensity",
+     "clips": [{"id": "in", "start": 30, "end": 120, "fadeIn": 12, "fadeOut": 15, "value": [0.55]}]},
+    {"id": "wash.cold", "layerId": "wash-id", "effect": "Gradient", "field": "startColor",
+     "clips": [{"id": "blue", "start": 30, "end": 120, "value": [0.07, 0.15, 0.45], "to": [0.19, 0.10, 0.48], "smooth": true}]},
+    {"id": "wash.warm", "layerId": "wash-id", "effect": "Gradient", "field": "endColor",
+     "clips": [{"id": "peach", "start": 30, "end": 120, "value": [1, 0.65, 0.48]}]},
+    {"id": "wash.offset", "layerId": "wash-id", "effect": "Gradient", "field": "offset",
+     "clips": [{"id": "rise", "start": 30, "end": 120, "value": [0, -0.28], "to": [0, 0.25], "smooth": true}]},
+    {"id": "light.gain", "layerId": "flare-id", "effect": "LensFlare", "field": "intensity",
+     "clips": [{"id": "pulse", "start": 42, "end": 105, "fadeIn": 12, "fadeOut": 22, "value": [0.65], "smooth": true}]},
+    {"id": "light.move", "layerId": "flare-id", "effect": "LensFlare", "field": "center",
+     "clips": [{"id": "pan", "start": 42, "end": 105, "value": [-0.92, 0.42], "to": [0.95, 0.18], "smooth": true}]},
+    {"id": "light.turn", "layerId": "flare-id", "effect": "LensFlare", "field": "angle",
+     "clips": [{"id": "arc", "start": 42, "end": 105, "value": [165], "to": [-165]}]},
+    {"id": "light.rays", "layerId": "flare-id", "effect": "LensFlare", "field": "starCount",
+     "clips": [{"id": "four", "start": 42, "end": 72, "value": [4]}, {"id": "six", "start": 72, "end": 105, "value": [6]}]},
+    {"id": "bars.gain", "layerId": "bars-id", "effect": "CinematicBars", "field": "intensity",
+     "clips": [{"id": "frame", "start": 30, "end": 120, "fadeIn": 10, "fadeOut": 10, "value": [1]}]},
+    {"id": "bars.crop", "layerId": "bars-id", "effect": "CinematicBars", "field": "crop",
+     "clips": [{"id": "close", "start": 30, "end": 72, "value": [0], "to": [0.055], "smooth": true},
+               {"id": "open", "start": 72, "end": 120, "value": [0.055], "to": [0], "smooth": true}]}
+  ]
+}

@@ -25,6 +25,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/GrainCustom"
             #include "Packages/com.hoshader.urp-extension/Runtime/Post/ShaderLibrary/HoPostClock.hlsl"
 
             float _Intensity;
+            float4 _HoPostExplicitValues; // literal zero for luminance contribution
             float4 _LayerParams0;
             float _LayerTextureEnabled;
             TEXTURE2D_X(_LayerTexture);
@@ -61,7 +62,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/GrainCustom"
                 }
 
                 float grainSize = max(_LayerParams0.y, 0.3);
-                float lumContrib = _LayerParams0.z > 0.0001 ? saturate(_LayerParams0.z) : 0.9;
+                float lumContrib = _HoPostExplicitValues.x > 0 || _LayerParams0.z > 0.0001 ? saturate(_LayerParams0.z) : 0.9;
                 float colored = step(0.5, _LayerParams0.w);
                 float2 tiling = max(_ScreenParams.xy / (128.0 * grainSize), 1.0);
                 float frame = HoPostFrame60();

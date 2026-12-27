@@ -28,10 +28,15 @@ namespace HoUrpExtension.PostProcessing
 
     public sealed partial class HoPostLayer
     {
+        // A few legacy filters use zero to mean "unspecified". Keep explicit overrides
+        // on the graph snapshot only. Reset every slot, even when the next clip is idle.
+        [System.NonSerialized] internal UnityEngine.Vector4 explicitValues;
+
         // A graph snapshot retains its history key and shares read-only resources.
         // User-facing Duplicate() instead creates a new ID and an editable gradient.
         internal void CopyFrom(HoPostLayer source)
         {
+            explicitValues = default;
             queryCached = false;
             layerId = source.layerId;
             name = source.name;

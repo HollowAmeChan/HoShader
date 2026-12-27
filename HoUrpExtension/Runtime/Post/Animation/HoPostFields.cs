@@ -7,14 +7,14 @@ namespace HoUrpExtension.PostProcessing
     // Names are the script contract. Component offsets remain private to the effect.
     internal sealed class HoPostField
     {
-        internal enum Kind { Number, Degrees, Step, LinearRgb, Pair, Position, Coefficients }
+        internal enum Kind { Number, Degrees, Step, LinearRgb, Pair, Position, Coefficients, Srgb }
         internal delegate ref float Scalar(HoPostLayer layer);
         internal delegate ref Vector4 Vector(HoPostLayer layer);
 
         internal readonly string name;
         internal readonly float min, max;
         internal readonly Kind kind;
-        internal int Size => kind is Kind.LinearRgb or Kind.Position or Kind.Coefficients ? 3 : kind == Kind.Pair ? 2 : 1;
+        internal int Size => kind is Kind.LinearRgb or Kind.Srgb or Kind.Position or Kind.Coefficients ? 3 : kind == Kind.Pair ? 2 : 1;
         readonly Scalar scalar;
         readonly Vector vector;
         readonly int offset;
@@ -80,7 +80,7 @@ namespace HoUrpExtension.PostProcessing
         }
     }
 
-    internal static class HoPostFields
+    internal static partial class HoPostFields
     {
         static readonly HoPostField Intensity = new("intensity", 0, 1, l => ref l.intensity);
         // _LayerColor is a float4 uniform. The shader receives these working-space
@@ -88,6 +88,7 @@ namespace HoUrpExtension.PostProcessing
         static readonly HoPostField Tint = new("tintLinear", 0, 64, HoPostField.Kind.LinearRgb,
             l => new Vector4(l.color.r, l.color.g, l.color.b, 0),
             (l, v) => l.color = new Color(v.x, v.y, v.z, l.color.a));
+        static readonly HoPostField TintAlpha = new("tintAlpha", 0, 1, l => ref l.color.a);
         static readonly Dictionary<HoPostEffect, HoPostField[]> Fields = new()
         {
             [HoPostEffect.PostLighting] = new HoPostField[]
@@ -353,6 +354,14 @@ namespace HoUrpExtension.PostProcessing
             }
         };
 
+        static HoPostFields()
+        {
+            RegisterSceneFields();
+            RegisterColorFields();
+            RegisterOverlaysFields();
+            RegisterOpticsFields();
+        }
+
         // This describes switches on the authored layer, not whether a pixel is affected.
         // It stays off the per-frame path. Another track can animate a dependent switch.
         internal static bool ActiveInMode(HoPostLayer layer, string field)
@@ -422,6 +431,78 @@ namespace HoUrpExtension.PostProcessing
                         "waveAmplitudePx" or "waveCycles" or "waveSpeed" or "bandHeightPx" => variant == 1,
                         "blockSizePx" or "blockOffsetPx" or "decay" or "saturation" or "channelOffset" => variant == 2,
                         _ => variant == 0
+                    };
+                case HoPostEffect.SkyTyndall:
+                    return field switch
+                    {
+                        "angle" => layer.parameters4.w > .5f,
+                        "center" => layer.parameters4.w <= .5f,
+                        "dither" or "jitter" => Mathf.RoundToInt(layer.parameters5.z) != 2,
+                        _ => true
+                    };
+                case HoPostEffect.BokehZoomBlur:
+                    return field switch
+                    {
+                        "focusOffset" => mode == 1,
+                        "bladeAngle" or "bladeCurvature" => Mathf.RoundToInt(layer.parameters4.x) >= 3,
+                        _ => true
+                    };
+                case HoPostEffect.LogoOverlay:
+                    return field.Length < 5 || !field.StartsWith("logo", StringComparison.Ordinal) || LogoAssigned(layer, field[4]);
+                case HoPostEffect.LevelAdjustment:
+                    if (field == "channel") return true;
+                    bool singleChannel = Mathf.RoundToInt(layer.parameters1.y) != 0;
+                    return field.StartsWith("channel", StringComparison.Ordinal) == singleChannel;
+                case HoPostEffect.Gradient:
+                    bool inverted = layer.parameters1.w > .5f;
+                    return field switch
+                    {
+                        "startColor" or "startAlpha" => mode != 0 || inverted,
+                        "endColor" or "endAlpha" => mode != 0 || !inverted,
+                        "offset" or "resolutionScale" or "linearInterpolation" => mode != 0,
+                        "radius" or "softness" => mode is >= 1 and <= 3,
+                        "angle" or "aspectCorrection" => mode == 1,
+                        "scale" => mode == 3,
+                        "endOffset" or "curve" or "mirror" => mode >= 4,
+                        "ellipseAspect" => mode == 6,
+                        _ => true
+                    };
+                case HoPostEffect.Particle:
+                    return field switch
+                    {
+                        "angle" => layer.parameters1.x <= .5f,
+                        "center" => layer.parameters1.x > .5f,
+                        "fadeAngle" => layer.parameters9.x <= .5f,
+                        _ => true
+                    };
+                case HoPostEffect.DitheringCustom:
+                    return field switch
+                    {
+                        "shadowColor" or "midtoneColor" or "highlightColor" or "brightnessSteps" => mode == 0,
+                        "redSteps" or "greenSteps" or "blueSteps" or "mix" => mode == 1,
+                        _ => true
+                    };
+                case HoPostEffect.BlueNoise:
+                    return field != "posterSteps" || mode == 3;
+                case HoPostEffect.Glass:
+                    int shape = Mathf.RoundToInt(layer.parameters1.y);
+                    return field switch
+                    {
+                        "cornerRadius" => shape == 1,
+                        "polygonSides" => shape == 2,
+                        "displacementPx" => layer.parameters3.x > .5f,
+                        _ => true
+                    };
+                case HoPostEffect.Halftone:
+                    int composite = Mathf.RoundToInt(layer.parameters2.w);
+                    return field switch
+                    {
+                        "bayerSizeIndex" => mode == 0,
+                        "jitter" => mode != 0,
+                        "diamondAspect" => mode == 3,
+                        "paperColor" => composite != 0,
+                        "tintLinear" => composite != 3,
+                        _ => true
                     };
                 default: return true;
             }

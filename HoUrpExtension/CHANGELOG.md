@@ -7,6 +7,7 @@
 - 角色合成只要求可读取的中间颜色，去掉多余的不透明颜色复制请求，修复 4× MSAA 下关闭相机深度复制时的渲染图断言。
 
 - Ho 后处理支持脚本时间表。已有 Profile 和 Renderer 的启用方式不变。镜头表按相机与图层 ID 定位，逐参数混合，支持倒序取样、切镜、替换与解除绑定。
+- 50 种内置普通滤镜均支持[专用参数轨道](Documentation~/PostFilterFields.md)。补齐 31 种滤镜，可分别控制 8 个图标、切换光斑变焦的对焦模式，或用[三层样例](Documentation~/PostFilterCue.example.json)制作转场。
 - 新增舞台调色与双软光、选区双层轮廓、局部球雾、柔焦扩散。景深、发光、暗角、深度雾、畸变、通道混合、映射曲线、色差、故障和 VHS 提供额外控制。
 - 新能力需要主动添加图层或选择模式。旧编号保留。详见[后处理手册](Documentation~/Post.md)和[时间表样例](Documentation~/PostTimeline.md)。
 

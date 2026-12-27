@@ -1,6 +1,6 @@
 # 按时间控制 Ho 后处理
 
-[图层与遮罩](Post.md) · [效果目录](Effects.md) · [时间表格式](HoPostTimeline.schema.json) · [相机切镜与输出](Output.md)
+[图层与遮罩](Post.md) · [效果目录](Effects.md) · [滤镜参数速查](PostFilterFields.md) · [时间表格式](HoPostTimeline.schema.json) · [相机切镜与输出](Output.md)
 
 一份脚本时间表驱动已有的 Ho 后处理图层。相机、录制程序、音频播放头或 PlayableDirector 都能提供时间。无需安装 Timeline 包或搭建轨道编辑器。先在 Renderer 挂载 Ho 后处理，再在生效的 Volume 里打开「启用图层」，启用所需图层。脚本不能打开这些开关。
 
@@ -47,7 +47,7 @@ public sealed class ShotLook : MonoBehaviour
 }
 ```
 
-1. 在选定 Profile 上执行 `Inventory`。结果是 JSON，包含 `layerId`、当前类型、启用状态、参数、单位类型、范围和初值。每层可写字段由 [HoPostFields](../Runtime/Post/Animation/HoPostFields.cs) 定义。先检查 `access`、`mask`、`history` 和 `clock`。清单只说明配置，实际相机输入仍以本帧 Render Graph 为准。
+1. 在选定 Profile 上执行 `Inventory`。结果是 JSON，包含 `layerId`、当前类型、启用状态、参数、单位类型、范围和初值。可按[滤镜参数速查](PostFilterFields.md)查字段，再用当前清单核对通道和有效范围。先检查 `access`、`mask`、`history` 和 `clock`。清单只说明配置，实际相机输入仍以本帧 Render Graph 为准。
 2. 用清单中的真实 ID 替换示例里的 `stage-id`。按 [v1 Schema](HoPostTimeline.schema.json) 校验结构，再调用 `StartShot` 一次。预检通过后可复用 `HoPostPlan` 分别绑定多台相机。每台相机只能有一个有效绑定。换相机或换源 Profile 前先 `StopShot`。
 3. 每次提交相机前调用 `BeforeCamera` 或 `BeforeCapture`。可直接传入 `director.time`，也可按整数帧逐张出片。在相机开始绘制以后改时间只影响下次提交。开始绑定时位于第 0 帧，时间停留在最后一次采样处，负时间归零。
 4. 同一源上替换时间表用 `Reload`，保留当前秒数。解析、类型或范围失败会抛出异常，旧表继续生效。停用时释放绑定，后续画面读取原列表及 Unity 时间。需要单独查值时可调用 `plan.TryEvaluate(frame, layerId, field, out Vector4 value)`。返回 `false` 表示未编排此字段或目标已失效，返回值不代表相机已执行绘制。
@@ -137,6 +137,10 @@ public sealed class PostDirectorLink : IDisposable
 }
 ```
 
+## 三层转场样例
+
+[三秒转场](PostFilterFields.md#三秒转场)使用[这份 JSON](PostFilterCue.example.json)。前两层改变颜色和光晕位置，最后一层控制黑边。示例包括短弧角度、双分量位置、显示空间颜色和整数切换。
+
 ## 四层屏幕效果样例
 
 [StageScreen.example.json](StageScreen.example.json) 是一个 30 帧每秒的短镜头。第 30 至 59 帧，青色发光扫描线、光晕、三向色差和分块错位一起出现。第 60 帧恢复到原列表的值。适合测试脚本播放、逐张出片和倒序重取。
@@ -209,18 +213,18 @@ lights.Dispose();
 ## 如何读值
 
 - `fpsNum / fpsDen` 表达表内帧率，例如 `30000 / 1001`。片段生效区间为 `[start, end)`。起点含在内，终点回到下一片段或底值。`to` 表示结束边界上的目标，按整段时长插值。要在某帧固定落到目标值，让下一段从该帧开始保持目标。
-- `value` 始终是数组。标量和开关用一个数，`Pair` 用两个，`LinearRgb`、`Position` 和矩阵行 `Coefficients` 用三个。线性 RGB 使用当前着色器工作空间，数值可以超过 1 的字段以清单的上限为准。角度沿最短方向变化。`Step` 必须是整数，不允许渐变目标。`smooth` 同时平滑渐变和淡入淡出，默认线性。
+- `value` 始终是数组。标量和开关用一个数，`Pair` 用两个，`LinearRgb`、`Srgb`、`Position` 和矩阵行 `Coefficients` 用三个。`Srgb` 用于渐变的起点和终点颜色，按显示空间数值混合。线性 RGB 使用当前着色器工作空间，数值可以超过 1 的字段以清单的上限为准。标为 `Degrees` 的角度沿最短方向变化。`Step` 必须是整数，不允许渐变目标。`smooth` 同时平滑渐变和淡入淡出，默认线性。
 - 淡入、淡出单位是帧，两者之和不能超过片段长度。每段权重是淡入、淡出中较小的系数乘 `weight`，未填时为 1，显式 0 保持零。每个字段从当前 Profile 值独立开始。同优先级按各段权重取平均，合计小于 1 时由下级补足。优先级从低到高依次混入。调亮曝光不会重置前一轨写入的颜色。
 - 离散字段在本级总权重达到 0.5 时选权重最大的片段。同权依次选 `order` 较大、轨道 ID 较大、片段 ID 较大的项，字符串按序号比较。`priority` 和 `order` 都默认为 0。实际绘制顺序始终取自 Volume 列表。时间表的数组顺序不改图层顺序。
 - 相同类型可以重复，绑定使用 `layerId`，重命名或移动图层不影响绑定。编辑器重置保留 ID，新复制的图层获得新 ID。删除、重复、替换类型、切换通道或改用自定义材质会让不再匹配的绑定跳过。另一个 Volume 接管列表期间不应用这份时间表。改动类型、通道或列表来源后请重新导出清单并编译。
-- 内置普通滤镜支持 `intensity`。原本已启用且强度为零的层可以被动画拉起。RTDI、RTGI、两个自定义材质入口和自定义覆盖保持只读。内置的软光、暗角、景深、星芒等高级模式先在图层里选择，再驱动该模式消费的参数。不要用时间表更改渲染阶段、材质、深度来源、遮罩身份或图层开关。
+- 50 种内置普通滤镜都支持 `intensity` 和[各自的专用参数](PostFilterFields.md)。原本已启用且强度为零的层可以被动画拉起。RTDI、RTGI、两个自定义材质入口和自定义覆盖保持只读。内置的软光、暗角、景深、星芒等高级模式先在图层里选择，再驱动该模式消费的参数。不要用时间表更改渲染阶段、材质、深度来源、遮罩身份或图层开关。
 
 ## 给脚本生成器的提示
 
 - 清单按当前显示顺序列出所有层。`enabled` 与 `overridesLayers` 描述这份 Volume，图层自己的 `enabled` 独立保存。`access` 为 `fields` 时可写清单里的参数。`lighting` 和 `readOnly` 不接受时间轨道。`passIndex` 是生成清单时使用的着色器通道。
 - `mask` 表示需要遮罩输入。`maskPreview` 表示正在看遮罩调试。`clock` 表示使用相机时钟，`history` 提示需要前一姿态或历史画面。速度模糊的脸部保护单独读取身份，通用 `mask` 仍为假。开启后还要结合实际 Renderer、相机和选区检查。
-- 每个字段的 `activeInMode` 描述导出时所选的模式。假如发光仍是正常模式，星芒角度可写但不会用于画面。目标跟焦中的 `focusDistance` 是备用值，目标可用时先看 `focusOffset`。暗角色散的开关本身也能被时间表改变。这个标志用于提醒，不会阻止保存轨道。
-- `value` 是当前设置，可能保留旧 Profile 中未使用的默认值。新关键帧用清单的 `min` 和 `max` 检查每个分量。`tintLinear` 只写 RGB，留下原 Alpha。`intensity` 指图层总强度，特效内部的发光增益等另有各自字段。
+- 每个字段的 `activeInMode` 描述导出时所选的模式和槽位状态。假如发光仍是正常模式，星芒角度可写但不会用于画面。目标跟焦中的 `focusDistance` 是备用值，目标可用时先看 `focusOffset`。暗角色散的开关、网点形状、光斑变焦的对焦模式等也能被时间表改变。图标槽位要先分配贴图。这个标志用于提醒，不会阻止保存轨道。
+- `value` 是当前设置，可能保留旧 Profile 中未使用的默认值。新关键帧用清单的 `min` 和 `max` 检查每个分量。`tintLinear` 只写 RGB，留下原 Alpha。需要独立调 Alpha 时先查本层有没有 `tintAlpha`。`intensity` 指图层总强度，特效内部的发光增益等另有各自字段。
 - 图层未启用、当前模式没用到参数、总强度始终为 0、遮罩预览或没有相应选区，都可能导致合法的时间表看不出变化。检查以上条件后，再检查是否有另一份 Volume 接管列表。
 - 一个 Profile 能同时供多台相机使用，绑定和播放位置按相机隔离。主线程先读取源 Volume。安装包内不保存场次、相机或演出的文件路径。不要直接在共享 Profile 上逐帧改值。
 

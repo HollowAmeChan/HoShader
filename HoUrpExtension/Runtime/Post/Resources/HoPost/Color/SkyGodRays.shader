@@ -27,6 +27,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/SkyGodRays"
             static const int ColorLayerSkyMaxSamples = 40;
 
             float _Intensity;
+            float4 _HoPostExplicitValues; // literal zero for shape, tint RGB, tint alpha
             float4 _LayerColor;
             float4 _LayerParams0; // x radial center x, y radial center y, z AE radial amount, w layer exposure
             float4 _LayerParams1; // x/y fractal scale at 1920x1080, z AE contrast, w AE brightness
@@ -153,7 +154,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/SkyGodRays"
                     return source;
                 }
 
-                float4 p0 = ColorLayerSkyResolveParams(_LayerParams0, float4(1.22, 0.99, 181.0, 1.08));
+                float4 p0 = _HoPostExplicitValues.x > 0 ? _LayerParams0 : ColorLayerSkyResolveParams(_LayerParams0, float4(1.22, 0.99, 181.0, 1.08));
                 float4 p1 = ColorLayerSkyResolveParams(_LayerParams1, float4(130.0, 85.0, 234.0, -53.0));
                 float4 p2 = ColorLayerSkyResolveParams(_LayerParams2, float4(1.04, 146.0, 3.0, 3.0));
                 float4 p3 = ColorLayerSkyResolveParams(_LayerParams3, float4(32.0, 0.36, 0.0, 0.21));
@@ -163,8 +164,8 @@ Shader "Hidden/HoUrpExtension/Post/Color/SkyGodRays"
                 float3 layer = ColorLayerSkyZoomBlurLayer(input.texcoord, center, p0.z, samples, p1, p2, p3);
 
                 float3 layerColor = _LayerColor.rgb;
-                layerColor = dot(abs(layerColor), float3(1.0, 1.0, 1.0)) <= 0.00001 ? float3(1.0, 1.0, 1.0) : layerColor;
-                float layerAlpha = _LayerColor.a <= 0.0001 ? 1.0 : _LayerColor.a;
+                layerColor = _HoPostExplicitValues.y == 0 && dot(abs(layerColor), float3(1.0, 1.0, 1.0)) <= 0.00001 ? float3(1.0, 1.0, 1.0) : layerColor;
+                float layerAlpha = _HoPostExplicitValues.z == 0 && _LayerColor.a <= 0.0001 ? 1.0 : _LayerColor.a;
 
                 float exposure = max(p0.w, 0.0);
                 float preview = saturate(p3.z);

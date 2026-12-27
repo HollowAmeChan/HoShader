@@ -52,6 +52,25 @@ class PostManualTests(unittest.TestCase):
                 self.assertIn(f'[HoPostEffect.{track["effect"]}]', fields)
                 self.assertIn('"' + track["field"] + '"', fields)
 
+    def test_filter_reference_and_cue_use_visible_writable_effects(self):
+        catalog = read(POST / "HoPostCatalog.cs")
+        names = dict(re.findall(r'new\(HoPostEffect\.(\w+),\s*"([^"]+)",\s*"', catalog))
+        excluded = {"RTGI", "RTDI", "CustomMaterial", "SurfaceMaterial"}
+        rows = re.findall(r"^\| (.+?) `(\w+)` \| ([^|]+) \| ([^|]+) \|$",
+                          read(GUIDES / "PostFilterFields.md"), re.MULTILINE)
+        self.assertCountEqual([effect for _, effect, _, _ in rows], names.keys() - excluded)
+        fields = {}
+        for label, effect, normal, steps in rows:
+            self.assertEqual(names[effect], label)
+            keys = re.findall(r"`(\w+)`", normal + " " + steps)
+            self.assertTrue(keys, effect)
+            self.assertEqual(len(keys), len(set(keys)), effect)
+            fields[effect] = set(keys) | {"intensity"}
+        script = tool.load(GUIDES / "PostFilterCue.example.json")
+        self.assertEqual({t["layerId"] for t in script["tracks"]}, {"wash-id", "flare-id", "bars-id"})
+        for track in script["tracks"]:
+            self.assertIn(track["field"], fields[track["effect"]])
+
     def test_reject_duplicate_keys_and_nonfinite_input(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "invalid.json"
@@ -78,7 +97,7 @@ class PostPreflightTests(unittest.TestCase):
         from jsonschema import Draft202012Validator
         schema = tool.load(tool.SCHEMA)
         Draft202012Validator.check_schema(schema)
-        for example in examples():
+        for example in (*examples(), tool.load(GUIDES / "PostFilterCue.example.json")):
             Draft202012Validator(schema).validate(example)
         self.assertEqual(tool.check(self.script, self.inventory),
                          {"ok": True, "tracks": 2, "clips": 3, "warnings": []})

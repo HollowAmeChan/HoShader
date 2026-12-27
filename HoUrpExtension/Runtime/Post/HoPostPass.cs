@@ -437,6 +437,8 @@ namespace HoUrpExtension.PostProcessing
             material.SetFloat(SceneShaderIDs.IntensityId, layer.intensity);
             material.SetFloat(SceneShaderIDs.LayerBlendModeId, (float)layer.blendMode);
             material.SetColor(SceneShaderIDs.LayerColorId, layer.color);
+            if (layer.effect is HoPostEffect.EdgeLight or HoPostEffect.SkyTyndall)
+                material.SetVector(ColorShaderIDs.ExplicitValuesId, layer.explicitValues);
             float blurSampleStride = ResolveBlurSampleStride(layer);
             material.SetFloat(SceneShaderIDs.BlurSampleStrideId, blurSampleStride);
             material.SetFloat(SceneShaderIDs.LayerTextureEnabledId, layer.texture != null ? 1.0f : 0.0f);

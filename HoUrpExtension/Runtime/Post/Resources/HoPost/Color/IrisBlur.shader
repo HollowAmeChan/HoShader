@@ -85,20 +85,9 @@ Shader "Hidden/HoUrpExtension/Post/Color/IrisBlur"
             float3(-0.07214, 0.60554, 0.60982)
         };
 
-        float2 ResolveCenter()
-        {
-            float2 center = _Center;
-            if (abs(center.x) + abs(center.y) < 0.0001)
-            {
-                center = float2(0.5, 0.5);
-            }
-
-            return center;
-        }
-
         float ComputeMask(float2 uv)
         {
-            float2 center = ResolveCenter();
+            float2 center = _Center;
             float2 delta = uv - center;
 
             float innerRadius = saturate(_CenterSize);

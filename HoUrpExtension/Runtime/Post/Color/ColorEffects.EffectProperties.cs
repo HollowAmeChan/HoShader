@@ -14,6 +14,8 @@ namespace HoUrpExtension.PostProcessing
             material.SetFloat(ColorShaderIDs.LayerBlendModeId, (float)layer.blendMode);
 
             material.SetColor(ColorShaderIDs.LayerColorId, layer.color);
+            if (layer.effect is HoPostEffect.Weather or HoPostEffect.SkyGodRays or HoPostEffect.GrainCustom)
+                material.SetVector(ColorShaderIDs.ExplicitValuesId, layer.explicitValues);
             material.SetFloat(ColorShaderIDs.LayerTextureEnabledId, layer.texture != null ? 1.0f : 0.0f);
             material.SetVector(ColorShaderIDs.LayerParams0Id, layer.parameters0);
             material.SetVector(ColorShaderIDs.LayerParams1Id, layer.parameters1);

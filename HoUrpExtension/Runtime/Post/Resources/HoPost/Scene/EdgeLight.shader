@@ -28,6 +28,7 @@ Shader "Hidden/HoUrpExtension/Post/Scene/EdgeLight"
             #include "Packages/com.hoshader.urp-extension/Runtime/Post/ShaderLibrary/ColorBlend.hlsl"
 
             float _Intensity;
+            float4 _HoPostExplicitValues; // literal zero for rim tuning
             float _LayerBlendMode;
             float4 _LayerColor;
             float4 _LayerParams0; // x size, y brightness, z contrast, w opacity
@@ -56,7 +57,7 @@ Shader "Hidden/HoUrpExtension/Post/Scene/EdgeLight"
             float4 ResolveRimTuning()
             {
                 float4 tuning = _LayerParams2;
-                if (dot(abs(tuning), float4(1.0, 1.0, 1.0, 1.0)) <= 0.0001)
+                if (_HoPostExplicitValues.x == 0 && dot(abs(tuning), float4(1.0, 1.0, 1.0, 1.0)) <= 0.0001)
                 {
                     tuning = float4(1.0, 0.65, 0.45, 1.0);
                 }
