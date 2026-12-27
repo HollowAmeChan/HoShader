@@ -8,6 +8,8 @@ HoLive 将舞台绑定和演出时间分开。设备清单描述现场有哪些�
 
 | 目标 | 上游 | 接口和产物 |
 | --- | --- | --- |
+| 让节目相机跟随现场灯组 | 在透视 Base 相机上添加 HoLive → Lens Glare，指定 Rig、组名或单灯 | [相机灯面星芒](CameraGlare.md) 说明自动采样、定向柔光和近景补偿 |
+| 给指定灯头添加光刺或柔光 | 灯组采样后的镜片位置、灯面颜色与节目相机 | [灯面取样与镜头光效](Lens.md) 说明 `HoFixtureLens` 和镜片朝向响应 |
 | 做固定舞台或可复用灯架 | [基础库存](../Runtime/Stock/Prefabs) 或 [按灯面出光的变体](../Runtime/Stock/Prefabs/Aperture) | 21 款灯具、42 个落地或吊装基础预制件、15 件道具、6 套嵌套组合。另有 42 个单灯和 3 套组合的有限口径变体。[安装点与拼接尺寸](Equipment.md) |
 | 按需生成器材 | [Fixtures.asset](../Runtime/Stock/Fixtures.asset) 和父级局部坐标 | `HoFixtureLibrary.Create` 按灯面设置体积光，`CreateLegacy` 保留原版默认值，`HoStructureBuilder.Build` 返回网格与材质槽。[规格、口径和挂点](Fixtures.md) |
 | 外部程序或 AI 编排 | `HoLiveInventory.Capture(stageRoot)` 输出的场馆清单 + [JSON Schema](HoLiveCue.schema.json) | `LoadByAddress` 按精确地址绑定局部设备，`Controls` 判断某台设备是否已被接管。[字段、校验与换表](Cues.md) |

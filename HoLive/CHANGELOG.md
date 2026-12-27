@@ -2,6 +2,8 @@
 
 ## 主线增量（v20261220-121830 之后）
 
+- [相机灯面星芒](Documentation~/CameraGlare.md) 可按组或单灯选择镜片，分别调整光刺与柔光。自动跟随开关、灯格、朝向和近景尺寸，未绑定的机位保持原画面。
+- [灯面取样](Documentation~/Lens.md) 提供灯头实际位置、朝向、有效半径、颜色与发光量。灯面光刺和柔光可分别取角度响应，仅亮镜片的灯具也能使用。
 - 新建 Volume 灯具通过灯面有效尺寸驱动 SD 无 Cookie 聚光灯的出光口半径。按型号标定体积增益、柔化半径和空气外角。新增 [42 个单灯和 3 套组合的光学变体](Runtime/Stock/Prefabs/Aperture)。
 - 原场景和基础预制件保留原样。脚本需要原版默认值时使用 `HoFixtureLibrary.CreateLegacy`。旧渲染包缺少口径字段时，`Create` 自动沿用原值。参阅[迁移方式和标定表](Documentation~/Fixtures.md#出光口径与默认体积亮度)。
 - 增加 Bank8、Marquee8、Halo12、FresnelDoor、Dome、Lantern 和 Petal7。保留原有型号与槽位，共 21 种灯具、84 组网格、42 个灯具预制件。
