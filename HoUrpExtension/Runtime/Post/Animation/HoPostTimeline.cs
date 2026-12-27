@@ -41,23 +41,37 @@ namespace HoUrpExtension.PostProcessing
         /// <summary>Validate all targets and copy the authored keys before changing any active binding.</summary>
         public HoPostPlan Compile(HoPostVolume source) => new(this, source);
 
-        [Serializable] sealed class Inventory
+        internal void ValidateHeader()
+        {
+            if (version != 1 || fpsNum <= 0 || fpsDen <= 0 || tracks == null || tracks.Length == 0)
+                throw new FormatException("Expected post timeline version 1, positive fpsNum/fpsDen and at least one track.");
+        }
+
+        [Serializable] internal sealed class Inventory
         {
             public int version = 1;
             public bool enabled, overridesLayers;
             public List<LayerInfo> layers = new();
         }
 
-        [Serializable] sealed class LayerInfo
+        [Serializable] internal sealed class LayerInfo
         {
             public string layerId, name, effect;
             public bool enabled, mask, maskPreview, history, clock;
             public int passIndex;
             public string access;
             public List<FieldInfo> fields = new();
+
+            internal void AddField(HoPostField parameter, Vector4 raw, bool active)
+            {
+                var data = new float[parameter.Size];
+                for (int i = 0; i < data.Length; i++) data[i] = raw[i];
+                fields.Add(new FieldInfo { field = parameter.name, kind = parameter.kind.ToString(),
+                    activeInMode = active, min = parameter.min, max = parameter.max, value = data });
+            }
         }
 
-        [Serializable] sealed class FieldInfo
+        [Serializable] internal sealed class FieldInfo
         {
             public string field, kind;
             public bool activeInMode;
@@ -87,14 +101,7 @@ namespace HoUrpExtension.PostProcessing
                     access = writable ? "fields" : HoPostCatalog.IsRTLightingEffect(layer.effect) ? "lighting" : "readOnly"
                 };
                 foreach (var parameter in HoPostFields.For(layer))
-                {
-                    var data = new float[parameter.Size];
-                    Vector4 raw = parameter.Read(layer);
-                    for (int i = 0; i < data.Length; i++) data[i] = raw[i];
-                    row.fields.Add(new FieldInfo { field = parameter.name, kind = parameter.kind.ToString(),
-                        activeInMode = HoPostFields.ActiveInMode(layer, parameter.name),
-                        min = parameter.min, max = parameter.max, value = data });
-                }
+                    row.AddField(parameter, parameter.Read(layer), HoPostFields.ActiveInMode(layer, parameter.name));
                 inventory.layers.Add(row);
             }
             return JsonUtility.ToJson(inventory, true);
@@ -155,8 +162,7 @@ namespace HoUrpExtension.PostProcessing
             this.source = source;
             numerator = timeline.fpsNum;
             denominator = timeline.fpsDen;
-            if (timeline.version != 1 || numerator <= 0 || denominator <= 0 || timeline.tracks == null || timeline.tracks.Length == 0)
-                throw new FormatException("Expected post timeline version 1, positive fpsNum/fpsDen and at least one track.");
+            timeline.ValidateHeader();
 
             var layers = new Dictionary<string, HoPostLayer>(StringComparer.Ordinal);
             foreach (var layer in Layers(source))

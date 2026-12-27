@@ -553,6 +553,8 @@ namespace HoUrpExtension.CharacterSpecialization
                 Vector3 observerPosition = cameraData.camera.transform.position;
                 passData.observerPosition = new Vector4(observerPosition.x, observerPosition.y, observerPosition.z, 0);
                 int mainLightIndex = lightData.mainLightIndex;
+                var lighting = frameData.Contains<HoCharacterLightingFrame>() ? frameData.Get<HoCharacterLightingFrame>() : null;
+                passData.actorKeys = lighting != null && lighting.hasKeys ? lighting.keys : null;
                 passData.hairShadowLightDirection = mainLightIndex >= 0 && mainLightIndex < lightData.visibleLights.Length
                     ? HoCharacterSpecializationPass.GetHairShadowLightDirection(lightData.visibleLights[mainLightIndex])
                     : Vector4.zero;
@@ -721,6 +723,9 @@ namespace HoUrpExtension.CharacterSpecialization
                     context.cmd.SetGlobalInt(HoCharacterReferenceFrameBuffer.FrameCountId, data.referenceFrameCount);
                     context.cmd.SetGlobalVector(HoCharacterReferenceFrameBuffer.ViewPositionId, data.observerPosition);
                     context.cmd.SetGlobalVector(HoCharacterSpecializationShaderConstants.HairShadowLightDirectionId, data.hairShadowLightDirection);
+                    context.cmd.SetGlobalFloat(HoCharacterSpecializationShaderConstants.ActorKeysEnabledId, data.actorKeys != null ? 1 : 0);
+                    if (data.actorKeys != null)
+                        context.cmd.SetGlobalVectorArray(HoCharacterSpecializationShaderConstants.ActorKeysId, data.actorKeys);
                     if (data.options.w > 0)
                     {
                         context.cmd.SetGlobalTexture("_BlitTexture", data.source);
@@ -775,7 +780,10 @@ namespace HoUrpExtension.CharacterSpecialization
         private void ConfigurePass()
         {
             renderPassEvent = settings != null ? settings.passEvent : RenderPassEvent.AfterRenderingTransparents;
-            ConfigureInput(ScriptableRenderPassInput.Color);
+            // The composite samples activeColor after transparents. It never reads
+            // _CameraOpaqueTexture, so avoid a redundant copy and an MSAA resolve.
+            requiresIntermediateTexture = true;
+            ConfigureInput(ScriptableRenderPassInput.None);
             ConfigureFiltering();
         }
 

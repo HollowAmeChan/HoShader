@@ -54,6 +54,31 @@ namespace HoUrpExtension.Tests
         }
 
         [Test]
+        public void PostLightingKeepsIndependentIdsAndExposesModeSpecificParameters()
+        {
+            first = HoPostLayer.Create(HoPostEffect.PostLighting);
+            second = first.Duplicate();
+            volume.layers.Override(new List<HoPostLayer> { second, first });
+            Assert.IsTrue(HoPostFields.ActiveInMode(first, "gradientWidth"));
+            Assert.IsFalse(HoPostFields.ActiveInMode(first, "center"));
+            second.parameters0.x = 1;
+            Assert.IsFalse(HoPostFields.ActiveInMode(second, "angle"));
+            Assert.IsTrue(HoPostFields.ActiveInMode(second, "center"));
+            var angle = Curve("direction", "angle", Key("left", -30));
+            var light = Curve("second", "brightness", Key("boost", 3));
+            light.layerId = second.Id;
+            var plan = Timeline(angle, light).Compile(volume);
+            Assert.That(Read(plan, "angle", 1).x, Is.EqualTo(-30).Within(.001f));
+            Assert.IsTrue(plan.TryEvaluate(1, second.Id, "brightness", out var brightness));
+            Assert.That(brightness.x, Is.EqualTo(3));
+            Assert.IsFalse(plan.TryEvaluate(1, first.Id, "brightness", out _));
+            Assert.That(first.parameters1.x, Is.EqualTo(90));
+            first.parameters0.x = 2;
+            Assert.IsTrue(HoPostFields.ActiveInMode(first, "matcapFocus"));
+            Assert.IsFalse(HoPostFields.ActiveInMode(first, "gradientWidth"));
+        }
+
+        [Test]
         public void AdvertisedDefaultsCanBeCompiledAndReadBackByName()
         {
             var layers = new List<HoPostLayer>();

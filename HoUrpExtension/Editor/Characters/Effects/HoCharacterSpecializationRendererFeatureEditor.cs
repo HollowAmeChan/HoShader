@@ -38,6 +38,8 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
             {
                 if (!string.IsNullOrEmpty(feature.MissingInput))
                     EditorGUILayout.HelpBox(feature.MissingInput, MessageType.Warning);
+                if (!string.IsNullOrEmpty(feature.LightingIssue))
+                    EditorGUILayout.HelpBox(feature.LightingIssue, MessageType.Warning);
                 if (!string.IsNullOrEmpty(feature.RimLightIssue))
                     EditorGUILayout.HelpBox(feature.RimLightIssue, MessageType.Info);
                 if (!string.IsNullOrEmpty(feature.CapsuleAOIssue))

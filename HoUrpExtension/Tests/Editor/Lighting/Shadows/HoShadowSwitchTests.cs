@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using HoUrpExtension.CharacterShadow;
+using HoUrpExtension.CharacterSpecialization;
 using HoUrpExtension.GeometryBuffer;
 using HoUrpExtension.ObjectBuffer;
 using HoUrpExtension.RTShadow;
@@ -95,7 +96,12 @@ namespace HoUrpExtension.Tests.Shadows
         }
 
         [Test]
-        public void CharacterOnlyShadesClothIndependentlyAndReleasesEachCameraResult()
+        public void CharacterOnlyShadesClothIndependentlyAndReleasesEachCameraResult() => CheckReceiver(false);
+
+        [Test]
+        public void HoCharacterLightingDeliversTheSameFillUnderACastShadow() => CheckReceiver(true);
+
+        private void CheckReceiver(bool checkFill)
         {
             var oldGraphics = GraphicsSettings.defaultRenderPipeline;
             var oldQuality = QualitySettings.renderPipeline;
@@ -109,6 +115,7 @@ namespace HoUrpExtension.Tests.Shadows
                 renderer.rendererFeatures.Add(Own(ScriptableObject.CreateInstance<HoGeometryBufferRendererFeature>()));
                 renderer.rendererFeatures.Add(Own(ScriptableObject.CreateInstance<HoObjectBufferRendererFeature>()));
                 renderer.rendererFeatures.Add(Own(ScriptableObject.CreateInstance<HoShadowsRendererFeature>()));
+                if (checkFill) renderer.rendererFeatures.Add(Own(ScriptableObject.CreateInstance<HoCharacterSpecializationRendererFeature>()));
                 var witness = Own(ScriptableObject.CreateInstance<ShadowSwitchWitness>());
                 renderer.rendererFeatures.Add(witness);
                 var pipeline = Own(UniversalRenderPipelineAsset.Create(renderer));
@@ -205,6 +212,50 @@ namespace HoUrpExtension.Tests.Shadows
                     sample.Apply();
                     RenderTexture.active = active;
                     return sample.GetPixel(0, 0).grayscale;
+                }
+
+                if (checkFill)
+                {
+                    var controls = profile.Add<HoCharacterSpecializationVolume>(true);
+                    controls.enable.Override(true);
+                    controls.Effects.value.eyeRevealEnabled = controls.Effects.value.hairDropShadowEnabled = false;
+                    var lighting = receiver.AddComponent<HoCharacterLighting>();
+                    lighting.Key.enabled = false;
+                    var fill = lighting.AddFill("fill");
+                    fill.normalInfluence = 0;
+                    fill.intensity = .5f;
+                    // The cloth band's Cast control is independent of the material master.
+                    cloth.SetFloat("_ShadowReceive", 1);
+                    cloth.SetFloat("_Shadow2ndReceive", 1);
+                    cloth.SetColor("_Shadow2ndColor", Color.clear);
+                    cloth.SetFloat("_UseEnvironmentLighting", 0);
+                    cloth.SetFloat("_UseSpecular", 0);
+                    cloth.SetFloat("_UseRim", 0);
+                    cloth.SetFloat("_UseBacklight", 0);
+                    blocker.transform.position = new Vector3(1.5f, 0, -5);
+                    float openLocal = Draw(true, false, true);
+                    float openRegular = Draw(true, true, false);
+                    controls.actorLighting.Override(true);
+                    float litLocal = Draw(true, false, true);
+                    float litRegular = Draw(true, true, false);
+                    controls.actorLighting.Override(false);
+                    blocker.transform.position = new Vector3(0, 0, -5);
+                    float local = Draw(true, false, true);
+                    float regular = Draw(true, true, false);
+                    Assert.Less(local, openLocal - .5f, "The witness must actually receive the local shadow.");
+                    Assert.Less(regular, openRegular - .5f, "The witness must actually receive the regular shadow.");
+                    controls.actorLighting.Override(true);
+                    float fillLocal = Draw(true, false, true);
+                    float fillRegular = Draw(true, true, false);
+                    TestContext.WriteLine($"Local open {openLocal:F4} -> {litLocal:F4}, blocked {local:F4} -> {fillLocal:F4}");
+                    TestContext.WriteLine($"Regular open {openRegular:F4} -> {litRegular:F4}, blocked {regular:F4} -> {fillRegular:F4}");
+                    Assert.AreEqual(.5f, litLocal - openLocal, .015f);
+                    Assert.AreEqual(.5f, litRegular - openRegular, .015f);
+                    Assert.AreEqual(.5f, fillLocal - local, .015f);
+                    Assert.AreEqual(.5f, fillRegular - regular, .015f);
+                    controls.actorLighting.Override(false);
+                    Assert.AreEqual(local, Draw(true, false, true), .005f);
+                    return;
                 }
 
                 float baseline = Draw(false, true, true);

@@ -94,7 +94,7 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
         }
 
         [MenuItem("GameObject/Rendering/Ho Character Rim Light", false, 30)]
-        private static void Create(MenuCommand command)
+        internal static void Create(MenuCommand command)
         {
             var created = new GameObject("Rim Light", typeof(HoCharacterRimLight));
             GameObjectUtility.SetParentAndAlign(created, command.context as GameObject);

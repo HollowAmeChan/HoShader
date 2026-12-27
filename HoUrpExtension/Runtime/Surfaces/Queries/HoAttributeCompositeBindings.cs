@@ -63,6 +63,21 @@ namespace HoUrpExtension.AttributeComposite
         internal static void BindLayer0Identity(RasterCommandBuffer cmd, TextureHandle texture) =>
             Bind(cmd, HoObjectBufferShaderConstants.Id0TextureId, texture);
 
+        // Consumers evaluating many scopes in one draw need all ranked IDs and their weights.
+        internal static void ReadIdentityPool(IRasterRenderGraphBuilder builder, HoAttributeCompositeRenderGraphResources r)
+        {
+            Read(builder, r.identityId0Texture);
+            Read(builder, r.identityId1Texture);
+            Read(builder, r.identityCoverageTexture);
+        }
+
+        internal static void BindIdentityPool(MaterialPropertyBlock properties, HoAttributeCompositeRenderGraphResources r)
+        {
+            properties.SetTexture(HoObjectBufferShaderConstants.Id0TextureId, (Texture)r.identityId0Texture);
+            properties.SetTexture(HoObjectBufferShaderConstants.Id1TextureId, (Texture)r.identityId1Texture);
+            properties.SetTexture(HoObjectBufferShaderConstants.CoverageTextureId, (Texture)r.identityCoverageTexture);
+        }
+
         internal static void ReadNamedSelections(IRasterRenderGraphBuilder builder, HoAttributeCompositeRenderGraphResources resources)
         {
             if (resources.regionMembership.IsValid())

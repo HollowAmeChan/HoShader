@@ -153,10 +153,13 @@ namespace HoUrpExtension.PostProcessing
 
         internal Vector4 Evaluate(double frame, HoPostLayer layer) => Evaluate(frame, layer, out _);
 
-        internal Vector4 Evaluate(double frame, HoPostLayer layer, out bool written)
+        internal Vector4 Evaluate(double frame, HoPostLayer layer, out bool written) =>
+            Evaluate(frame, field.Read(layer), out written);
+
+        // Non-filter sources supply a live baseline without manufacturing a post layer.
+        internal Vector4 Evaluate(double frame, Vector4 result, out bool written)
         {
             written = false;
-            Vector4 result = field.Read(layer);
             foreach (var spans in groups)
             {
                 Mix mix = default;

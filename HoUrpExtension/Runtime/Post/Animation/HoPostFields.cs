@@ -21,32 +21,28 @@ namespace HoUrpExtension.PostProcessing
         readonly Func<HoPostLayer, Vector4> read;
         readonly Action<HoPostLayer, Vector4> write;
 
-        internal HoPostField(string name, float min, float max, Kind kind,
-            Func<HoPostLayer, Vector4> read, Action<HoPostLayer, Vector4> write)
+        // A channel with an external baseline only needs validation and interpolation metadata.
+        internal HoPostField(string name, float min, float max, Kind kind)
         {
             this.name = name;
             this.min = min;
             this.max = max;
             this.kind = kind;
+        }
+
+        internal HoPostField(string name, float min, float max, Kind kind,
+            Func<HoPostLayer, Vector4> read, Action<HoPostLayer, Vector4> write) : this(name, min, max, kind)
+        {
             this.read = read;
             this.write = write;
         }
 
         internal HoPostField(string name, float min, float max, Scalar slot, Kind kind = Kind.Number)
-        {
-            this.name = name;
-            this.min = min;
-            this.max = max;
-            this.kind = kind;
-            scalar = slot;
-        }
+            : this(name, min, max, kind) => scalar = slot;
 
         internal HoPostField(string name, float min, float max, Vector slot, Kind kind, int offset = 0)
+            : this(name, min, max, kind)
         {
-            this.name = name;
-            this.min = min;
-            this.max = max;
-            this.kind = kind;
             vector = slot;
             this.offset = offset;
         }
@@ -94,6 +90,23 @@ namespace HoUrpExtension.PostProcessing
             (l, v) => l.color = new Color(v.x, v.y, v.z, l.color.a));
         static readonly Dictionary<HoPostEffect, HoPostField[]> Fields = new()
         {
+            [HoPostEffect.PostLighting] = new HoPostField[]
+            {
+                new("brightness", 0, 8, l => ref l.parameters0.y),
+                new("opacity", 0, 1, l => ref l.parameters0.w),
+                new("angle", -180, 180, l => ref l.parameters1.x, HoPostField.Kind.Degrees),
+                new("gradientWidth", .02f, 2, l => ref l.parameters1.y),
+                new("gradientOffset", -1, 1, l => ref l.parameters1.z),
+                new("normalInfluence", 0, 1, l => ref l.parameters1.w),
+                new("center", 0, 1, l => ref l.parameters2, HoPostField.Kind.Pair),
+                new("radius", .01f, 1.5f, l => ref l.parameters2.z),
+                new("softness", 0, 1, l => ref l.parameters2.w),
+                new("litColor", 0, 16, l => ref l.parameters3, HoPostField.Kind.LinearRgb),
+                new("unlitColor", 0, 16, l => ref l.parameters4, HoPostField.Kind.LinearRgb),
+                new("shadowAmount", 0, 1, l => ref l.parameters5.y),
+                new("invertMatcap", 0, 1, l => ref l.parameters5.z, HoPostField.Kind.Step),
+                new("matcapFocus", 0, 4, l => ref l.parameters5.w)
+            },
             [HoPostEffect.StageGrade] = new HoPostField[]
             {
                 new("exposureEV", -10, 10, l => ref l.parameters0.x),
@@ -340,6 +353,15 @@ namespace HoUrpExtension.PostProcessing
             int mode = Mathf.RoundToInt(p0.x);
             switch (layer.effect)
             {
+                case HoPostEffect.PostLighting:
+                    return field switch
+                    {
+                        "angle" => mode != 1,
+                        "gradientWidth" or "gradientOffset" => mode == 0,
+                        "center" or "radius" or "softness" => mode == 1,
+                        "invertMatcap" or "matcapFocus" => mode == 2,
+                        _ => true
+                    };
                 case HoPostEffect.Glow:
                     bool star = Mathf.RoundToInt(p0.w) == 2;
                     return field switch

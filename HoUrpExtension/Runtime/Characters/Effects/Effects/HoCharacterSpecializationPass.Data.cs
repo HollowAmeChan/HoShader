@@ -21,6 +21,7 @@ namespace HoUrpExtension.CharacterSpecialization
             public int referenceFrameCount;
             public Vector4 observerPosition;
             public Vector4 hairShadowLightDirection;
+            public Vector4[] actorKeys;
             public Vector4 outlineHeightPlane0;
             public Vector4 outlineHeightPlane1;
             public TextureHandle source;

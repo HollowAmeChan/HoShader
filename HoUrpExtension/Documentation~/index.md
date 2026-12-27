@@ -12,6 +12,7 @@ HoUrpExtension 使用 **15 对独立的 Renderer Feature 与 Volume**。Renderer
 | 限定角色、服装、发梢 | Ho Region Mask、场景成员与共享名称。材质限定另需 Ho Geometry Buffer 的材质表面和语义 | [选区来源](FrameData.md#区域查询与作用域) 供图层与角色效果按覆盖率采样 |
 | 表情张力、关节压缩、描边修正 | Ho GeometryData 与目标网格的参考数据 | [张力与修正](Renderer.md#几何张力和皮肤散射) 供材质按顶点读取 |
 | 环境遮蔽与皮肤散射 | GTAO 需要几何深度与法线。SSS 另需材质表面、区域身份与匹配的 Profile | [GTAO 与 SSS](FrameData.md#遮蔽与散射) 分别检查遮蔽纹理与薄度贡献 |
+| 为一名角色补光，让前发投影跟随 | 在角色特化 Volume 打开「角色受光」。角色根节点同时挂 Ho Region Mask 和 Ho Character Lighting | [主光和补光](FrameData.md#角色受光) 仅照亮该角色，支持[按镜头调灯](PostTimeline.md#按角色调灯) |
 | 前发投影、眼透、轮廓、胶囊 AO、专用 Rim | Ho CharacterSpecialization、角色区域与对应专用组件 | [角色合成](FrameData.md#角色合成) 处理角色内部层次和接收范围 |
 | 主光、附加光、局部阴影 | Ho Shadows 的常规和角色开关独立，角色路径另配接收选区和包围盒 | [阴影配置](Renderer.md#阴影的三个开关)。光追阴影可独立生产或由常规路径托管 |
 | 光追直接光或间接光 | Ho RT、Ho Geometry Buffer 的材质表面、Ho RTDI 或 Ho RTGI | [光照混合](FrameData.md#光照产品和叠加) 由对应图层在透明物之前完成 |

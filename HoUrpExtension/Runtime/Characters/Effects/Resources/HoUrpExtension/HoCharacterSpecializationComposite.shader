@@ -32,6 +32,8 @@ Shader "Hidden/HoUrpExtension/Characters/Composite"
             float4 _HoCharacterHairShadowParams1; // x spread/height, y blend mode, z use reveal area, w main light influence
             float4 _HoCharacterHairShadowParams2; // xyz legacy strength/depth/min, w reference world height (0 = legacy)
             float4 _HoCharacterHairShadowColor;
+            float _HoCharacterActorKeysEnabled;
+            float4 _HoCharacterActorKeys[256]; // indexed by AC scope, w valid
             float4 _HoCharacterHairShadowLightDirection; // xyz surface-to-main-light, w valid
             float4 _HoCharacterFaceHairDiffuseParams; // x strength, y radius px, z depth tolerance, w blend mode
             float4 _HoCharacterFaceHairDiffuseLevels; // x black, y white, z inverse range
@@ -305,29 +307,52 @@ Shader "Hidden/HoUrpExtension/Characters/Composite"
                     return manual;
                 bool followLight = _HoCharacterHairShadowParams1.w > 0.0001 && _HoCharacterHairShadowLightDirection.w > 0.5;
                 bool followSize = _HoCharacterHairShadowParams2.w > 0.0 && _HoCharacterOptions.y > 0.5;
-                [branch] if (!followLight && !followSize) return manual;
+                bool actorKeys = _HoCharacterActorKeysEnabled > 0.5;
+                [branch] if (!actorKeys && !followLight && !followSize) return manual;
 
                 uint peer;
                 uint identity = HoAC_Layer0Identity(uv, peer);
+                float4 light = _HoCharacterHairShadowLightDirection;
+                float influence = _HoCharacterHairShadowParams1.w;
+                bool actorKey = false;
+                [branch] if (actorKeys && identity != 0u)
+                {
+                    float4 key = _HoCharacterActorKeys[HoAC_SurfaceScope(identity)];
+                    if (key.w > 0.5)
+                    {
+                        light = key;
+                        influence = 1.0;
+                        actorKey = true;
+                        followLight = true;
+                    }
+                }
                 bool primaryBound = HoCharacterIdentityFrameValid(identity);
                 // Glasses and the face can share an MSAA pixel. A same-actor peer
                 // can supply head depth, but must not change the authored light direction.
                 if (!primaryBound)
                 {
-                    if (!followSize || !HoCharacterIdentityFrameValid(peer)) return manual;
-                    identity = peer;
+                    if (followSize && HoCharacterIdentityFrameValid(peer))
+                    {
+                        HoCharacterObjectFrame sizeFrame = _HoCharacterReferenceFrames[_HoCharacterIdentityFrameSlots[peer]];
+                        headClipW = mul(UNITY_MATRIX_VP, float4(sizeFrame.originValid.xyz, 1.0)).w;
+                    }
+                    if (!actorKey) return manual;
+                    // No authored head frame. Project the actor key onto the camera plane.
+                    float3 viewLight = mul((float3x3)UNITY_MATRIX_V, light.xyz);
+                    float2 projected = -viewLight.xy * sign(float2(UNITY_MATRIX_P._m00, UNITY_MATRIX_P._m11));
+                    #if UNITY_UV_STARTS_AT_TOP
+                        projected.y = -projected.y;
+                    #endif
+                    float len = length(projected);
+                    appliedInfluence = smoothstep(0.0, 0.5, viewLight.z) * smoothstep(0.0, 0.35, len);
+                    return projected * (appliedInfluence / max(len, 0.0001));
                 }
                 HoCharacterObjectFrame frame = _HoCharacterReferenceFrames[_HoCharacterIdentityFrameSlots[identity]];
                 if (followSize) headClipW = mul(UNITY_MATRIX_VP, float4(frame.originValid.xyz, 1.0)).w;
-                if (!primaryBound || !followLight) return manual;
+                if (!followLight) return manual;
                 return HoCharacterResolveHairShadowDirection(
-                    frame,
-                    _HoCharacterHairShadowLightDirection,
-                    UNITY_MATRIX_VP,
-                    _HoExtCharacterScreenTexelSize.zw,
-                    angleRadians,
-                    _HoCharacterHairShadowParams1.w,
-                    appliedInfluence);
+                    frame, light, UNITY_MATRIX_VP, _HoExtCharacterScreenTexelSize.zw,
+                    angleRadians, influence, appliedInfluence);
             }
 
             float ResolveHairShadowMask(float2 uv, float revealMask, float2 direction, float headClipW)

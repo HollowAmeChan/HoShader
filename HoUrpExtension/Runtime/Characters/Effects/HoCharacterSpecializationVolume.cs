@@ -40,6 +40,7 @@ namespace HoUrpExtension.CharacterSpecialization
     {
 
         public BoolParameter enable = new BoolParameter(false);
+        public BoolParameter actorLighting = new BoolParameter(false);
 
         /// <remarks>
         /// **overrideState 必须是 true**，这不是"保底覆盖"回来了，而是 Volume 的机制要求：

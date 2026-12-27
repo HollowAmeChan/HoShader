@@ -78,6 +78,7 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
         private SerializedProperty effects;
         private SerializedProperty compositionOrder;
         private SerializedDataParameter enable;
+        private SerializedDataParameter actorLighting;
         private SerializedDataParameter scalePixelEffects;
         private SerializedDataParameter debugMode;
         private SerializedDataParameter debugScene;
@@ -91,6 +92,7 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
         {
             var fetch = new PropertyFetcher<HoCharacterSpecializationVolume>(serializedObject);
             enable = Unpack(fetch.Find(x => x.enable));
+            actorLighting = Unpack(fetch.Find(x => x.actorLighting));
             scalePixelEffects = Unpack(fetch.Find(x => x.scalePixelEffectsWithResolution));
             debugMode = Unpack(fetch.Find(x => x.debugMode));
             debugScene = Unpack(fetch.Find(x => x.debugInSceneView));
@@ -113,6 +115,7 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
             }
 
             PropertyField(enable, new GUIContent("启用", "为当前相机启用下方选择的角色效果及调试。"));
+            PropertyField(actorLighting, new GUIContent("角色受光", "在角色合成前叠加各角色根节点的 Ho Character Lighting。只增加亮度，不采样真实投影。"));
             EnsureCompositionOrder();
             EnsureBrowser();
             EffectBrowserView.Draw(browserCatalog, browserState, DrawSections);

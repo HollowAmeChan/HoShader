@@ -7,9 +7,9 @@ namespace HoUrpExtension.Editor.ObjectBuffer
 {
     internal static class HoRegionMaskEditorFields
     {
-        internal static void Choose(SerializedProperty property, HoObjectBufferGroup mask, string label)
+        internal static void Choose(SerializedProperty property, HoObjectBufferGroup mask, string label, string empty = "未指定")
         {
-            var labels = new List<string> { "未指定" };
+            var labels = new List<string> { empty };
             var ids = new List<string> { string.Empty };
             if (mask != null)
             {

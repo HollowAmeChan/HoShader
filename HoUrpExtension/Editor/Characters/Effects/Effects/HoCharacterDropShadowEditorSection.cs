@@ -29,7 +29,7 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
                 layout.Property(Find(effects, "hairShadowDistanceMinScale"), "投影距离最小倍率");
             }
             layout.Property(Find(effects, "hairShadowAngleDegrees"), "投影角度");
-            layout.Property(Find(effects, "hairShadowMainLightInfluence"), "主光方向影响度");
+            layout.Property(Find(effects, "hairShadowMainLightInfluence"), "场景主光方向影响度");
             layout.HeightPercent(Find(effects, "hairShadowSoftnessPixels"), "柔化" + unit, referenceHeight);
             layout.HeightPercent(Find(effects, "hairShadowSpreadPixels"), "扩散" + unit, referenceHeight);
             layout.Property(Find(effects, "hairShadowBlendMode"), "混合模式");

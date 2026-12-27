@@ -162,6 +162,42 @@ public static HoPostPlan ScreenPlan(string json, HoPostVolume source,
 
 同一秒重复采样时使用相同参数和时钟。图层次序、相机上游、画幅、历史和素材仍会影响结果。样例只组合现有图层，未声明与某款游戏的合成顺序或像素一致。
 
+## 按角色调灯
+
+[角色受光](FrameData.md#角色受光)和普通图层可以使用同一个播放头。两者各自绑定时间表。角色灯表使用相同的 v1 片段格式和重叠规则。每个「相机、角色」组合分别绑定一次，脚本不会改变预设、Transform、角色组件或 Volume 开关。
+
+```csharp
+using HoUrpExtension.CharacterSpecialization;
+using HoUrpExtension.PostProcessing;
+
+// actor 来自角色根节点。初始化时导出清单，生成脚本后绑定一次。
+string inventory = HoCharacterLightingPlayback.Describe(actor);
+var lights = HoCharacterLightingPlayback.Bind(camera, actor, HoPostTimeline.Parse(json));
+
+// 每次送出该相机之前，按秒数或帧号取样。
+lights.Sample(director.time);
+// 逐帧出片时也可以调用 lights.SetFrame(frame);
+
+// 镜头结束或宿主停用时释放。
+lights.Dispose();
+```
+
+`effect` 写 `CharacterLight`。`layerId` 填 `key` 或该角色某盏补光的 ID。检查器可复制 ID，代码可用 `actor.AddFill("bounce")` 指定，之后用 `actor.FindLight("bounce")` 取得这盏灯。名称和排列顺序不参与匹配。角色灯表独立于 Ho Post 绑定，无需为它新建普通后处理图层。下例在 1 秒内逐渐增加主光强度，30 帧处回到组件值。
+
+```json
+{
+  "version": 1, "fpsNum": 30, "fpsDen": 1,
+  "tracks": [
+    { "id": "key-up", "layerId": "key", "effect": "CharacterLight", "field": "intensity",
+      "clips": [{ "id": "rise", "start": 0, "end": 30, "value": [0.05], "to": [0.35] }] }
+  ]
+}
+```
+
+- `intensity` 范围 0 到 64，`colorLinear` 接收三个线性分量，每项 0 到 64，`normalInfluence` 范围 0 到 1。已停用的灯保持关闭，强度为 0 的已启用灯可以被轨道提亮。
+- 方向来源留空时还可写 `azimuth`（水平 −180° 至 180°，取短弧）和 `elevation`（仰角 −90° 至 90°）。指定 Transform 后由它决定方向，绑定时拒绝角度轨道。临时换成 Transform 也会暂停原有角度轨道。
+- 需要平面渐变或 MatCap 时，普通后处理中的 `PostLighting` 可以复制多层，用各自的 ID 调 `brightness`、`opacity`、`normalInfluence`、`litColor`、`unlitColor`、`shadowAmount` 等。其余参数按直线、中心或 MatCap 模式查看清单。该滤镜沿用原有混合和暗部压低逻辑，不能控制前发投影。
+
 ## 如何读值
 
 - `fpsNum / fpsDen` 表达表内帧率，例如 `30000 / 1001`。片段生效区间为 `[start, end)`。起点含在内，终点回到下一片段或底值。`to` 表示结束边界上的目标，按整段时长插值。要在某帧固定落到目标值，让下一段从该帧开始保持目标。

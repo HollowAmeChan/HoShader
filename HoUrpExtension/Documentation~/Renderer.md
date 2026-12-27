@@ -29,7 +29,7 @@
 | 11 | Ho RTShadow | 独立计算逐灯光追阴影。按需配置 Ho RT Shadow Receiver 和 Ho RT Shadow Light |
 | 12 | Ho Shadows | 组合常规阴影与角色局部阴影，也能接收光追阴影 |
 | 13 | Ho Weighted OIT | 加权混合透明物。需要材质支持对应透明通道 |
-| 14 | Ho CharacterSpecialization | 角色效果、胶囊遮蔽与边缘光。按需配置 Ho Character Specialization Regions、Ho Capsule AO Emitter / Receiver 或 Ho Character Rim Light |
+| 14 | Ho CharacterSpecialization | [角色受光](FrameData.md#角色受光)、前发投影、眼透、轮廓、胶囊遮蔽与边缘光。按需添加 Ho Character Lighting、Ho Character Specialization Regions、Ho Capsule AO Emitter / Receiver 或 Ho Character Rim Light |
 | 15 | Ho 后处理 | 一个图层列表管理光追混合和普通滤镜。只做全屏调色可以单挂这一项 |
 
 ## 几何张力和皮肤散射

@@ -120,7 +120,7 @@ namespace HoUrpExtension.CharacterSpecialization
         [InspectorName("投影角度"), Tooltip("投影方向，单位为角度。")]
         public float hairShadowAngleDegrees = 240.0f;
 
-        [InspectorName("主光方向影响度"), Tooltip("混合固定偏移与主光驱动的偏移。为 1 时，从斜侧光转到背光的过程中偏移会收至零。0 使用固定角度。缺少主光或 GD 头部参考系时使用固定角度。")]
+        [InspectorName("场景主光方向影响度"), Tooltip("没有角色主光接管时，混合固定偏移与场景主光偏移。0 使用固定角度。缺少场景主光或头部参考系时使用固定角度。")]
         [Range(0.0f, 1.0f)]
         public float hairShadowMainLightInfluence = 0.0f;
 

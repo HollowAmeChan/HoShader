@@ -19,6 +19,7 @@ namespace HoUrpExtension.CharacterSpecialization
         private HoCharacterSpecializationPass pass;
         private HoCapsuleAOPass capsuleAOPass;
         private HoCharacterRimPass rimLightPass;
+        private readonly HoCharacterLightingPass lightingPass = new();
         private Material compositeMaterial;
         private Material captureClearMaterial;
         private Material captureShadowResolveMaterial;
@@ -45,6 +46,7 @@ namespace HoUrpExtension.CharacterSpecialization
         }
 #if UNITY_EDITOR
         internal string MissingInput => pass?.MissingInput;
+        internal string LightingIssue => lightingPass.Issue;
         internal string RimLightIssue => rimLightPass?.Status;
         internal string CapsuleAOIssue => capsuleAOPass?.Status;
 #endif
@@ -84,10 +86,23 @@ namespace HoUrpExtension.CharacterSpecialization
                 renderer.EnqueuePass(capsuleAOPass);
             }
             else capsuleAOPass?.SetInactive();
-            if (!ShouldRender(in renderingData, activeSettings))
+            // Actor lighting is independent of the capture chain. Enqueue first so the
+            // existing character composition can apply its authored hair shadow on top.
+            bool lighting = lightingPass.Setup(camera, activeSettings, volume != null && volume.actorLighting.value);
+            if (lighting) renderer.EnqueuePass(lightingPass);
+            bool composite = ShouldRender(in renderingData, activeSettings);
+            if (composite) EnsureMaterial(activeSettings);
+            if (!composite || compositeMaterial == null)
+            {
+                if (lighting)
+                    HoAttributeCompositeConsumerRegistry.DeclareForCamera(camera, this, "Ho-CharacterLighting", null,
+                        resources: HoACDemandResources.Geometry | HoACDemandResources.Identity);
+#if UNITY_EDITOR
+                if (composite && pass != null) pass.MissingInput = "角色合成材质不可用，请检查 Shader 资源。";
+#endif
                 return;
+            }
 
-            EnsureMaterial(activeSettings);
             // 消费者登记：声明本 feature 读了 schema 里哪些名字。
             // 这里读的就是物体位那 8 条 lane；名字解析不到会在 AC 的 feature 面板里报出来。
             HoAttributeCompositeConsumerRegistry.DeclareSemantics(
@@ -95,15 +110,7 @@ namespace HoUrpExtension.CharacterSpecialization
                 {
                     "CharacterFull", "Face", "FrontHair", "Eye",
                     "EyeRevealArea", "Body", "Reserved"
-                }, HoACDemandResources.Geometry);
-            if (compositeMaterial == null)
-            {
-                HoAttributeCompositeConsumerRegistry.Remove(this, renderingData.cameraData.camera);
-#if UNITY_EDITOR
-                if (pass != null) pass.MissingInput = "角色合成材质不可用，请检查 Shader 资源。";
-#endif
-                return;
-            }
+                }, HoACDemandResources.Geometry | (lighting ? HoACDemandResources.Identity : HoACDemandResources.None));
 
             if (captureShadowInputsEnabled && captureShadowResolveMaterial == null)
             {
@@ -142,6 +149,7 @@ namespace HoUrpExtension.CharacterSpecialization
         protected override void Dispose(bool disposing)
         {
             HoAttributeCompositeConsumerRegistry.Remove(this);
+            lightingPass.Dispose();
             pass?.Dispose();
             pass = null;
             capsuleAOPass?.Dispose();
