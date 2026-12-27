@@ -1,5 +1,28 @@
 # Effect URP GPU validation
 
+## Body, outline and MatCap additional lights
+
+Copy `Editor/EffectAdditionalLightChecks.cs` into `Assets/Editor` of a disposable
+`D:/Temp/` Unity 6000.3 / URP 17.3 host. Set `HO_EFFECT_ADDITIONAL_REPORT` to a fresh
+absolute JSON path outside Assets and run `EffectAdditionalLightChecks.Run` with a
+D3D11 or D3D12 graphics device. It creates only temporary scene objects and materials.
+
+The real-camera HDR checks compare the three production paths under Forward
+per-pixel, Forward per-vertex and Forward+ lighting. Positive light-on controls cover
+point/spot lights and the Forward+ additional-directional loop. Negative controls
+cover independent lighting flags, body-flag isolation, additional strength,
+saturation, HDR peak limits, range, rendering layers (pixel/Forward+) and spot
+cookies. Per-light band checks verify that MatCap can receive a front additional
+light while the absent main light's band is dark, and that outline/MatCap keep
+their independent shadow controls. Multiple-light controls verify group limits
+and a single Multiply blend after summation. Pixel/Forward+ native-atlas controls
+use a shadows-only occluder and independently disable cast reception; the fixture
+clears the optional Ho surface-receiver classification only for those controls.
+Nine explicit fragment variants cover native/Ho body reception and native outlines
+with five layers, cookies, light layers and additional shadows. Run
+`EffectPassRegressionChecks` alongside this fixture to cover all 24 existing MatCap
+blends and pass compilation.
+
 ## Screen shadow receiver
 
 In separate isolated Unity 6000.3.15f1 stock URP and HoURP projects, copy `Editor/EffectScreenShadowChecks.cs`

@@ -95,7 +95,7 @@ float3 EffectLightDirection(Light mainLight)
     return normalize(direction);
 }
 
-float3 EffectLightColor(EffectSurface s, float2 positionSS, Light mainLight, float3 vertexLight)
+float3 EffectLightColor(EffectSurface s, float2 positionSS, Light mainLight)
 {
     #if defined(PROBE_VOLUMES_L1) || defined(PROBE_VOLUMES_L2)
         float3 ambient = SampleProbeVolumePixel(0, GetAbsolutePositionWS(s.positionWS), s.normalWS,
@@ -103,19 +103,48 @@ float3 EffectLightColor(EffectSurface s, float2 positionSS, Light mainLight, flo
     #else
         float3 ambient = SampleSHPixel(0, s.normalWS);
     #endif
-    float3 additional = HoAdditionalLightColor(vertexLight, _AdditionalLightSaturation) * _AdditionalLightStrength;
-    return clamp(ambient*_AmbientStrength + mainLight.color + HoLimitAdditionalLight(additional, _AdditionalLightLimit),
-        _LightMin,_LightMax);
+    return clamp(ambient*_AmbientStrength + mainLight.color, _LightMin,_LightMax);
 }
 
-#if (defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX)) && !defined(EFFECT_OUTLINE)
-float3 EffectThreeBandAdditionalLight(Light light, EffectSurface s, float3 albedo, float faceSign)
+struct EffectAdditionalLighting
 {
-    if(!EffectMatchesLightLayer(light)) return 0;
+    float3 surface;
+    float3 matcap;
+    float3 matcapUnshadowed;
+};
+
+#if defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX)
+void EffectAccumulateAdditionalLight(Light light, EffectSurface s, float3 albedo, float faceSign,
+    bool surfaceEnabled, bool matcapEnabled, inout EffectAdditionalLighting result)
+{
+    if(!EffectMatchesLightLayer(light)) return;
     light.color = HoAdditionalLightColor(light.color, _AdditionalLightSaturation);
-    if (_UseShadow < 0.5)
-        return albedo * light.color * (light.distanceAttenuation);
-    return EffectThreeBand(albedo,s,light.direction,light.shadowAttenuation,light.color,faceSign) * light.distanceAttenuation;
+    if (surfaceEnabled)
+    {
+        float3 shaded = albedo * light.color;
+        if (_UseShadow > 0.5)
+        {
+            #if defined(EFFECT_OUTLINE)
+                // Surface Shadow remains the shell's independent band control.
+                if (_OutlineShadow > 0)
+                    shaded = lerp(shaded,EffectThreeBand(albedo,s,light.direction,light.shadowAttenuation,light.color,faceSign),_OutlineShadow);
+            #else
+                shaded = EffectThreeBand(albedo,s,light.direction,light.shadowAttenuation,light.color,faceSign);
+            #endif
+        }
+        result.surface += shaded * light.distanceAttenuation;
+    }
+    #if defined(_EFFECT_MATCAP) && !defined(EFFECT_OUTLINE)
+        if (matcapEnabled)
+        {
+            float3 radiance = light.color * light.distanceAttenuation;
+            float visibility = 1;
+            if (_MatCapShadowMask > 0)
+                visibility = lerp(1,EffectFirstBandVisibility(s,light.direction,light.shadowAttenuation,faceSign),_MatCapShadowMask);
+            result.matcap += radiance * visibility;
+            result.matcapUnshadowed += radiance;
+        }
+    #endif
 }
 
 Light EffectAdditionalLight(uint lightIndex, float4 positionCS, float3 positionWS, bool receiveScreenShadow)
@@ -127,13 +156,15 @@ Light EffectAdditionalLight(uint lightIndex, float4 positionCS, float3 positionW
 #endif
 }
 
-float3 EffectAdditionalPixelLights(EffectSurface s, float4 positionCS, float3 albedo, float faceSign)
+EffectAdditionalLighting EffectAdditionalPixelLights(EffectSurface s, float4 positionCS, float3 albedo,
+    float faceSign, bool surfaceEnabled, bool matcapEnabled)
 {
+    EffectAdditionalLighting result = (EffectAdditionalLighting)0;
+    if (_AdditionalLightStrength <= 0 || (!surfaceEnabled && !matcapEnabled)) return result;
     // LIGHT_LOOP_BEGIN reads InputData in Forward+.
     InputData inputData = (InputData)0;
     inputData.positionWS = s.positionWS;
     inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(positionCS);
-    float3 result = 0;
     bool receiveScreenShadow = false;
     #if defined(HO_EFFECT_SCREEN_SHADOW_RECEIVER)
         receiveScreenShadow = HoShadowsAcceptAdditionalSurface(positionCS, _UseShadow > 0.5 && _HoRPShadowMode >= 1.5);
@@ -142,12 +173,14 @@ float3 EffectAdditionalPixelLights(EffectSurface s, float4 positionCS, float3 al
     UNITY_LOOP for(uint lightIndex = 0u; lightIndex < min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); ++lightIndex)
     {
         CLUSTER_LIGHT_LOOP_SUBTRACTIVE_LIGHT_CHECK
-        result += EffectThreeBandAdditionalLight(EffectAdditionalLight(lightIndex,positionCS,s.positionWS,receiveScreenShadow),s,albedo,faceSign);
+        EffectAccumulateAdditionalLight(EffectAdditionalLight(lightIndex,positionCS,s.positionWS,receiveScreenShadow),
+            s,albedo,faceSign,surfaceEnabled,matcapEnabled,result);
     }
     #endif
     uint lightCount = GetAdditionalLightsCount();
     LIGHT_LOOP_BEGIN(lightCount)
-        result += EffectThreeBandAdditionalLight(EffectAdditionalLight(lightIndex,positionCS,s.positionWS,receiveScreenShadow),s,albedo,faceSign);
+        EffectAccumulateAdditionalLight(EffectAdditionalLight(lightIndex,positionCS,s.positionWS,receiveScreenShadow),
+            s,albedo,faceSign,surfaceEnabled,matcapEnabled,result);
     LIGHT_LOOP_END
     return result;
 }

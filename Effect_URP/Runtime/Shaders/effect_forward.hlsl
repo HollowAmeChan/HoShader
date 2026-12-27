@@ -14,9 +14,6 @@ struct EffectVaryings
 #if defined(EFFECT_FORWARD_VIEW_UV_OFFSET)
     float4 tangentWS : TEXCOORD7;
 #endif
-    #if defined(_ADDITIONAL_LIGHTS_VERTEX)
-        float3 vertexLight : TEXCOORD5;
-    #endif
     UNITY_VERTEX_INPUT_INSTANCE_ID
     UNITY_VERTEX_OUTPUT_STEREO
 };
@@ -54,9 +51,6 @@ EffectVaryings EffectVert(EffectAppData v)
             o.pos = asfloat(0x7fc00000u).xxxx;
     #endif
     o.screenPos = ComputeScreenPos(o.pos);
-    #if defined(_ADDITIONAL_LIGHTS_VERTEX)
-        o.vertexLight = VertexLighting(o.positionWS, o.normalWS);
-    #endif
     return o;
 }
 
@@ -88,10 +82,6 @@ float4 EffectFrag(EffectVaryings i, FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC
     #endif
     EffectClip(col.a);
 
-    float3 vertexLight = 0;
-    #if defined(_ADDITIONAL_LIGHTS_VERTEX)
-        vertexLight = i.vertexLight;
-    #endif
     Light mainLight = EffectMainLight(s, i.pos);
     float3 lightDir = EffectLightDirection(mainLight);
     float shadow = mainLight.shadowAttenuation;
@@ -102,23 +92,35 @@ float4 EffectFrag(EffectVaryings i, FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC
         col.rgb = outline.rgb;
         if(_OutlineShadow > 0) col.rgb = lerp(outline.rgb,EffectToon(outline.rgb,s,lightDir,shadow,1.0),_OutlineShadow);
         if(_OutlineLighting > 0)
-            col.rgb *= lerp(1,EffectLightColor(s,i.pos.xy,mainLight,vertexLight),_OutlineLighting);
+        {
+            col.rgb *= lerp(1,EffectLightColor(s,i.pos.xy,mainLight),_OutlineLighting);
+            #if defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX)
+                // The shell keeps the unextruded surface position and outward normal.
+                // Its native shadow lookup never samples another surface's screen shadow.
+                EffectAdditionalLighting additional = EffectAdditionalPixelLights(s,i.pos,outline.rgb,1.0,true,false);
+                col.rgb += HoLimitAdditionalLight(additional.surface*(_OutlineLighting*_AdditionalLightStrength),_AdditionalLightLimit);
+            #endif
+        }
     #else
         float3 albedo = col.rgb;
-        // A vertex-light aggregate cannot be shaped by the main light's bands.
-        // Keep the native composition when disabled; band each additional light below.
-        float3 lightColor = EffectLightColor(s,i.pos.xy,mainLight,float3(0,0,0));
+        float3 lightColor = EffectLightColor(s,i.pos.xy,mainLight);
+        EffectAdditionalLighting additional = (EffectAdditionalLighting)0;
+        #if defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX)
+            bool matcapLighting = false;
+            #if defined(_EFFECT_MATCAP)
+                matcapLighting = _UseMatCap > 0.5 && _MatCapBlend > 0 && _MatCapEnableLighting > 0;
+            #endif
+            // Share one light traversal; MatCap lighting is independent of _Lighting.
+            additional = EffectAdditionalPixelLights(s,i.pos,albedo,faceSign,_Lighting > 0,matcapLighting);
+        #endif
         col.rgb = EffectToon(albedo,s,lightDir,shadow,faceSign)*lerp(1,lightColor,_Lighting);
         #if defined(_EFFECT_MATCAP) || defined(_EFFECT_RIM)
-            EffectApplySurfaceEffects(col.rgb,albedo,col.a,s,lightDir,shadow,lightColor,faceSign);
+            EffectApplySurfaceEffects(col.rgb,albedo,col.a,s,lightDir,shadow,lightColor,additional,faceSign);
         #endif
         #if defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX)
             // Apply each light to the layered albedo outside the main-light bands.
-            if(_Lighting > 0 && _AdditionalLightStrength > 0)
-            {
-                float3 additional = EffectAdditionalPixelLights(s,i.pos,albedo,faceSign)*(_Lighting*_AdditionalLightStrength);
-                col.rgb += HoLimitAdditionalLight(additional, _AdditionalLightLimit);
-            }
+            if(_Lighting > 0)
+                col.rgb += HoLimitAdditionalLight(additional.surface*(_Lighting*_AdditionalLightStrength),_AdditionalLightLimit);
         #endif
     #endif
 

@@ -58,9 +58,12 @@
 
 `_Lighting` 控制环境和灯光贡献。`_AdditionalLightStrength` 与 `_AdditionalLightSaturation` 分别控制附加光强度和染色。`_AdditionalLightLimit` 为正时限制附加光最大 RGB 分量。支持光照探针，无 Lightmap、Meta 或 Deferred GBuffer Pass。
 
+本体、描边和独立 MatCap 共用逐灯附加光采样，支持 Forward 与 Forward+ 的点光、聚光和附加方向光，并遵守光层、Cookie、距离衰减与对应接收路径的阴影。即使 URP 配置为逐顶点附加光，也逐像素求分阶，避免先合并灯光后误用主光方向。本体的 `_Lighting`、描边的 `_OutlineLighting` 和 MatCap 的 `_MatCapEnableLighting` 分别控制各自受光；本体照明关闭不会关闭另外两项。附加光的强度、饱和度与峰值限制在三条路径中共用，峰值限制在各自着色与照明强度之后应用，独立于主光和环境的 `_LightMin` / `_LightMax`。
+
 **独立 MatCap 与 Rim** 在本体光照后各合成一次，均有独立本地关键字，沿用 24 种混合模式。可启用后通过强度动画显隐。二者可按一阶明暗衰减、屏蔽背面、跟随表面透明度。VR 视差 0 使用双眼中心方向，1 使用各眼方向。
 
 - MatCap 使用网格法线，有单独的颜色图、RGB 混合遮罩、UV1 混合与滚转补偿。遮罩可取 UV0–3。模糊依赖 Mip Maps。
+- MatCap 的 `_MatCapShadowMask` 按每盏光的一阶可见度衰减该光的贡献；主光暗部不会遮掉另一盏可见附加光。所有光合成后只执行一次选定的混合模式，Normal、Multiply 等模式不会因灯数增加而重复覆盖底色。Rim 保持原有的主光与环境照明。
 - Rim 可按主光方向分开设置正面与背光颜色、分界和柔化。颜色贴图和遮罩可选 UV0–3，颜色 Alpha 参与强度。
 
 ## 描边宽度与方向
@@ -79,6 +82,8 @@
 **GD**　需要 Ho GeometryData 发布资源，目标 Renderer 拥有对应的描边修正数据。静态合批可能改变原始顶点编号。双层模型要分别登记 Renderer。已绑定中性资源但无有效条目时使用网格法线与原宽度。完全缺少结构化缓冲时，应改用网格或顶点色来源。[槽与顶点读取](../Runtime/Shaders/effect_geometry_outline.hlsl)
 
 `_OutlineLighting` 乘光照和环境色，`_OutlineShadow` 单独混合本体分阶效果。描边有独立的 Cull、ZWrite、ZTest 和 Stencil。需要绘制外壳时，优先检查 Renderer 的 Depth Priming，强制等深测试可能裁掉未出现在本体预通道中的外扩部分。
+
+描边的附加光使用外扩前的世界位置和向外法线，`_OutlineShadow` 同时控制每盏附加光的分阶混合。外壳沿用原生阴影图接收，不读取外扩像素下其他表面的 Ho 屏幕阴影；本体和独立 MatCap 继续使用本体的原生或 Ho 屏幕接收路径。
 
 ## 模板描边预设
 
