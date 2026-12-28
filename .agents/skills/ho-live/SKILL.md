@@ -9,6 +9,7 @@ description: 在 HoShader 的 HoLive 包内编排或排查 Unity 演出，处理
 
 ## 按任务读取
 
+- **多场导入、同镜校光与复验。** 先看[批量舞台第二轮](references/stage-batch.md)，按相机、媒体、灯光、粒子和观众分组。用[采样核对脚本](scripts/check_stage_pairs.py)分开统计机位已对齐、被覆盖和证据不完整的样本。
 - **编排、追逐、跳帧。** 对照 [协议与字段](../../../HoLive/Documentation~/Cues.md)、[Schema](../../../HoLive/Documentation~/HoLiveCue.schema.json) 与 `HoLive/Runtime/Control`。`HoLiveInventory.Capture` 生成清单，`HoCueSheet.Parse/Validate` 解析键值，`HoLiveRig.BindTo` 提交绑定，`Sample` 求绝对时间。扫光方向查 `Runtime/Fixtures/HoSweep.cs`，节拍查 `Runtime/HoLiveTime.cs`。
 - **灯型、安装、组合。** 按 [灯具规格](../../../HoLive/Documentation~/Fixtures.md) 和 [设备原点](../../../HoLive/Documentation~/Equipment.md) 定位 `HoLive/Runtime/Fixtures/Geometry`、`Structures` 和 `HoLive/Editor` 的构建器。灯面显示查 `HoFixture.PaintLens` 和 Effect URP 的 Stage Marquee，现场亮度查 `HoFixture.Apply`。
 - **灯面亮但光束不投影。** 查[单灯输出](../../../HoLive/Documentation~/Rendering.md#单灯输出)和 [HoFixtureLibrary](../../../HoLive/Runtime/Fixtures/HoFixtureLibrary.cs)。`Volume` 灯创建时是 SD、48 步，Light 阴影关闭。动态遮挡改 HD 与实时，启用 Light 阴影并核对双方阴影强度。所有加载场景只允许一个有效大气区域。固定布景烘焙会[排除自身或父级带 HoLive 脚本的灯与网格](../../../HoUrpExtension/Editor/World/Spatial/HoVisibilityPlan.cs)，固定的背景灯应放在独立层级。
