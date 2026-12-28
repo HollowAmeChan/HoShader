@@ -248,7 +248,10 @@ namespace HoUrpExtension.PostProcessing
                 new("density", 0, 10, l => ref l.parameters1.x),
                 new("maxAmount", 0, 1, l => ref l.parameters1.y),
                 new("edgeSoftness", 0, 1, l => ref l.parameters1.z),
-                new("skyDistance", 0, 100000, l => ref l.parameters1.w)
+                new("skyDistance", 0, 100000, l => ref l.parameters1.w),
+                new("depthTint", 0, 16, l => ref l.parameters2, HoPostField.Kind.LinearRgb),
+                new("depthDensity", 0, 10, l => ref l.parameters2.w),
+                new("depthLimit", 0, 1, l => ref l.parameters3.y)
             },
             [HoPostEffect.DepthFog] = new HoPostField[]
             {
@@ -393,17 +396,28 @@ namespace HoUrpExtension.PostProcessing
                     };
                 case HoPostEffect.DepthOfField:
                     bool lens = mode > 0, band = lens && layer.parameters6.x > .5f;
+                    bool split = lens && layer.parameters8.x > .5f && layer.parameters4.x <= .5f;
+                    bool calibrated = band && split && layer.parameters8.y > 0;
                     return field switch
                     {
                         "gaussianStart" or "gaussianEnd" => !lens,
                         "focusDistance" or "bladeCount" or "bladeCurvature" or "bladeAngle" => lens,
                         "focusOffset" => mode == 2,
                         "cocGain" => !band,
+                        "blurCurve" => !calibrated,
                         "focalLength" or "aperture" or "foregroundBoost" or "backgroundBoost" => lens && !band,
                         "nearClear" or "farClear" or "nearFalloff" or "farFalloff" or "nearLimit" or "farLimit"
-                            or "foregroundSpreadPx" => band,
+                            => band && !calibrated,
+                        "foregroundSpreadPx" => band && !split,
                         "tintLinear" or "bokehThreshold" or "bokehKnee" or "bokehGain" or "bokehExposure"
                             or "bokehHardness" or "bokehDispersion" => lens && layer.parameters4.x > .5f,
+                        _ => true
+                    };
+                case HoPostEffect.SphereFog:
+                    return field switch
+                    {
+                        "edgeSoftness" => layer.parameters3.x <= .5f,
+                        "depthTint" or "depthDensity" or "depthLimit" => layer.parameters3.x > .5f,
                         _ => true
                     };
                 case HoPostEffect.DepthFog:

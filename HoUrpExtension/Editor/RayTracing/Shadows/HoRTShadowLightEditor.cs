@@ -21,8 +21,8 @@ namespace HoUrpExtension.Editor.RTShadow
                     EditorGUILayout.LabelField("灯类型", light.type.ToString());
                     if (light.type != LightType.Directional)
                         EditorGUILayout.HelpBox("当前点 / 聚光只支持 delta 硬影，角直径不参与。未验证的其他类型会显式拒绝，详见 Feature 运行状态。", MessageType.Info);
-                    if (light.cookie != null || light.cullingMask != -1 || light.lightmapBakeType == UnityEngine.LightmapBakeType.Baked)
-                        EditorGUILayout.HelpBox("当前不支持 cookie、受限 caster linking 或纯烘焙灯；本灯将没有 Cast 产品。", MessageType.Warning);
+                    if ((light.cookie != null && light.type != LightType.Spot) || light.cullingMask != -1 || light.lightmapBakeType == UnityEngine.LightmapBakeType.Baked)
+                        EditorGUILayout.HelpBox("仅聚光灯支持 Cookie。带 Cookie 的方向灯和点光、限制投射层的灯、纯烘焙灯无法生成光追阴影。", MessageType.Warning);
                     using (new EditorGUI.DisabledScope(light.type != LightType.Directional))
                         EditorGUILayout.PropertyField(serializedObject.FindProperty("angularDiameter"));
                 }

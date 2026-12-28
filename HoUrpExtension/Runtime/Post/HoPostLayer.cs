@@ -31,6 +31,7 @@ namespace HoUrpExtension.PostProcessing
             {
                 reset.materialOverride = materialOverride;
                 reset.shaderOverride = shaderOverride;
+                reset.preGlowKey = preGlowKey;
                 reset.passIndex = passIndex;
             }
             if (reset.SupportsMask)
@@ -69,6 +70,9 @@ namespace HoUrpExtension.PostProcessing
         [Tooltip("可留空，自由填写。时间表可引用这条备注来区分同类图层。被引用的备注在本列表里应只出现一次。")]
         public string bindingKey = string.Empty;
 
+        [Tooltip("仅供读取 _HoPreGlowTexture 的镜头材质使用。填写同阶段前面发光层的唯一用途备注。留空沿用相邻发光。指定来源不可用时使用当前图。")]
+        public string preGlowKey = string.Empty;
+
         [Tooltip("不从列表移除，但跳过这个图层。")]
         public bool enabled = true;
 
@@ -91,6 +95,9 @@ namespace HoUrpExtension.PostProcessing
 
         [Tooltip("混合模式。会以 _LayerBlendMode 暴露给 Shader。")]
         public HoPostBlendMode blendMode = HoPostBlendMode.Normal;
+
+        [Tooltip("只对深度雾和局部球雾有效。在光追合成后、透明物前应用。启用区域遮罩、遮罩预览或 MSAA 时仍走普通后期。")]
+        public bool fogBeforeTransparents;
 
         [Tooltip("颜色参数。会以 _LayerColor 暴露给 Shader。")]
         public Color color = Color.white;

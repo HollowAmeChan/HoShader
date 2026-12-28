@@ -7,13 +7,15 @@ namespace HoUrpExtension.PostProcessing
 {
     internal sealed partial class ColorEffects
     {
+        private static readonly int PreGlowTexture = Shader.PropertyToID("_HoPreGlowTexture");
+
         internal TextureHandle Record(
             RenderGraph renderGraph,
             TextureHandle source,
             TextureHandle destination,
             HoPostRuntimeLayer runtimeLayer,
             int layerIndex,
-            ContextContainer frameData)
+            ContextContainer frameData, TextureHandle beforeGlow = default)
         {
             switch (runtimeLayer.settings.effect)
             {
@@ -26,7 +28,7 @@ namespace HoUrpExtension.PostProcessing
                 case HoPostEffect.RGBBlurV2:
                     return RecordRGBBlurV2Layer(renderGraph, source, destination, runtimeLayer, layerIndex);
                 default:
-                    return RecordSinglePassLayer(renderGraph, source, destination, runtimeLayer, layerIndex);
+                    return RecordSinglePassLayer(renderGraph, source, destination, runtimeLayer, layerIndex, beforeGlow);
             }
         }
 
@@ -35,7 +37,7 @@ namespace HoUrpExtension.PostProcessing
             TextureHandle source,
             TextureHandle destination,
             HoPostRuntimeLayer runtimeLayer,
-            int layerIndex)
+            int layerIndex, TextureHandle beforeGlow)
         {
             using (var builder = renderGraph.AddRasterRenderPass<PassData>($"{_passName} Layer {layerIndex}", out PassData passData, _profilingSampler))
             {
@@ -47,6 +49,11 @@ namespace HoUrpExtension.PostProcessing
                 passData.clock = runtimeLayer.clock;
 
                 builder.UseTexture(source, AccessFlags.Read);
+                if (runtimeLayer.material.HasProperty(PreGlowTexture))
+                {
+                    passData.originalTexture = beforeGlow.IsValid() ? beforeGlow : source;
+                    if (beforeGlow.IsValid() && !beforeGlow.Equals(source)) builder.UseTexture(beforeGlow, AccessFlags.Read);
+                }
                 builder.SetRenderAttachment(destination, 0, AccessFlags.WriteAll);
                 builder.AllowGlobalStateModification(true);
                 builder.AllowPassCulling(false);
@@ -65,7 +72,15 @@ namespace HoUrpExtension.PostProcessing
                     }
                     ApplyLayerProperties(data.layer, data.material);
                     ApplyLayerRamp(data.rampTexture, data.material);
-                    Blitter.BlitTexture(context.cmd, data.source, new Vector4(1, 1, 0, 0), data.material, data.passIndex);
+                    if (data.originalTexture.IsValid())
+                    {
+                        var block = context.renderGraphPool.GetTempMaterialPropertyBlock();
+                        block.SetTexture(GlowSourceId, (Texture)data.source);
+                        block.SetVector(GlowScaleBiasId, new Vector4(1, 1, 0, 0));
+                        block.SetTexture(PreGlowTexture, (Texture)data.originalTexture);
+                        CoreUtils.DrawFullScreen(context.cmd, data.material, block, data.passIndex);
+                    }
+                    else Blitter.BlitTexture(context.cmd, data.source, new Vector4(1, 1, 0, 0), data.material, data.passIndex);
                 });
             }
 

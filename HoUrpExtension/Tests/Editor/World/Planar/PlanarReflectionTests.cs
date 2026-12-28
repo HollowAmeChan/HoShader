@@ -136,6 +136,25 @@ namespace HoUrpExtension.Tests
                 var properties = new MaterialPropertyBlock();
                 renderer.GetPropertyBlock(properties, 0);
                 Assert.That(properties.GetFloat("_HoPLRCaptureValid"), Is.Zero, "Per-view binding must be restored.");
+
+                using (var so = new SerializedObject(probe))
+                {
+                    so.FindProperty("captureSettings.halfCameraResolution").boolValue = true;
+                    so.FindProperty("captureSettings.gaussianCoverage").boolValue = true;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                }
+                var wide = Keep(new RenderTexture(256, 128, 24, RenderTextureFormat.ARGBHalf));
+                wide.Create();
+                viewer.aspect = (float)wide.width / wide.height;
+                RenderPipeline.SubmitRenderRequest(viewer, new UniversalRenderPipeline.StandardRequest { destination = wide });
+                Assert.That(HoPlanarReflectionPreview.TryGetProbeTexture(viewer, probe, out reflection), Is.True);
+                Assert.That(reflection.width, Is.EqualTo(wide.width / 2));
+                Assert.That(reflection.height, Is.EqualTo(wide.height / 2));
+                Assert.That(reflection.mipmapCount, Is.EqualTo(3));
+                Assert.That(CountPixels(reflection, c => c.r > .5f && c.g < .15f), Is.GreaterThan(4));
+                Assert.That(viewer.targetTexture, Is.Null);
+                viewer.aspect = (float)target.width / target.height;
+
                 probe.enabled = false;
                 RenderPipeline.SubmitRenderRequest(viewer, request);
                 Assert.That(CountPixels(target, c => c.g > .5f && c.r < .15f), Is.Zero);

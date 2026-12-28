@@ -1,6 +1,7 @@
 using HoUrpExtension.SurfaceBuffer;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.Universal;
 
 namespace HoUrpExtension.GeometryBuffer
@@ -9,6 +10,17 @@ namespace HoUrpExtension.GeometryBuffer
     [Tooltip("提供屏幕空间几何和按需材质数值。")]
     public sealed class HoGeometryBufferRendererFeature : ScriptableRendererFeature
     {
+        /// <summary>
+        /// Single-sample hardware depth from the current camera's Geometry Buffer.
+        /// Call after its pass has recorded. Declare a read on the returned handle
+        /// in this graph only. A disabled or later producer returns false.
+        /// </summary>
+        public static bool TryGetDepth(ContextContainer frameData, out TextureHandle depth)
+        {
+            depth = frameData.GetOrCreate<HoGeometryBufferRenderGraphResources>().depthTexture;
+            return depth.IsValid();
+        }
+
         [SerializeField]
         private HoGeometryBufferSettings settings = new HoGeometryBufferSettings();
         [SerializeField]

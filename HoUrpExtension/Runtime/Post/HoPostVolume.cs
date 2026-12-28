@@ -33,6 +33,9 @@ namespace HoUrpExtension.PostProcessing
         [InspectorName("仅使用 Ho 后处理"), Tooltip("由 Ho 接管图像效果。此设置独立于图层启用状态，并保留抗锯齿和升采样。")]
         public BoolParameter ReplaceBuiltinPostProcessing = new BoolParameter(false, false);
 
+        [InspectorName("沿用相机打包 HDR"), Tooltip("输入已是 R11G11B10 浮点时，主图层输出沿用此格式。只保留非负 RGB，逐层写入会有精度损失。其他输入仍使用带 Alpha 的高精度中间纹理。")]
+        public BoolParameter PreservePackedHdr = new BoolParameter(false, false);
+
         [InspectorName("场景视图"), Tooltip("是否让 Scene View 也应用这个后处理栈。")]
         public BoolParameter ShowInSceneView = new BoolParameter(true, false);
 

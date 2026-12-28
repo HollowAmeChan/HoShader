@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
 
@@ -22,6 +23,10 @@ namespace HoUrpExtension.PostProcessing
             Material material = runtimeLayer.material;
 
             float radius = Mathf.Clamp(layer.parameters0.z, 0.0f, 12.0f);
+            if (Mathf.RoundToInt(layer.parameters0.w) == 3 &&
+                layer.materialOverride == null && layer.shaderOverride == null &&
+                material.FindPass("Ho Glow Add") == 6 && sourceDesc.width > 0 && sourceDesc.height > 0)
+                return RecordGlowPyramid(renderGraph, source, destination, material, layer, sourceDesc);
             int mode = Mathf.Clamp(Mathf.RoundToInt(layer.parameters0.w), 0, 2);
             int downScale = radius > 0.75f ? 2 : 1;
             int iterations = Mathf.Clamp(2 + Mathf.RoundToInt(radius * 1.25f), 2, 10);
@@ -65,6 +70,54 @@ namespace HoUrpExtension.PostProcessing
             }
 
             return AddGlowPass(renderGraph, source, destination, material, 3, radius, runtimeLayer.settings, _profilingSampler, _passName, current);
+        }
+
+        // Successive half-resolution levels. The fractional octave changes the
+        // reconstruction footprint, so an animated diffusion can cross an octave.
+        private TextureHandle RecordGlowPyramid(RenderGraph graph, TextureHandle source, TextureHandle destination,
+            Material material, HoPostLayer layer, TextureDesc desc)
+        {
+            int w = Mathf.Max(1, desc.width / 2), h = Mathf.Max(1, desc.height / 2);
+            float octaves = Mathf.Log(Mathf.Max(w, h), 2) + Mathf.Clamp(layer.parameters0.z, 0, 12) - 10;
+            int maxLevels = Mathf.RoundToInt(layer.parameters2.w);
+            int count = Mathf.Clamp(Mathf.FloorToInt(octaves), 1, maxLevels > 0 ? Mathf.Min(maxLevels, 12) : 12);
+            float footprint = (.5f + Mathf.Repeat(octaves, 1)) * .5f *
+                Mathf.Pow(2f, Mathf.Clamp(layer.parameters2.z, -3, 2));
+            desc.clearBuffer = false;
+            desc.depthBufferBits = DepthBits.None;
+            desc.msaaSamples = MSAASamples.None;
+            desc.bindTextureMS = false;
+            desc.filterMode = FilterMode.Bilinear;
+            // The pyramid needs non-negative RGB only. Keep the final source alpha in the full-size composite.
+            const GraphicsFormat packed = GraphicsFormat.B10G11R11_UFloatPack32;
+            if (SystemInfo.IsFormatSupported(packed, GraphicsFormatUsage.Render))
+                desc.colorFormat = packed;
+            else
+                HoPostTextures.EnsureHdrTextureDesc(ref desc);
+
+            System.Span<TextureHandle> mips = stackalloc TextureHandle[12];
+            var low = source;
+            int depth = 0;
+            for (int i = 0; i < count; i++)
+            {
+                desc.width = w;
+                desc.height = h;
+                desc.name = "_HoPostGlowDown";
+                var down = graph.CreateTexture(desc);
+                low = AddGlowPass(graph, low, down, material, i == 0 ? 4 : 5, 1, layer, _profilingSampler, "Ho Post Down");
+                mips[depth++] = low;
+                if (w == 1 && h == 1) break;
+                w = Mathf.Max(1, w / 2);
+                h = Mathf.Max(1, h / 2);
+            }
+            for (int i = depth - 2; i >= 0; --i)
+            {
+                desc = graph.GetTextureDesc(mips[i]);
+                desc.name = "_HoPostGlowUp";
+                var up = graph.CreateTexture(desc);
+                low = AddGlowPass(graph, low, up, material, 6, footprint, layer, _profilingSampler, "Ho Post Up", mips[i]);
+            }
+            return AddGlowPass(graph, source, destination, material, 3, 0, layer, _profilingSampler, _passName, low);
         }
 
         private TextureHandle AddGlowPass(

@@ -29,8 +29,11 @@ namespace HoUrpExtension.VolumeLight
             renderPassEvent = RenderPassEvent.BeforeRenderingTransparents;
             ConfigureInput(ScriptableRenderPassInput.Depth);
         }
-        internal void Setup(float intensity, float anisotropy, float distance, bool useScissor, HoVolumeLightDebugMode debug = HoVolumeLightDebugMode.Off)
+        CameraOutput.HoCameraOptics opticalOverlay;
+        internal void Setup(float intensity, float anisotropy, float distance, bool useScissor,
+            HoVolumeLightDebugMode debug = HoVolumeLightDebugMode.Off, CameraOutput.HoCameraOptics overlay = null)
         {
+            opticalOverlay = overlay;
             this.intensity = intensity;
             this.anisotropy = anisotropy;
             this.distance = distance;
@@ -238,6 +241,11 @@ namespace HoUrpExtension.VolumeLight
             {
                 if (source == null || !source.isActiveAndEnabled)
                     continue;
+                if (opticalOverlay != null && opticalOverlay.Camera == cameraData.camera && opticalOverlay.Replaces(source))
+                {
+                    SetStatus(source, "当前相机已提交单独的光束");
+                    continue;
+                }
                 var light = source.Source;
                 if (light == null || !light.isActiveAndEnabled || light.intensity <= 0 || source.intensity <= 0)
                 {

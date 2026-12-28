@@ -151,6 +151,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private SerializedDataParameter enable;
         private SerializedDataParameter showInSceneView;
+        private SerializedDataParameter preservePackedHdr;
         private SerializedDataParameter replaceBuiltinPostProcessing;
         private SerializedProperty layers;
         private SerializedProperty layerValues;
@@ -161,6 +162,7 @@ namespace HoUrpExtension.Editor.PostProcessing
             PropertyFetcher<HoPostVolume> fetcher = new PropertyFetcher<HoPostVolume>(serializedObject);
             enable = Unpack(fetcher.Find(x => x.Enable));
             showInSceneView = Unpack(fetcher.Find(x => x.ShowInSceneView));
+            preservePackedHdr = Unpack(fetcher.Find(x => x.PreservePackedHdr));
             replaceBuiltinPostProcessing = Unpack(fetcher.Find(x => x.ReplaceBuiltinPostProcessing));
             layers = serializedObject.FindProperty("layers");
             layerValues = layers != null ? layers.FindPropertyRelative("m_Value") : null;
@@ -191,6 +193,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
             PropertyField(enable, new GUIContent("启用图层"));
             PropertyField(replaceBuiltinPostProcessing, new GUIContent("仅使用 Ho 后处理"));
+            PropertyField(preservePackedHdr, new GUIContent("沿用相机打包 HDR"));
             PropertyField(showInSceneView, new GUIContent("场景视图"));
             if (enable.value.boolValue && ((HoPostVolume)target).active)
             {
@@ -360,6 +363,13 @@ namespace HoUrpExtension.Editor.PostProcessing
             }
         }
 
+        private static bool ReadsGlowInput(SerializedProperty element)
+        {
+            var material = element.FindPropertyRelative("materialOverride").objectReferenceValue as Material;
+            var shader = material ? material.shader : element.FindPropertyRelative("shaderOverride").objectReferenceValue as Shader;
+            return shader && shader.FindPropertyIndex("_HoPreGlowTexture") >= 0;
+        }
+
         internal float GetElementHeight(int index)
         {
             SerializedProperty element = GetLayerProperty(index);
@@ -373,6 +383,7 @@ namespace HoUrpExtension.Editor.PostProcessing
             if (!info.UsesSceneInputs && CanDrawMask(element))
                 lineCount += 1 + GetMaskExtraLineCount(element);
             if (ShowsBindingKey(info.Effect)) lineCount++;
+            if (ReadsGlowInput(element)) lineCount++;
             return (LineHeight + LineSpacing) * lineCount + 12.0f;
         }
 
@@ -1030,6 +1041,11 @@ namespace HoUrpExtension.Editor.PostProcessing
             {
                 using (new EditorGUI.IndentLevelScope())
                     y = DrawPropertyLine(rect.x, y, rect.width, element.FindPropertyRelative("bindingKey"), "用途备注");
+            }
+            if (element.isExpanded && ReadsGlowInput(element))
+            {
+                using (new EditorGUI.IndentLevelScope())
+                    y = DrawPropertyLine(rect.x, y, rect.width, element.FindPropertyRelative("preGlowKey"), "发光来源备注");
             }
             return y;
         }

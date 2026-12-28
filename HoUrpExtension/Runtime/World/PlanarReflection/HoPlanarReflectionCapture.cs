@@ -14,6 +14,10 @@ namespace HoUrpExtension.PlanarReflection
     {
         [InspectorName("反射层遮罩")] public LayerMask layerMask;
         [Range(64, 4096), InspectorName("反射分辨率")] public int resolution;
+        [InspectorName("相机半分辨率"), Tooltip("每边取观察相机像素数的一半。关闭时使用上方指定的宽度。")]
+        public bool halfCameraResolution;
+        [InspectorName("双级高斯与覆盖率"), Tooltip("为局部反射保留 RGBA，生成两个高斯模糊层级。需要支持覆盖率混合的接收材质及透明清屏。")]
+        public bool gaussianCoverage;
         [InspectorName("镜中阴影"), Tooltip("仅影响本探针的实时阴影。仅主灯不绘制附加灯和角色局部阴影。烘焙阴影不受影响。")]
         public SingleCameraShadowMode shadows;
         [Min(0f), InspectorName("裁剪平面偏移")] public float clipPlaneOffset;
@@ -41,6 +45,8 @@ namespace HoUrpExtension.PlanarReflection
     internal sealed class HoPlanarReflectionCapture : IDisposable
     {
         private static readonly int PrefilterRadiusId = Shader.PropertyToID("_HoPLRPrefilterRadius");
+        private static readonly int GaussianId = Shader.PropertyToID("_HoPLRGaussian");
+        private bool allocatedCoverage;
         private const string PrefilterShaderResource = "HoPlanarReflectionPrefilter";
         private const float DegeneratePlaneDistance = 0.0001f;
         private static readonly Rect FullViewportRect = new Rect(0f, 0f, 1f, 1f);
@@ -58,6 +64,9 @@ namespace HoUrpExtension.PlanarReflection
         private Material reflectionPrefilterMaterial;
 
         internal static bool IsRendering { get; private set; }
+        static Camera captureView, sourceView;
+        internal static Camera SourceFor(Camera camera) =>
+            IsRendering && camera && camera == captureView ? sourceView : null;
         internal RenderTexture Texture => reflectionTexture;
         internal RTHandle TextureHandle => reflectionTextureHandle;
         internal Matrix4x4 ViewProjection { get; private set; }
@@ -94,6 +103,8 @@ namespace HoUrpExtension.PlanarReflection
             Matrix4x4 captureViewProjection = GetReflectionViewProjectionMatrix(reflectionCamera);
             bool previousInvertCulling = GL.invertCulling;
             GL.invertCulling = !previousInvertCulling;
+            captureView = reflectionCamera;
+            sourceView = sourceCamera;
             IsRendering = true;
             try
             {
@@ -103,6 +114,7 @@ namespace HoUrpExtension.PlanarReflection
             finally
             {
                 IsRendering = false;
+                captureView = sourceView = null;
                 GL.invertCulling = previousInvertCulling;
             }
 
@@ -141,11 +153,12 @@ namespace HoUrpExtension.PlanarReflection
 
         private void EnsureReflectionTexture(Camera sourceCamera)
         {
-            int width = Mathf.Clamp(settings.resolution, 64, 4096);
-            int height = Mathf.Max(64, Mathf.RoundToInt(width / Mathf.Max(sourceCamera.aspect, 0.01f)));
-            height = Mathf.Clamp(height, 64, 4096);
+            int width = Mathf.Clamp(settings.halfCameraResolution ? sourceCamera.pixelWidth / 2 : settings.resolution, 64, 4096);
+            int height = Mathf.Clamp(settings.halfCameraResolution ? sourceCamera.pixelHeight / 2 :
+                Mathf.RoundToInt(width / Mathf.Max(sourceCamera.aspect, 0.01f)), 64, 4096);
 
             if (reflectionCameraTexture != null
+                && allocatedCoverage == settings.gaussianCoverage
                 && reflectionCameraTexture.IsCreated()
                 && reflectionCameraTexture.width == width
                 && reflectionCameraTexture.height == height
@@ -163,14 +176,17 @@ namespace HoUrpExtension.PlanarReflection
 
             bool enableMipMap = SupportsReflectionMipmaps(width, height);
 
-            RenderTextureDescriptor colorDescriptor = new RenderTextureDescriptor(width, height, RenderTextureFormat.DefaultHDR, 0)
+            allocatedCoverage = settings.gaussianCoverage;
+            var format = allocatedCoverage && SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBHalf)
+                ? RenderTextureFormat.ARGBHalf : RenderTextureFormat.DefaultHDR;
+            RenderTextureDescriptor colorDescriptor = new RenderTextureDescriptor(width, height, format, 0)
             {
                 depthBufferBits = 0,
                 depthStencilFormat = GraphicsFormat.None,
                 msaaSamples = 1,
                 useMipMap = enableMipMap,
                 autoGenerateMips = false,
-                mipCount = enableMipMap ? UnityEngine.Texture.GenerateAllMips : 1
+                mipCount = enableMipMap ? (allocatedCoverage ? 3 : UnityEngine.Texture.GenerateAllMips) : 1
             };
 
             RenderTextureDescriptor cameraDescriptor = colorDescriptor;
@@ -398,6 +414,24 @@ namespace HoUrpExtension.PlanarReflection
             if (!prefilterReady)
             {
                 cmd.GenerateMips(reflectionTexture);
+                return;
+            }
+
+            if (allocatedCoverage)
+            {
+                // Filter all four channels. The intermediate is a separate texture, so
+                // neither pass samples the render target currently being written.
+                for (int index = 0; index < expectedLevelCount; index++)
+                {
+                    var intermediate = reflectionPrefilterTextureHandles[index];
+                    var size = reflectionPrefilterTextures[index];
+                    cmd.SetGlobalVector(GaussianId, new Vector4(0, 1f / size.height, index, 0));
+                    Blitter.BlitCameraTexture(cmd, reflectionTextureHandle, intermediate, reflectionPrefilterMaterial, 1);
+                    cmd.SetGlobalVector(GaussianId, new Vector4(1f / size.width, 0, 0, 0));
+                    CoreUtils.SetRenderTarget(cmd, reflectionTextureHandle, ClearFlag.None, index + 1);
+                    Blitter.BlitTexture(cmd, intermediate, new Vector4(1, 1, 0, 0), reflectionPrefilterMaterial, 1);
+                }
+                cmd.SetGlobalVector(GaussianId, Vector4.zero);
                 return;
             }
 

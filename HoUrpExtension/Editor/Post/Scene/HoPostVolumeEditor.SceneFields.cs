@@ -96,14 +96,24 @@ namespace HoUrpExtension.Editor.PostProcessing
                     DrawRegionOutlineProperties(rect, ref y, element);
                     break;
                 case HoPostEffect.SphereFog:
+                    DrawFogStage(rect, ref y, element);
                     DrawSphereFogProperties(rect, ref y, element);
                     break;
                 case HoPostEffect.DepthFog:
+                    DrawFogStage(rect, ref y, element);
                     DrawDepthFogProperties(rect, ref y, element);
                     break;
             }
 
             EditorGUI.indentLevel--;
+        }
+
+        private static void DrawFogStage(Rect rect, ref float y, SerializedProperty element)
+        {
+            var fog = element.FindPropertyRelative(nameof(HoPostLayer.fogBeforeTransparents));
+            EditorGUI.PropertyField(new Rect(rect.x, y, rect.width, LineHeight), fog,
+                new GUIContent("在透明物前应用", fog.tooltip));
+            y += LineHeight + LineSpacing;
         }
 
         private static int GetSceneLineCount(SerializedProperty element) =>
@@ -130,10 +140,10 @@ namespace HoUrpExtension.Editor.PostProcessing
                 case HoPostEffect.RegionOutline:
                     return 9; // Normal core fields, two widths and offsets, secondary color with alpha.
                 case HoPostEffect.SphereFog:
-                    return 10; // Header, color, blend, mask, center and five fog controls.
+                    return element.FindPropertyRelative("parameters3").vector4Value.x > .5f ? 14 : 12;
                 case HoPostEffect.DepthFog:
                     // foldout + colour + blend mode + mask switch, then the fog rows
-                    return 4 + GetDepthFogLineCount(element);
+                    return 5 + GetDepthFogLineCount(element);
                 case HoPostEffect.SurfaceMaterial:
                     return 7;
                 case HoPostEffect.RTDI:

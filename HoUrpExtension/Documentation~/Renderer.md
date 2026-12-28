@@ -68,6 +68,14 @@
 
 **光追阴影**　先开启 Ho RT。单独生产时启用 Ho RTShadow，按需要在 Ho Shadows 的常规阴影中开启「接收光追阴影」。要在 Ho Shadows 内生产时再开「托管光追阴影」。托管生效的相机上独立入口会让出计算。只开角色局部阴影不会顺带启动托管光追。
 
+**带 Cookie 的聚光灯**　独立与托管的 Ho RTShadow 都可处理投射 Cookie 的实时 Spot。光追只计算几何可见性，聚光角与投影纹理由灯光着色阶段计算。把灯光的 Culling Mask 设为 Everything，按接收面选择和投影物层控制射线范围。点光、方向光仍需移除 Cookie。这个支持范围仅适用于表面光追阴影，空气遮挡的烘焙条件见下文。
+
+**相机范围**　默认沿用 Renderer 的选灯和投射物层。在 Ho RTShadow Volume 展开「相机范围」，可分别覆盖两项。未勾选时继承，明确选空投射物层会排除全部物体。灯光层、材质排除和接收者仍按原设置过滤。Volume 只影响被该相机混合到的范围。需要限制到节目机时，分配独立 Volume 层并核对其他相机的 Volume Layer Mask。
+
+**升级与选灯**　「主方向灯」不会纳入聚光灯。「场景声明灯」筛选有效的 `HoRTShadowLight`。「全部支持灯」包含受支持的投影 Spot。托管路径最多生产 4 盏，先主灯，再无 Cookie 的局部灯，最后是投影 Spot。同组按当前运行时灯光身份排序。灯光身份随实例生命周期变化，制作时需要固定名单可用「场景声明灯」。超预算的候选可在不可用产品里看到 `BudgetExceeded`。独立生产路径沿用自己的请求范围。
+
+已有图集或自绘光束的相机可向 Ho VolumeLight 提交[逐相机绘制](LightOptics.md#逐相机提交光束图集与粒子)。本帧表面由 Ho Post 调度。两项均显式接入，普通相机无需增加 Renderer Feature。
+
 ## 单独控制光束里的阴影
 
 当前机位的 Renderer 和 Volume 需启用 **Ho Atmosphere** 与 **Ho VolumeLight**。[大气区域登记表](../Runtime/World/Atmosphere/Regions/HoAtmosphereRegionRegistry.cs)要求所有已加载场景合计只启用一个 **Rendering → Ho Atmosphere Region**。叠加加载时若两个区域同时启用，介质会失效。检查区域覆盖光路，且「介质密度」和「体积光参与」均大于 0。
@@ -135,11 +143,15 @@ Ho RTDI 和 Ho RTGI 可以分别挂载、调整顺序和开关。两项同时启
 
 ## 平面反射的镜中阴影
 
+同一查看相机每帧最多刷新三个平面探针。编辑器同一帧中反复切换相机姿态并提交截图也会占用该预算。录制回归时让机位跨实际渲染帧更新，检查 `HoPlanarReflectionPreview.TryGetProbeTexture` 的返回值及尺寸。仅在嵌套的捕获期间，可用 `HoPlanarReflectionPreview.SourceFor(captureCamera)` 查询发起该捕获的相机。查询外部相机或在捕获结束后返回空。
+
 **Rendering → Ho Planar Reflection Probe → 捕获设置 → 镜中阴影** 按探针控制。需要配套 HoURP 17.3 的 [SingleCameraShadowMode](https://github.com/HollowAmeChan/HoUrp17.3.0/blob/main/Runtime/UniversalRenderPipeline.cs)。同一机位里的地板和水面可用不同[捕获设置](../Runtime/World/PlanarReflection/HoPlanarReflectionCapture.cs)。
 
 - **全部阴影** 是默认值，沿用管线、灯光和 Volume 的设置。
 - **仅主灯阴影** 保留主方向光的实时阴影，跳过附加灯阴影和角色局部阴影。没有可投影的主灯时，镜中不绘制实时阴影。
 - **无阴影** 跳过镜中实时阴影。灯光照明、烘焙阴影和主相机画面中的直接投影仍然保留。
+
+捕获设置中的「相机半分辨率」按当前观察相机的像素宽、高分别向下取半，每边限制在 64 到 4096。关闭后按「反射分辨率」和相机宽高比计算。「双级高斯与覆盖率」优先使用 RGBAHalf 保留覆盖率，开启 mip 时从清晰层再生成两级高斯过滤。需要能读取 Alpha 的接收材质及透明清屏，才能用未覆盖的部分补充环境反射。两个选项默认关闭。镜中阴影仍由各探针单独选择。
 
 **镜面消失或切换到另一块探针时**，先查捕获资格和调度。降低阴影档位不会增加探针数量。
 

@@ -101,6 +101,9 @@ namespace HoUrpExtension.VolumeLight
                 reconstruction.Remove(data.cameraData.camera);
                 return;
             }
+            // Authored optical draws use their own scene-depth input and do not
+            // need the integration volume, directional shadow or air density.
+            var opticalOverlay = CameraOutput.HoCameraOptics.EnqueueLights(renderer, data.cameraData);
             if (!enabled)
             {
                 Status = "本相机未启用";
@@ -114,7 +117,7 @@ namespace HoUrpExtension.VolumeLight
             float localDistance = volume != null && volume.maxDistance.overrideState ? volume.maxDistance.value : settings.maxDistance;
             float localG = volume != null && volume.anisotropy.overrideState ? Mathf.Clamp(HoAtmosphereRegion.Finite(volume.anisotropy.value), -.9f, .9f) :
                 settings.overrideAnisotropy ? Mathf.Clamp(HoAtmosphereRegion.Finite(settings.anisotropy), -.9f, .9f) : 2;
-            localPass.Setup(Mathf.Max(0, HoAtmosphereRegion.Finite(localIntensity)), localG, Mathf.Max(.01f, HoAtmosphereRegion.Finite(localDistance, 100)), settings.localLightScissor, localDebug);
+            localPass.Setup(Mathf.Max(0, HoAtmosphereRegion.Finite(localIntensity)), localG, Mathf.Max(.01f, HoAtmosphereRegion.Finite(localDistance, 100)), settings.localLightScissor, localDebug, opticalOverlay);
             if (localDebug != HoVolumeLightDebugMode.Off)
             {
                 localPass.Enqueue(renderer, data.cameraData.camera);

@@ -59,6 +59,34 @@ Shader "Hidden/HoUrpExtension/PLR/Prefilter"
             }
             ENDHLSL
         }
+
+        Pass
+        {
+            Name "PLR Gaussian RGBA"
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex Vert
+            #pragma fragment FilterCoverage
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+
+            float4 _HoPLRGaussian;
+            float4 SampleRGBA(float2 uv)
+            {
+                return SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv, _HoPLRGaussian.z);
+            }
+            float4 FilterCoverage(Varyings input) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                float2 uv = input.texcoord;
+                float2 inner = _HoPLRGaussian.xy * 1.38461538;
+                float2 outer = _HoPLRGaussian.xy * 3.23076923;
+                return SampleRGBA(uv) * 0.22702703
+                    + (SampleRGBA(uv + inner) + SampleRGBA(uv - inner)) * 0.31621622
+                    + (SampleRGBA(uv + outer) + SampleRGBA(uv - outer)) * 0.07027027;
+            }
+            ENDHLSL
+        }
     }
 
     Fallback Off

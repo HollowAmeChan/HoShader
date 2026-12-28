@@ -75,6 +75,70 @@ namespace HoUrpExtension.Tests
             Check(0, "No region producer");
         }
 
+        [TestCase(false), TestCase(true)]
+        public void ParabolicSphereFollowsTheVisibleChordAndComposesDepthOnce(bool orthographic)
+        {
+            var layer = HoPostLayer.Create(HoPostEffect.SphereFog);
+            Assert.False(HoPostFields.ActiveInMode(layer, "depthTint"));
+            Assert.True(HoPostFields.ActiveInMode(layer, "edgeSoftness"));
+            layer.parameters3 = new Vector4(1, 1, 0, 0);
+            Assert.True(HoPostFields.ActiveInMode(layer, "depthTint"));
+            Assert.True(HoPostFields.ActiveInMode(layer, "depthDensity"));
+            Assert.True(HoPostFields.ActiveInMode(layer, "depthLimit"));
+            Assert.False(HoPostFields.ActiveInMode(layer, "edgeSoftness"));
+            layer.color = Color.red;
+            layer.parameters0 = new Vector4(0, 0, 0, 2);
+            layer.parameters1 = new Vector4(.8f, 1, 0, 0);
+            layer.parameters2 = new Vector4(0, 0, 1, 0);
+            var stack = PostStack(layer);
+            stack.Enable.Override(true);
+            camera.orthographic = orthographic;
+            camera.nearClipPlane = .1f;
+            camera.farClipPlane = 100;
+            camera.backgroundColor = Color.black;
+            int center = Height / 2 * Width + Width / 2;
+            void Check(float chord, float depth, string label)
+            {
+                float sphere = chord * layer.parameters1.x;
+                float opacity = Mathf.Clamp01(Mathf.Min(layer.parameters1.y, sphere) + Mathf.Min(layer.parameters3.y, depth));
+                Color pixel = Render()[center];
+                Assert.That(pixel.r, Is.EqualTo(sphere * opacity).Within(.005f), label);
+                Assert.That(pixel.g, Is.EqualTo(0).Within(.001f), label);
+                Assert.That(pixel.b, Is.EqualTo(depth * opacity).Within(.005f), label);
+            }
+            Check(0, 0, "No sky distance");
+            layer.parameters1.w = 20;
+            Check(1, 0, "Complete central chord");
+            layer.parameters0.w = 3;
+            Check(1, 0, "Same integrated weight at a different radius");
+            layer.parameters0.z = -5;
+            Check(.5f, 0, "Camera inside sphere");
+            layer.parameters0.z = -10;
+            Check(0, 0, "Behind camera");
+            layer.parameters0 = new Vector4(0, 0, 0, 2);
+            layer.parameters2.w = .1f;
+            Check(1, 0, "Depth term skips sky");
+            var wall = Keep(UnityEngine.GameObject.CreatePrimitive(PrimitiveType.Quad));
+            SceneManager.MoveGameObjectToScene(wall, testScene);
+            wall.layer = TestLayer;
+            wall.transform.localScale = Vector3.one * 4;
+            var material = Keep(new Material(Shader.Find("Universal Render Pipeline/Unlit")));
+            material.SetColor("_BaseColor", Color.black);
+            wall.GetComponent<Renderer>().sharedMaterial = material;
+            wall.transform.position = new Vector3(0, 0, -3);
+            Check(0, 1 - Mathf.Exp(-.2f), "Wall in front");
+            wall.transform.position = Vector3.zero;
+            float depthAmount = 1 - Mathf.Exp(-.5f);
+            Check(.5f, depthAmount, "First visible surface through center");
+            layer.parameters3.y = .15f;
+            layer.parameters1.y = .2f;
+            Check(.5f, depthAmount, "Independent opacity limits");
+            layer.parameters0.w = 0;
+            Check(0, depthAmount, "Depth works with no sphere");
+            layer.parameters2.w = 0;
+            Check(0, 0, "Both contributions disabled");
+        }
+
         [Test]
         public void TwoSphereFogLayersRespectOrderAndDoNotRequireOtherFeatures()
         {

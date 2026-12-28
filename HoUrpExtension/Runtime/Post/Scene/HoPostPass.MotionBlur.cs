@@ -81,6 +81,9 @@ namespace HoUrpExtension.PostProcessing
             desc.msaaSamples = MSAASamples.None;
             desc.bindTextureMS = false;
             desc.clearBuffer = false;
+            var colorDesc = desc;
+            HoPostTextures.EnsureHdrTextureDesc(ref colorDesc, preservePackedHdr);
+            // Signed velocities and rejection weights always need full RGBA.
             HoPostTextures.EnsureHdrTextureDesc(ref desc);
             desc.name = "_HoMotionData";
             var data = preview ? CreateDebugTarget(graph, frame) : graph.CreateTexture(desc);
@@ -118,8 +121,8 @@ namespace HoUrpExtension.PostProcessing
             }
             if (preview) return source;
 
-            desc.name = "_HoPostMotionBlur";
-            var output = graph.CreateTexture(desc);
+            colorDesc.name = "_HoPostMotionBlur";
+            var output = graph.CreateTexture(colorDesc);
             var filter = new Vector4(Mathf.Clamp(Mathf.RoundToInt(a.y), 2, 32), Mathf.Clamp(b.y, .001f, .2f),
                 Mathf.Clamp01(layer.intensity), a.z > 32 ? 2 : 1);
             desc.format = GraphicsFormat.R16G16_SFloat;

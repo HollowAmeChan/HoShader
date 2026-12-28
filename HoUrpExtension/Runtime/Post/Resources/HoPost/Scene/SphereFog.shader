@@ -19,12 +19,17 @@ Shader "Hidden/HoUrpExtension/Post/Scene/SphereFog"
             #include "Packages/com.hoshader.urp-extension/Runtime/Post/ShaderLibrary/SceneMask.hlsl"
             #include "Packages/com.hoshader.urp-extension/Runtime/Post/ShaderLibrary/ColorBlend.hlsl"
 
+            #include "Packages/com.hoshader.urp-extension/Runtime/Post/ShaderLibrary/AnalyticFog.hlsl"
+
             float _HoExtSPCameraDepthValid;
             float _Intensity;
             float _LayerBlendMode;
             float4 _LayerColor;
             float4 _LayerParams0; // world center, radius
             float4 _LayerParams1; // extinction per meter, maximum opacity, edge softness, sky distance
+
+            float4 _LayerParams2; // depth tint RGB, extinction per eye metre
+            float4 _LayerParams3; // analytic model, depth opacity cap
 
             float4 Frag(Varyings input) : SV_Target
             {
@@ -34,9 +39,11 @@ Shader "Hidden/HoUrpExtension/Post/Scene/SphereFog"
                 if (HoPostSceneShouldOutputMaskDebug())
                     return HoPostSceneMaskDebugColor(uv, false, source.a);
                 float radius = _LayerParams0.w;
-                if (_HoExtSPCameraDepthValid < .5 || radius <= 0 || _LayerParams1.x <= 0) return source;
+                bool analytic = _LayerParams3.x > .5;
+                if (_HoExtSPCameraDepthValid < .5 ||
+                    ((radius <= 0 || _LayerParams1.x <= 0) && (!analytic || _LayerParams2.w <= 0))) return source;
                 float depth = SampleSceneDepth(uv);
-                bool sky = abs(depth - UNITY_RAW_FAR_CLIP_VALUE) < 1e-6;
+                bool sky = abs(depth - UNITY_RAW_FAR_CLIP_VALUE) < (analytic ? 1e-7 : 1e-6);
                 if (sky && _LayerParams1.w <= 0) return source;
 
                 // A finite depth on the same ray avoids reconstructing a point at infinity.
@@ -50,6 +57,17 @@ Shader "Hidden/HoUrpExtension/Post/Scene/SphereFog"
                     direction = -UNITY_MATRIX_V[2].xyz;
                     distanceToSurface = dot(delta, direction);
                     origin = surface - direction * distanceToSurface;
+                }
+
+                if (analytic)
+                {
+                    float eye = unity_OrthoParams.w > .5 ? distanceToSurface : LinearEyeDepth(depth, _ZBufferParams);
+                    float4 fog = HoAnalyticFog(origin, direction * distanceToSurface, eye, sky, _LayerParams1.w,
+                        _LayerParams0, float4(_LayerParams2.w, _LayerParams3.y, _LayerParams1.xy),
+                        _LayerParams2.rgb, _LayerColor.rgb);
+                    float weight = fog.a * saturate(_Intensity) * HoPostSceneResolveLayerMask(uv);
+                    float3 target = _LayerBlendMode == 0 ? fog.rgb : ApplyLayerBlendHdr(source.rgb, fog.rgb, _LayerBlendMode);
+                    return float4(lerp(source.rgb, target, weight), source.a);
                 }
 
                 float3 toCenter = _LayerParams0.xyz - origin;

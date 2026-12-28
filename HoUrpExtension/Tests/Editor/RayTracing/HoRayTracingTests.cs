@@ -223,6 +223,91 @@ namespace HoUrpExtension.Tests.RayTracing
             finally { RenderTexture.active = saved; Object.DestroyImmediate(result); }
         }
 
+        [Test]
+        public void ManagedShadowBudgetKeepsExistingLampsWhenAProjectedSpotBecomesEligible()
+        {
+            Prepare();
+            using (var props = new SerializedObject(QualitySettings.renderPipeline))
+            {
+                props.FindProperty("m_AdditionalLightShadowsSupported").boolValue = true;
+                props.ApplyModifiedPropertiesWithoutUndo();
+            }
+            profile.Add<HoRTVolume>().enable.Override(true);
+            var scope = profile.Add<HoRTShadowVolume>();
+            scope.enable.Override(true);
+            scope.lightSelection.Override(HoRTShadowLightSelection.AllSupported);
+            var combined = profile.Add<HoShadowsVolume>();
+            combined.enable.Override(true);
+            combined.regularShadows.Override(true);
+            combined.rayTracedShadows.Override(true);
+            combined.managedRayTracedShadows.Override(true);
+            var lights = new List<Light> { RenderSettings.sun };
+            for (int i = 0; i < 4; ++i)
+            {
+                var spot = Node("Spot " + i).AddComponent<Light>();
+                spot.type = LightType.Spot;
+                spot.range = 12;
+                spot.spotAngle = 70;
+                spot.intensity = 2;
+                spot.shadows = LightShadows.Hard;
+                spot.lightmapBakeType = LightmapBakeType.Realtime;
+                spot.transform.position = new Vector3((i - 1.5f) * .7f, 2, -2);
+                spot.transform.LookAt(Vector3.zero);
+                lights.Add(spot);
+            }
+            foreach (var light in lights)
+            {
+                HoRTLightIdentity.Get(light);
+                light.gameObject.AddComponent<HoRTShadowLight>();
+            }
+            var projected = lights[1];
+            projected.cookie = Texture2D.whiteTexture;
+            projected.enabled = false;
+            Draw();
+            var baseline = witness.scheduled.ToArray();
+            CollectionAssert.AreEquivalent(lights.Where(l => l != projected), baseline);
+            projected.enabled = true;
+            Draw();
+            CollectionAssert.AreEqual(baseline, witness.scheduled);
+            CollectionAssert.AreEqual(new[] { projected }, witness.overBudget);
+            Assert.AreEqual(0, shadow.ScheduledLightCount, "No duplicate standalone producer");
+
+            scope.lightSelection.Override(HoRTShadowLightSelection.Declared);
+            lights[4].GetComponent<HoRTShadowLight>().enabled = false;
+            Draw();
+            CollectionAssert.AreEquivalent(lights.Take(4), witness.scheduled);
+            Assert.IsEmpty(witness.overBudget);
+        }
+
+        [Test]
+        public void ShadowScopeOverridesAreLocalAndRespectEmptyMasks()
+        {
+            var defaults = new HoRTShadowSettings { lightSelection = HoRTShadowLightSelection.AllSupported, geometryLayers = 5 };
+            var volume = ScriptableObject.CreateInstance<HoRTShadowVolume>();
+            try
+            {
+                volume.enable.Override(true);
+                var baseline = HoRTShadowVolume.Resolve(defaults, volume, out int count);
+                Assert.AreEqual(1, count);
+                Assert.AreEqual(HoRTShadowLightSelection.AllSupported, baseline.lightSelection);
+                Assert.AreEqual(5, baseline.geometryLayers.value);
+                volume.lightSelection.Override(HoRTShadowLightSelection.Declared);
+                volume.geometryLayers.Override(0);
+                var scoped = HoRTShadowVolume.Resolve(defaults, volume, out count);
+                Assert.AreEqual(3, count);
+                Assert.AreEqual(HoRTShadowLightSelection.Declared, scoped.lightSelection);
+                Assert.AreEqual(0, scoped.geometryLayers.value);
+                Assert.AreEqual(5, defaults.geometryLayers.value);
+                Assert.AreEqual(HoRTShadowLightSelection.AllSupported, defaults.lightSelection);
+                volume.active = false;
+                var next = HoRTShadowVolume.Resolve(defaults, volume, out count);
+                Assert.AreEqual(0, count);
+                Assert.AreEqual(5, next.geometryLayers.value);
+                Assert.AreEqual(HoRTShadowLightSelection.AllSupported, next.lightSelection);
+            }
+            finally { Object.DestroyImmediate(volume); }
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public void ShadowProducersHandOverOneMainLightInEitherOrder(bool reverse)
@@ -747,6 +832,8 @@ namespace HoUrpExtension.Tests.RayTracing
     {
         internal bool ran, direct, indirect;
         internal int available, rejected;
+        internal readonly List<Light> scheduled = new();
+        internal readonly List<Light> overBudget = new();
         internal string failure;
         private Probe pass;
 
@@ -765,14 +852,20 @@ namespace HoUrpExtension.Tests.RayTracing
                 owner.direct = products != null && products.directEnabled && products.directDiffuse.IsValid() && products.directSpecular.IsValid();
                 owner.indirect = products != null && products.indirectEnabled && products.indirectDiffuse.IsValid();
                 owner.available = owner.rejected = 0;
+                owner.scheduled.Clear();
+                owner.overBudget.Clear();
                 owner.failure = string.Empty;
                 if (!frame.Contains<HoRTShadowRenderGraphResources>()) return;
                 foreach (var product in frame.Get<HoRTShadowRenderGraphResources>().Products)
                 {
                     if (product.Status == HoRTShadowProductStatus.Available && product.Raw.IsValid() && product.Visibility.IsValid())
+                    {
                         owner.available++;
+                        owner.scheduled.Add(product.Light);
+                    }
                     else
                     {
+                        if (product.Status == HoRTShadowProductStatus.BudgetExceeded) owner.overBudget.Add(product.Light);
                         owner.rejected++;
                         owner.failure = product.Reason;
                     }

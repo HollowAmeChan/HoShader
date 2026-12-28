@@ -6,7 +6,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 {
     internal sealed partial class HoPostVolumeEditor
     {
-        private static readonly string[] GlowModeNames = { "正常", "条纹", "星芒" };
+        private static readonly string[] GlowModeNames = { "正常", "条纹", "星芒", "金字塔叠加" };
 
         private bool GetGlowUsesMappedInput(SerializedProperty element)
         {
@@ -30,6 +30,7 @@ namespace HoUrpExtension.Editor.PostProcessing
             SerializedProperty parameters0 = element?.FindPropertyRelative("parameters0");
             if (GetGlowUsesMappedInput(element) && parameters0 != null && parameters0.vector4Value.x > 1.0f)
                 count += 4; // Three warning lines and its corrective button.
+            if (GetGlowMode(element) == 3) count++;
             if (GetGlowMode(element) == 2)
             {
                 count += element.FindPropertyRelative("parameters3").vector4Value.x > .5f ? 6 : 3;
@@ -46,7 +47,7 @@ namespace HoUrpExtension.Editor.PostProcessing
                 return 0;
             }
 
-            return Mathf.Clamp(Mathf.RoundToInt(parameters0.vector4Value.w), 0, 2);
+            return Mathf.Clamp(Mathf.RoundToInt(parameters0.vector4Value.w), 0, 3);
         }
 
         private void DrawGlowElement(Rect rect, SerializedProperty element)
@@ -77,11 +78,20 @@ namespace HoUrpExtension.Editor.PostProcessing
             y += LineHeight + LineSpacing;
             threshold.y = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "阈值平滑", Mathf.Clamp01(threshold.y), 0.0f, 1.0f);
             y += LineHeight + LineSpacing;
-            threshold.z = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "半径", Mathf.Clamp(threshold.z, 0.0f, 6.0f), 0.0f, 6.0f);
+            bool pyramid = GetGlowMode(element) == 3;
+            threshold.z = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight),
+                pyramid ? "扩散范围" : "半径", threshold.z, 0.0f, pyramid ? 12.0f : 6.0f);
             y += LineHeight + LineSpacing;
             star.z = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), new GUIContent("扩散倍率（档）",
-                "每档将模糊采样间距放大一倍。只调此项时，模糊次数和中间图尺寸不变。"), star.z, -3, 2);
+                pyramid ? "每档将回加时的采样间距放大一倍。" : "每档将模糊采样间距放大一倍。只调此项时，模糊次数和中间图尺寸不变。"), star.z, -3, 2);
             y += LineHeight + LineSpacing;
+            if (pyramid)
+            {
+                star.w = EditorGUI.IntSlider(new Rect(rect.x, y, rect.width, LineHeight),
+                    new GUIContent("层数上限", "0 由画幅和扩散自动决定。限制总层数可控制大范围泛光和显存开销。"),
+                    Mathf.RoundToInt(star.w), 0, 12);
+                y += LineHeight + LineSpacing;
+            }
             look.x = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "强度", Mathf.Clamp(look.x, 0.0f, 12.0f), 0.0f, 12.0f);
             y += LineHeight + LineSpacing;
             look.y = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "饱和度", Mathf.Clamp(look.y, -1.0f, 1.0f), -1.0f, 1.0f);
@@ -90,7 +100,7 @@ namespace HoUrpExtension.Editor.PostProcessing
             look.w = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "不透明度", Mathf.Clamp01(look.w), 0.0f, 1.0f);
             y += LineHeight + LineSpacing;
 
-            int mode = Mathf.Clamp(Mathf.RoundToInt(threshold.w), 0, 2);
+            int mode = Mathf.Clamp(Mathf.RoundToInt(threshold.w), 0, 3);
             mode = EditorGUI.Popup(new Rect(rect.x, y, rect.width, LineHeight), "发光类型", mode, GlowModeNames);
             threshold.w = mode;
             y += LineHeight + LineSpacing;

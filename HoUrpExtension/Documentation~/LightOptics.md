@@ -47,6 +47,15 @@ public sealed class StageOptics : MonoBehaviour
 | `AddNearField(source, center, forward, radius, linearTint, distance, strength, minimumSoftness)` | 只补灯口至指定距离的近场光，沿该段平滑减弱到零。原有远束由体积光继续绘制。此项是叠加光，适合保留旧编排的远端外形。 |
 | `GlareCount` 和 `BeamCount` | 当前接受的发光面和光束请求数量。相机深度与体积光裁剪可能继续减少实际可见数量。 |
 
+## 逐相机提交光束、图集与粒子
+
+已有带图集和光束数据的演出可以用 `HoCameraOptics`。常规灯面继续使用上面的接口。两个入口都可以不使用，对没有提交内容的相机不排入相应绘制。
+
+1. 为一台透视 Base Game 相机创建一个 `HoUrpExtension.CameraOutput.HoCameraOptics`。只支持非 XR、单采样、二维、固定分辨率的目标。同一台相机只接受一个提交者。按相机持有它，退出演出时调用 `Dispose()`。
+2. 在相机开始渲染前调用 `Submit`。材质的 0、1、2、3 号 Pass 依次定义光束、光斑、合成和深度。前两项使用 `_HoOpticalBeams` 与 `_HoOpticalFlares`，布局由提供数据的一方和材质约定。可以只交其中一种，也可只绘制带 `HoOpticalParticle` 标签的透明粒子。粒子的普通透明 Pass 应在 `_HoOpticalParticles` 有效时跳过，未路由时照常绘制。材质与缓冲区在本相机渲染结束前必须有效。
+3. 需要替换某个 `HoVolumeLightSource` 的普通光束时，在本次提交后调用 `ReplaceBeam(source)`。仅对本相机、实际入队的光束生效。下一次 `Submit` 或 `Clear` 清空替换表，不改灯组件的启用状态。图集绘制由 Ho VolumeLight Feature 调度，在镜头后处理之前按半分辨率合成。直接提交的光束由材质定义衰减，常规介质与太阳散射仍由各自的 Volume 控制。
+4. 对灯带、观众等已有时间采样的表面，单独设置 `CurrentSurfaces`。Ho Post Feature 会在 TAA 前保留画面，之后只对带 `HoCurrentFrame` Pass 的不透明表面按深度重新取样。`CurrentFrame.hlsl` 提供 `HoResolveCurrentFrame(positionCS)`。相机须启用后处理和 TAA。关闭光束或光斑仍可使用本帧表面，关闭此项也可保留灯光。`Clear` 只清理光学绘制数据，释放全部输入用 `Dispose`。
+
 ## 常见问题
 
 **灯口过亮。** 出光半径改变近距离截面，`sourceRadius` 限制近端亮度。先调柔化半径，再按需要调空气外角。保持灯光自身的照明参数不变。

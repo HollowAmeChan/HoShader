@@ -6,7 +6,7 @@ namespace HoUrpExtension.RTShadow
 {
     public enum HoRTShadowProductStatus
     {
-        Available, Unsupported, NoReceivers
+        Available, Unsupported, NoReceivers, BudgetExceeded
     }
     public enum HoRTShadowPixelStatus
     {

@@ -159,6 +159,40 @@ Shader "Hidden/HoUrpExtension/Post/Color/Glow"
             #endif
         }
 
+        float3 DownsampleBox(float2 uv)
+        {
+            float2 d = _BlitTexture_TexelSize.xy * _Radius;
+            float3 a = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv + d, 0).rgb;
+            a += SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv - d, 0).rgb;
+            d.x = -d.x;
+            a += SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv + d, 0).rgb;
+            a += SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv - d, 0).rgb;
+            return max(0, a * .25);
+        }
+        half4 PyramidExtract(Varyings input) : SV_Target
+        {
+            UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+            float3 c = min(DownsampleBox(input.texcoord), 65504.0);
+            if (_LayerParams0.y > 0) c = ApplySoftThreshold(c);
+            else
+            {
+                float peak = LuminanceMax(c);
+                c *= max(0, peak - _LayerParams0.x) / max(peak, .0001);
+            }
+            return half4(c, 1);
+        }
+        half4 PyramidReduce(Varyings input) : SV_Target
+        {
+            UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+            return half4(min(65504.0, DownsampleBox(input.texcoord)), 1);
+        }
+        half4 PyramidAdd(Varyings input) : SV_Target
+        {
+            UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+            float3 high = SAMPLE_TEXTURE2D_X_LOD(_BloomTex, sampler_LinearClamp, input.texcoord, 0).rgb;
+            return half4(min(65504.0, high + DownsampleBox(input.texcoord)), 1);
+        }
+
         half4 FragComposite(Varyings input) : SV_Target
         {
             UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
@@ -211,6 +245,33 @@ Shader "Hidden/HoUrpExtension/Post/Color/Glow"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment FragComposite
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "Ho Glow Extract"
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex Vert
+            #pragma fragment PyramidExtract
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "Ho Glow Reduce"
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex Vert
+            #pragma fragment PyramidReduce
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "Ho Glow Add"
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex Vert
+            #pragma fragment PyramidAdd
             ENDHLSL
         }
     }

@@ -8,6 +8,7 @@
 - 连续参数的片段可用 `set`、`add`、`subtract` 或 `multiply`。见[跨舞台与相对运算](PostTimeline.md#在不同舞台复用同一张表)。
 - 离散参数只写整数 `value`，括号内是范围。开关用 0 或 1。可连续调节的数值范围、初始值和 `activeInMode` 以本次导出的清单为准。一个片段可以切换模式，另一条轨道可同时写入该模式的参数。
 - `tintLinear` 只改工作空间 RGB，`tintAlpha` 单独改透明度。多个分量组成一条轨道时，保留不想改的分量要把它们的原值一起填入。
+- `SphereFog` 的均匀模式可写 `edgeSoftness`。启用「抛物线密度」后，改用 `depthTint`、`depthDensity`、`depthLimit` 控制远景雾，密度按每米计算。模型在图层中选择，详细定义见[局部球雾和远景雾](Post.md#局部球雾和远景雾)。
 
 ## 三秒转场
 
@@ -30,6 +31,8 @@
 
 ## 景深、镜头与空间
 
+「分层圆斑」、前景覆盖率、镜头散焦系数、镜头前景倍率和雾的「在透明物前应用」保存在图层上。它们没有单独的时间表字段。分层时 `foregroundSpreadPx` 不参与合成。手动范围中的镜头散焦系数大于 0 且分层生效时，清晰带、前后过渡、半径比例和 `blurCurve` 暂停生效。可用 `focusDistance` 或跟焦目标配合 `maxRadius` 调焦。
+
 | 滤镜 | 可渐变参数 | 离散参数 |
 | --- | --- | --- |
 | 速度模糊 `MotionBlur` | `shutterAngle`、`maxLengthPx`、`faceProtection`、`minMotionPx`、`depthTolerance` | `sampleCount`（2–32） |
@@ -40,7 +43,7 @@
 | 镜头畸变 `Fisheye` | `amount`、`radialCenter`×2、`radialAmount`、`radialZoom` | — |
 | 天光丁达尔 `SkyTyndall` | `tintLinear`×3、`radius`、`threshold`、`softKnee`、`skyExposure`、`center`×2、`decay`、`foregroundSuppression`、`normalInfluence`、`skyGain`、`occlusionPower`、`opacity`、`skyAlphaPower`、`jitter`、`angle`°、`sampleWeight`、`blurPx`、`dither` | `fixedDirection`（0–1）、`ditherMode`（0–2） |
 | 深度雾 `DepthFog` | `tintLinear`×3、`density`、`maxAmount`、`startDistance`、`endDistance`、`farColor`×3、`farMix`、`desaturation`、`heightBase`、`heightHardness`、`heightAmount`、`heightColor`×3、`skyAmount`、`dither` | `distanceMetric`（0–2） |
-| 局部球雾 `SphereFog` | `tintLinear`×3、`centerWS`×3、`radius`、`density`、`maxAmount`、`edgeSoftness`、`skyDistance` | — |
+| 局部球雾 `SphereFog` | `tintLinear`×3、`centerWS`×3、`radius`、`density`、`maxAmount`、`edgeSoftness`、`skyDistance`、`depthTint`×3、`depthDensity`、`depthLimit` | — |
 
 - `BokehZoomBlur.focusMode` 选 0 用 `focusDistance`，选 1 使用图层预先指定的目标，加上 `focusOffset`。两者单位均为米。找不到目标时回到手动距离。`clearRange` 是对焦带半宽。`bladeCount` 小于 3 时不使用多边形光圈。普通景深有自己的对焦设置。
 - `BokehZoomBlur`、`IrisBlur`、`LensFlare` 的中心按面板写，`[-1,-1]` 在左下，`[0,0]` 在正中。`IrisBlur.radius` 写 0 时整层不再降采样。`RGBBlurV2` 可以分别调三色的模糊量。
@@ -48,6 +51,8 @@
 - [速度模糊](PostTimeline.md#速度模糊参数)的快门角表示曝光时长。`shutterAngle` 写 0 到 360 会经过 180。
 
 ## 调色与混合
+
+「发光」的金字塔叠加模式沿用 `radius` 表示扩散范围，`diffusionEV` 调回加间距，`gain` 是线性强度。「发光类型」和「层数上限」在图层中设置，星芒的数量、方向、长度、衰减和色散仅在星芒模式生效。
 
 | 滤镜 | 可渐变参数 | 离散参数 |
 | --- | --- | --- |

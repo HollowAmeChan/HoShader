@@ -7,10 +7,16 @@ namespace HoUrpExtension.Editor.RTShadow
     [CustomEditor(typeof(HoRTShadowVolume))]
     internal sealed class HoRTShadowVolumeEditor : HoVolumeComponentEditor
     {
-        private static bool quality = true, debug;
+        private static bool scope, quality = true, debug;
         public override void OnInspectorGUI()
         {
             Draw("enable", "启用");
+            if (HoVolumeEditorGUI.Section(ref scope, "相机范围", "未勾选时继承 Renderer"))
+                using (new EditorGUILayout.VerticalScope())
+                {
+                    Draw("lightSelection", "请求灯范围");
+                    Draw("geometryLayers", "投射物层");
+                }
             if (HoVolumeEditorGUI.Section(ref quality, "重建质量", "无历史 / 稳定预览"))
                 using (new EditorGUILayout.VerticalScope())
                 {

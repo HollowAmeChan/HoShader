@@ -7,7 +7,7 @@ using UnityEngine.Rendering.Universal;
 namespace HoUrpExtension.PostProcessing
 {
     [DisallowMultipleRendererFeature(HoVolumeNames.Post, volumeControlsActivation = true)]
-    [Tooltip("光追混合在透明物前执行，普通后期按 Volume 图层顺序执行。")]
+    [Tooltip("光追混合和可选的雾在透明物前执行，各阶段按 Volume 图层顺序执行。")]
     [ExecuteAlways]
     public sealed class HoPostRendererFeature : ScriptableRendererFeature, IHoPostProcessingProvider
     {
@@ -21,6 +21,9 @@ namespace HoUrpExtension.PostProcessing
         private Shader subjectMaskShader;
         private bool warnedMissingSubjectMaskShader;
         private HoPostPass pass;
+        private HoPostPass fogPass;
+        private readonly List<HoPostRuntimeLayer> opaqueFog = new();
+        private HoPostInputs fogInputs;
         [SerializeField]
         private Shader rtLightingShader;
         private Material rtLightingMaterial;
@@ -48,6 +51,7 @@ namespace HoUrpExtension.PostProcessing
         {
             HoAttributeCompositeConsumerRegistry.EnsureInitialized();
             pass ??= new HoPostPass();
+            fogPass ??= new HoPostPass();
             rtLightingPass ??= new HoLightingPass();
             semanticBufferReleasePass ??= new HoPostReleasePass();
         }
@@ -55,6 +59,7 @@ namespace HoUrpExtension.PostProcessing
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
             var camera = renderingData.cameraData.camera;
+            CameraOutput.HoCameraOptics.EnqueueCurrent(renderer, renderingData.cameraData);
             var volume = GetVolumeComponent();
             ramps.PruneUnusedLayers(Time.frameCount);
             var playback = HoPostPlayback.Resolve(camera, volume);
@@ -64,11 +69,12 @@ namespace HoUrpExtension.PostProcessing
                 if (camera.cameraType == CameraType.Game && (volume == null || !volume.IsActive())) materials.Trim(0);
                 pass?.ReleaseCamera(camera);
                 runtimeLayers.Clear();
+                opaqueFog.Clear();
                 lighting.Clear();
                 return;
             }
 
-            BuildRuntimeLayers(volume, camera, playback);
+            BuildRuntimeLayers(volume, camera, playback, renderingData.cameraData.cameraTargetDescriptor.msaaSamples <= 1);
             if (lighting.Count > 0)
             {
                 EnsureRTLightingMaterial();
@@ -80,17 +86,28 @@ namespace HoUrpExtension.PostProcessing
             }
 
             pass.PruneHistory(camera, runtimeLayers, inputs);
-            if (runtimeLayers.Count == 0) return;
-            Material subject = (inputs & HoPostInputs.Subject) != 0 ? EnsureSubjectMaskMaterial() : null;
-            pass.Setup(runtimeLayers, inputs, settings, subject);
-            if ((inputs & HoPostInputs.Preview) != 0) pass.Enqueue(renderer, camera);
-            else renderer.EnqueuePass(pass);
-            if ((inputs & HoPostInputs.Scene) != 0) renderer.EnqueuePass(semanticBufferReleasePass);
+            bool preservePackedHdr = HoVolumeActivation.IsEnabled(volume, volume.PreservePackedHdr);
+            if (opaqueFog.Count > 0)
+            {
+                fogPass.Setup(opaqueFog, fogInputs, settings, null, preservePackedHdr);
+                fogPass.renderPassEvent = RenderPassEvent.BeforeRenderingTransparents;
+                renderer.EnqueuePass(fogPass);
+            }
+            if (runtimeLayers.Count > 0)
+            {
+                Material subject = (inputs & HoPostInputs.Subject) != 0 ? EnsureSubjectMaskMaterial() : null;
+                pass.Setup(runtimeLayers, inputs, settings, subject, preservePackedHdr);
+                if ((inputs & HoPostInputs.Preview) != 0) pass.Enqueue(renderer, camera);
+                else renderer.EnqueuePass(pass);
+            }
+            if (((inputs | fogInputs) & HoPostInputs.Scene) != 0) renderer.EnqueuePass(semanticBufferReleasePass);
         }
 
         protected override void Dispose(bool disposing)
         {
             HoAttributeCompositeConsumerRegistry.Remove(this);
+            fogPass?.Dispose();
+            fogPass = null;
             pass?.Dispose();
             pass = null;
             ramps.Dispose();
@@ -104,6 +121,7 @@ namespace HoUrpExtension.PostProcessing
             rtLightingMaterial = null;
             cachedRTLightingShader = null;
             runtimeLayers.Clear();
+            opaqueFog.Clear();
             lighting.Clear();
         }
 
@@ -116,13 +134,14 @@ namespace HoUrpExtension.PostProcessing
             return type == CameraType.Game || type == CameraType.SceneView && volume.ShowInSceneView.value;
         }
 
-        private void BuildRuntimeLayers(HoPostVolume volume, Camera camera, HoPostPlayback playback)
+        private void BuildRuntimeLayers(HoPostVolume volume, Camera camera, HoPostPlayback playback, bool singleSample)
         {
             runtimeLayers.Clear();
+            opaqueFog.Clear();
             lighting.Clear();
             queries.Clear();
             semanticNames.Clear();
-            inputs = HoPostInputs.None;
+            inputs = fogInputs = HoPostInputs.None;
             var samples = playback?.IndexLayers();
             var clock = playback?.Clock ?? default;
             int materialSlots = 0;
@@ -159,8 +178,19 @@ namespace HoUrpExtension.PostProcessing
                     materialSlots++;
                     var item = new HoPostRuntimeLayer(layer, material,
                         layer.effect == HoPostEffect.GradientMap ? ramps.GetRamp(layer) : null, sample, clock, motion);
-                    runtimeLayers.Add(item);
-                    inputs |= item.inputs;
+                    // Early fog consumes opaque depth. Keep masks on the complete coverage buffer,
+                    // and never replace an MSAA color target before its depth attachment is resolved.
+                    if (layer.fogBeforeTransparents && singleSample && !layer.NeedsMask &&
+                        layer.effect is HoPostEffect.DepthFog or HoPostEffect.SphereFog)
+                    {
+                        opaqueFog.Add(item);
+                        fogInputs |= item.inputs;
+                    }
+                    else
+                    {
+                        runtimeLayers.Add(item);
+                        inputs |= item.inputs;
+                    }
                 }
 
                 if (layer.NeedsMask)
@@ -175,7 +205,7 @@ namespace HoUrpExtension.PostProcessing
 
             HoACDemandResources resources = HoACDemandResources.None;
             if ((inputs & HoPostInputs.Outline) != 0) resources |= HoACDemandResources.Outline;
-            if ((inputs & HoPostInputs.Geometry) != 0) resources |= HoACDemandResources.Geometry;
+            if (((inputs | fogInputs) & HoPostInputs.Geometry) != 0) resources |= HoACDemandResources.Geometry;
             if ((inputs & HoPostInputs.FaceProtection) != 0) resources |= HoACDemandResources.Identity;
             materials.Trim(materialSlots);
             if (resources != HoACDemandResources.None || queries.Count > 0)

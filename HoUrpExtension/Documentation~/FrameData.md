@@ -44,6 +44,10 @@
 
 不透明队列中满足写入几何、表面且非透明的材质可走 Unified。仍写几何但不满足合并条件时走 Coverage。透明衣料、头发和环境材质是否写几何还取决于 `_TransparentHoCoverage`。对象颜色正常但选区、散射或光追材质输入为空时，分别检查身份和材质通道。
 
+### 读取本相机的几何深度
+
+在 Ho Geometry Buffer 已记录之后调用 [HoGeometryBufferRendererFeature.TryGetDepth](../Runtime/Surfaces/GeometryBuffer/HoGeometryBufferRendererFeature.cs) 取得当前 `ContextContainer` 的单采样硬件深度。成功后在本次 Render Graph 内声明 `builder.UseTexture(depth, AccessFlags.Read)`。不要跨帧或跨相机缓存句柄。未启用、尚未产出或无有效句柄时返回 false，调用方应跳过相关绘制。深度的远近方向取决于图形 API。需要轮廓覆盖或线性眼空间距离时仍走原有几何和描边接口。
+
 ## 区域查询与作用域
 
 [HoACQueryKind](../Runtime/Surfaces/Queries/HoAttributeCompositeQuery.cs) 指定取什么数据，`HoACMaskDomain` 限制查找与反选范围。以下是底层查询类型，各效果只显示自己支持的选项。

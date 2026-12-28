@@ -32,6 +32,7 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthOfField"
             float4 _LayerParams4; // x aperture bokeh enabled, y highlight threshold, z soft knee, w gain
             float4 _LayerParams6; // x artistic focus band, yz sharp distances in meters, w foreground extent in pixels
             float4 _LayerParams7; // xy near and far transition distances, zw near and far radius limits
+            float4 _LayerParams8; // x split discs, y lens coefficient, z near magnification, w near retention
             float4 _LayerParams5; // x highlight exposure, y aperture hardness, z chromatic dispersion, w bokeh only
             float _HoSPBlurSampleStride;
             // parameters2.w is the highlight layer blend mode (shared SP/IP numbering).
@@ -165,6 +166,11 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthOfField"
 
                 float signedDelta = depth - max(_LayerParams0.y, 0.001);
                 #if defined(HO_POST_FOCUS_BAND)
+                    if (_LayerParams8.x > .5 && _LayerParams8.y > 0 && _LayerParams4.x <= .5)
+                    {
+                        float lens = _LayerParams8.y * signedDelta / max(depth, .00001);
+                        return saturate(lens) - saturate(-lens * max(0, _LayerParams8.z));
+                    }
                     bool nearSide = signedDelta < 0;
                     float clearDistance = nearSide ? _LayerParams6.y : _LayerParams6.z;
                     float transition = nearSide ? _LayerParams7.x : _LayerParams7.y;
@@ -208,6 +214,10 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthOfField"
             float Radius(Varyings input) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                // The disc gather needs signed radii even for physical lenses.
+                // The conventional gather recovers its unsigned footprint below.
+                if (_LayerParams8.x > .5 && _LayerParams0.x >= .5 && _LayerParams4.x <= .5)
+                    return ResolveSignedCoc(HoPostSceneVisualEyeDepth(input.texcoord));
                 return RadiusAt(input.texcoord, 1);
             }
 
@@ -236,6 +246,9 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthOfField"
                     // A gather at sampleUv can round across the footprint boundary.
                     float2 center = (floor(pixel) + 1.0) * _BlitTexture_TexelSize.xy;
                     radii = _HoPostDofRadius.GatherRed(sampler_PointClamp, center).wzxy * maxRadiusPx;
+                    #if !defined(HO_POST_FOCUS_BAND)
+                        radii = abs(radii);
+                    #endif
                 }
                 else
                 {
@@ -475,6 +488,7 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthOfField"
 
             half4 Frag(Varyings input) : SV_Target { return DepthOfField(input, false); }
             half4 Filter(Varyings input) : SV_Target { return DepthOfField(input, true); }
+            #include "Packages/com.hoshader.urp-extension/Runtime/Post/ShaderLibrary/DiscDepthOfField.hlsl"
         ENDHLSL
 
         Pass
@@ -499,6 +513,46 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthOfField"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Filter
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "Ho Post DoF Disc Prefilter"
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment HoDiscPrepare
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "Ho Post DoF Disc Gather"
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment HoDiscGather
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "Ho Post DoF Disc Highlights"
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment HoDiscHighlights
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "Ho Post DoF Disc Resolve"
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment HoDiscPolish
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "Ho Post DoF Disc Compose"
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment HoDiscComposite
             ENDHLSL
         }
     }

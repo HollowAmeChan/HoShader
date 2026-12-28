@@ -33,7 +33,9 @@ namespace HoUrpExtension.Editor.PostProcessing
 
             bool apertureBokeh = element.FindPropertyRelative("parameters4").vector4Value.x > 0.5f;
             bool band = element.FindPropertyRelative("parameters6").vector4Value.x > .5f;
-            return (mode == 2 ? 19 : 15) + (apertureBokeh ? 10 : 1) + 1 + (band ? 3 : 1);
+            bool split = !apertureBokeh && element.FindPropertyRelative("parameters8").vector4Value.x > .5f;
+            return (mode == 2 ? 19 : 15) + (apertureBokeh ? 10 : 1) + (band ? 5 : 3)
+                + (split ? (band ? 3 : 1) : 0);
         }
 
         private static void DrawDepthOfFieldProperties(Rect rect, ref float y, SerializedProperty element)
@@ -89,6 +91,7 @@ namespace HoUrpExtension.Editor.PostProcessing
                 "模式",
                 Mathf.Clamp(Mathf.RoundToInt(p0.x), 0, DepthOfFieldModes.Length - 1),
                 DepthOfFieldModes);
+            bool split = false, calibrated = false;
             p0.x = mode;
             y += LineHeight + LineSpacing;
 
@@ -147,18 +150,51 @@ namespace HoUrpExtension.Editor.PostProcessing
                     transitions = new Vector4(1, 4, 1, 1);
                 }
                 band.x = artistic ? 1 : 0;
+                var disc = element.FindPropertyRelative("parameters8");
+                var options = disc.vector4Value;
+                bool aperture = element.FindPropertyRelative("parameters4").vector4Value.x > .5f;
+                using (new EditorGUI.DisabledScope(aperture))
+                {
+                    options.x = EditorGUI.Toggle(new Rect(rect.x, y, rect.width, LineHeight),
+                        new GUIContent("分层圆斑", "半分辨率下独立过滤前后景。开启光圈散景增强时使用常规景深。"), options.x > .5f) ? 1 : 0;
+                }
+                y += LineHeight + LineSpacing;
+                split = options.x > .5f && !aperture;
+                if (split)
+                {
+                    options.w = 1 - EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight),
+                        new GUIContent("前景覆盖率", "近景散焦后对背景的最大覆盖量。"), 1 - options.w, 0, 1);
+                    y += LineHeight + LineSpacing;
+                    if (artistic)
+                    {
+                        float coefficient = Mathf.Max(0, EditorGUI.FloatField(new Rect(rect.x, y, rect.width, LineHeight),
+                            new GUIContent("镜头散焦系数", "0 使用清晰范围。导入已计算的镜头参数时，非零值乘以（物距－焦点距离）/ 物距得到归一化弥散圆。"), options.y));
+                        y += LineHeight + LineSpacing;
+                        if (options.y <= 0 && coefficient > 0 && options.z == 0) options.z = 1;
+                        options.y = coefficient;
+                        calibrated = coefficient > 0;
+                        using (new EditorGUI.DisabledScope(!calibrated))
+                            options.z = Mathf.Max(0, EditorGUI.FloatField(new Rect(rect.x, y, rect.width, LineHeight), "镜头前景倍率", options.z));
+                        y += LineHeight + LineSpacing;
+                    }
+                }
+                disc.vector4Value = options;
                 if (artistic)
                 {
-                    band.y = DrawFocusDistance(rect, ref y, "焦点前清晰距离", band.y);
-                    band.z = DrawFocusDistance(rect, ref y, "焦点后清晰距离", band.z);
-                    transitions.x = DrawFocusDistance(rect, ref y, "前景过渡距离", transitions.x);
-                    transitions.y = DrawFocusDistance(rect, ref y, "远景过渡距离", transitions.y);
-                    transitions.z = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "前景半径比例", transitions.z, 0, 1);
-                    y += LineHeight + LineSpacing;
-                    transitions.w = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "远景半径比例", transitions.w, 0, 1);
-                    y += LineHeight + LineSpacing;
-                    band.w = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), new GUIContent("前景扩展（像素）",
-                        "为近处虚化物补足边缘遮挡。0 关闭，半径越大采样越多。"), band.w, 0, 4);
+                    using (new EditorGUI.DisabledScope(calibrated))
+                    {
+                        band.y = DrawFocusDistance(rect, ref y, "焦点前清晰距离", band.y);
+                        band.z = DrawFocusDistance(rect, ref y, "焦点后清晰距离", band.z);
+                        transitions.x = DrawFocusDistance(rect, ref y, "前景过渡距离", transitions.x);
+                        transitions.y = DrawFocusDistance(rect, ref y, "远景过渡距离", transitions.y);
+                        transitions.z = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "前景半径比例", transitions.z, 0, 1);
+                        y += LineHeight + LineSpacing;
+                        transitions.w = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "远景半径比例", transitions.w, 0, 1);
+                        y += LineHeight + LineSpacing;
+                    }
+                    using (new EditorGUI.DisabledScope(split))
+                        band.w = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), new GUIContent("前景扩展（像素）",
+                            "常规景深的近景遮挡补偿。分层圆斑按近景覆盖率合成。"), band.w, 0, 4);
                     y += LineHeight + LineSpacing;
                 }
                 else
@@ -180,7 +216,8 @@ namespace HoUrpExtension.Editor.PostProcessing
                 y += LineHeight + LineSpacing;
                 p1.w = EditorGUI.Toggle(new Rect(rect.x, y, rect.width, LineHeight), "高质量采样", p1.w > 0.5f) ? 1.0f : 0.0f;
                 y += LineHeight + LineSpacing;
-                p3.w = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "虚化曲线", Mathf.Clamp(p3.w, 0.25f, 4.0f), 0.25f, 4.0f);
+                using (new EditorGUI.DisabledScope(calibrated))
+                    p3.w = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "虚化曲线", Mathf.Clamp(p3.w, 0.25f, 4.0f), 0.25f, 4.0f);
                 y += LineHeight + LineSpacing;
                 p2.x = EditorGUI.IntSlider(new Rect(rect.x, y, rect.width, LineHeight), "叶片数量", Mathf.Clamp(Mathf.RoundToInt(p2.x), 3, 9), 3, 9);
                 y += LineHeight + LineSpacing;
@@ -191,7 +228,12 @@ namespace HoUrpExtension.Editor.PostProcessing
                 DrawDepthOfFieldApertureBokeh(rect, ref y, element, ref p2);
             }
 
-            DrawBlurResolution(rect, ref y, element);
+            if (split)
+            {
+                EditorGUI.LabelField(new Rect(rect.x, y, rect.width, LineHeight), "滤波分辨率", "半分辨率，前后景独立");
+                y += LineHeight + LineSpacing;
+            }
+            else DrawBlurResolution(rect, ref y, element);
             parameters0.vector4Value = p0;
             parameters1.vector4Value = p1;
             parameters2.vector4Value = p2;

@@ -11,6 +11,7 @@ using HoUrpExtension.AttributeComposite;
 using HoUrpExtension.PostProcessing;
 using HoUrpExtension.RTDI;
 using HoUrpExtension.RTGI;
+using HoUrpExtension.RTShadow;
 using UnityEngine.Rendering.Universal;
 
 namespace HoUrpExtension.Tests
@@ -24,6 +25,37 @@ namespace HoUrpExtension.Tests
             foreach (var layer in layers)
                 if (HoLightingMix.TryCreate(layer, out var mix)) result.Add(mix);
             return result.ToArray();
+        }
+
+        [Test]
+        public void OpticalPipeline_SpotCookiesKeepGeometricShadowEligibility()
+        {
+            var go = new GameObject("RT shadow source");
+            try
+            {
+                var light = go.AddComponent<Light>();
+                light.lightmapBakeType = LightmapBakeType.Realtime;
+                light.type = LightType.Spot;
+                light.cookie = Texture2D.whiteTexture;
+                Assert.True(HoRTShadowProducer.SupportsSource(light));
+                light.cullingMask = 1;
+                Assert.False(HoRTShadowProducer.SupportsSource(light));
+                light.cullingMask = -1;
+                light.lightmapBakeType = LightmapBakeType.Baked;
+                Assert.False(HoRTShadowProducer.SupportsSource(light));
+                light.lightmapBakeType = LightmapBakeType.Realtime;
+                light.type = LightType.Directional;
+                light.cookie = Texture2D.whiteTexture;
+                Assert.False(HoRTShadowProducer.SupportsSource(light));
+                light.cookie = null;
+                Assert.True(HoRTShadowProducer.SupportsSource(light));
+                light.type = LightType.Point;
+                Assert.True(HoRTShadowProducer.SupportsSource(light));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
+            }
         }
 
         [Test]

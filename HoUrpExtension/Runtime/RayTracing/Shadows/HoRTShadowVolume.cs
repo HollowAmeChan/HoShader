@@ -33,14 +33,26 @@ namespace HoUrpExtension.RTShadow
         public override void Interp(HoRTShadowDebugMode from, HoRTShadowDebugMode to, float t) => value = t > 0 ? to : from;
     }
 
+    [Serializable]
+    public sealed class HoRTShadowLightSelectionParameter : VolumeParameter<HoRTShadowLightSelection>
+    {
+        public HoRTShadowLightSelectionParameter(HoRTShadowLightSelection value) : base(value) { }
+        public override void Interp(HoRTShadowLightSelection from, HoRTShadowLightSelection to, float t) => value = t > 0 ? to : from;
+    }
+
     [Serializable, HideInInspector, VolumeComponentMenu(HoVolumeNames.RTShadow)]
     [SupportedOnRenderPipeline(typeof(UniversalRenderPipelineAsset))]
     [DisplayInfo(name = HoVolumeNames.RTShadow)]
     public sealed class HoRTShadowVolume : VolumeComponent, IPostProcessComponent
     {
 
-        [InspectorName("启用"), Tooltip("勾选覆盖并开启后为当前相机生成光追阴影。投射物、灯光和接收面在 Renderer 或场景组件中配置。")]
+        [InspectorName("启用"), Tooltip("勾选覆盖并开启后为当前相机生成光追阴影。默认继承 Renderer 的投射物和灯光范围，接收面在场景组件中配置。")]
         public BoolParameter enable = new(false);
+        [InspectorName("请求灯范围"), Tooltip("只覆盖当前相机的光追阴影请求。场景声明灯读取 HoRTShadowLight 组件，仍遵守 Renderer 的灯光层过滤。")]
+        public HoRTShadowLightSelectionParameter lightSelection = new(HoRTShadowLightSelection.Main);
+        [InspectorName("投射物层"), Tooltip("只覆盖当前相机可进入光追阴影加速结构的物体层，保留材质排除和投影开关。")]
+        public LayerMaskParameter geometryLayers = new(-1);
+
         [InspectorName("阴影重建")]
         [Tooltip("Raw 使用原始样本数，SIGMA 无历史使用同帧估计数；增加估计数会增加完整降噪成本，稳定预览按请求执行。点光/聚光当前输出 delta 硬影。")]
         public HoRTShadowReconstructionParameter reconstruction = new(HoRTShadowReconstruction.Raw);
@@ -74,6 +86,8 @@ namespace HoUrpExtension.RTShadow
             resolved.enabled = HoVolumeActivation.IsEnabled(volume, volume?.enable);
             if (volume == null || !volume.active) return resolved;
             if (volume.enable.overrideState) overrides++;
+            Apply(volume.lightSelection, ref resolved.lightSelection, ref overrides);
+            Apply(volume.geometryLayers, ref resolved.geometryLayers, ref overrides);
             Apply(volume.reconstruction, ref resolved.reconstruction, ref overrides);
             Apply(volume.angularDiameter, ref resolved.angularDiameter, ref overrides);
             Apply(volume.samplesPerPixel, ref resolved.samplesPerPixel, ref overrides);

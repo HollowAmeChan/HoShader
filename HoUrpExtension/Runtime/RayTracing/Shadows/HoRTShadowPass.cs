@@ -102,7 +102,7 @@ namespace HoUrpExtension.RTShadow
                 return;
             }
 
-            string passName = requireSourceDepth ? "Ho-RTShadow raw light visibility" : "Ho-RTShadow raw main-light visibility";
+            string passName = main ? "Ho-RTShadow raw main-light visibility" : "Ho-RTShadow raw light visibility";
             using (var builder = graph.AddUnsafePass<Data>(passName, out var d))
             {
                 var camera = frame.Get<UniversalCameraData>();

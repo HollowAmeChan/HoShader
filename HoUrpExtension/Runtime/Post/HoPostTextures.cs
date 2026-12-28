@@ -15,8 +15,10 @@ namespace HoUrpExtension.PostProcessing
             }
         }
 
-        internal static void EnsureHdrTextureDesc(ref TextureDesc descriptor)
+        internal static void EnsureHdrTextureDesc(ref TextureDesc descriptor, bool preservePackedHdr = false)
         {
+            if (preservePackedHdr && descriptor.colorFormat == GraphicsFormat.B10G11R11_UFloatPack32)
+                return;
             GraphicsFormat hdrFormat = GetHdrGraphicsFormat();
             if (hdrFormat != GraphicsFormat.None)
             {

@@ -24,6 +24,7 @@ namespace HoUrpExtension.PostProcessing
         private HoPostInputs inputs;
         private static readonly ProfilingSampler filterSampler = new("Ho Post");
         private HoPostSettings settings;
+        private bool preservePackedHdr;
         private Material subjectMaskMaterial;
         private FilteringSettings subjectMaskFilteringSettings;
 
@@ -31,6 +32,7 @@ namespace HoUrpExtension.PostProcessing
         {
             public TextureHandle source;
             public TextureHandle dofRadius;
+            public DiscPair discs;
             public TextureHandle subjectMaskTexture;
             public TextureHandle outlineNormalDepthTexture;
             public TextureHandle outlineCoverageTexture;
@@ -76,8 +78,9 @@ namespace HoUrpExtension.PostProcessing
         }
 
         public void Setup(List<HoPostRuntimeLayer> layers, HoPostInputs inputs,
-            HoPostSettings settings, Material subjectMaskMaterial)
+            HoPostSettings settings, Material subjectMaskMaterial, bool preservePackedHdr = false)
         {
+            this.preservePackedHdr = preservePackedHdr;
             runtimeLayers = layers;
             this.inputs = inputs;
             this.settings = settings;
@@ -94,6 +97,38 @@ namespace HoUrpExtension.PostProcessing
         }
 
         public void Dispose() => colors.Dispose();
+
+        // A handle is only meaningful in the graph that recorded its producer.
+        // Resolve names against this stage's *actual* queue. Reject ambiguous keys
+        // before recording, including a duplicate scheduled after the consumer.
+        sealed class GlowInputs : ContextItem
+        {
+            internal readonly Dictionary<string, int> producers = new();
+            internal readonly Dictionary<string, TextureHandle> images = new();
+            public override void Reset() { producers.Clear(); images.Clear(); }
+        }
+
+        GlowInputs ResolveGlowInputs(ContextContainer frame)
+        {
+            GlowInputs state = null;
+            foreach (var item in runtimeLayers)
+            {
+                if (string.IsNullOrEmpty(item.settings.preGlowKey)) continue;
+                state = frame.GetOrCreate<GlowInputs>();
+                state.Reset();
+                break;
+            }
+            if (state == null) return null;
+            foreach (var item in runtimeLayers)
+            {
+                var layer = item.settings;
+                string key = layer.bindingKey;
+                if (string.IsNullOrEmpty(key)) continue;
+                if (!state.producers.TryAdd(key, layer.effect == HoPostEffect.Glow && !layer.PreviewMask ? 1 : 0))
+                    state.producers[key] = 0;
+            }
+            return state;
+        }
 
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
         {
@@ -163,11 +198,23 @@ namespace HoUrpExtension.PostProcessing
                 }
             }
 
+            var glowInputs = ResolveGlowInputs(frameData);
+            TextureHandle beforeGlow = default;
             int writtenLayerCount = 0;
             bool capturedDebugMask = false;
             foreach (var scheduled in runtimeLayers)
             {
                 var runtimeLayer = scheduled.ForGraph(frameData);
+                // Preserve adjacency for old materials. An explicit reference never
+                // silently falls through to an unrelated adjacent Glow.
+                var layer = runtimeLayer.settings;
+                TextureHandle lensSource = beforeGlow;
+                if (!string.IsNullOrEmpty(layer.preGlowKey))
+                    glowInputs.images.TryGetValue(layer.preGlowKey, out lensSource);
+                beforeGlow = layer.effect == HoPostEffect.Glow && !layer.PreviewMask ? source : default;
+                if (glowInputs != null && beforeGlow.IsValid() && !string.IsNullOrEmpty(layer.bindingKey) &&
+                    glowInputs.producers.TryGetValue(layer.bindingKey, out var unique) && unique == 1)
+                    glowInputs.images[layer.bindingKey] = beforeGlow;
                 bool preview = runtimeLayer.Uses(HoPostInputs.Preview);
                 if (preview && capturedDebugMask) continue;
                 capturedDebugMask |= preview;
@@ -192,17 +239,18 @@ namespace HoUrpExtension.PostProcessing
                     desc.depthBufferBits = DepthBits.None;
                     desc.msaaSamples = MSAASamples.None;
                     desc.bindTextureMS = false;
-                    HoPostTextures.EnsureHdrTextureDesc(ref desc);
+                    HoPostTextures.EnsureHdrTextureDesc(ref desc, preservePackedHdr);
                     destination = renderGraph.CreateTexture(desc);
                 }
                 if (!runtimeLayer.sceneInputs)
                 {
-                    source = colors.Record(renderGraph, source, destination, runtimeLayer, writtenLayerCount++, frameData);
+                    source = colors.Record(renderGraph, source, destination, runtimeLayer, writtenLayerCount++, frameData, lensSource);
                     continue;
                 }
 
                 float focus = ResolveLayerFocusDistance(runtimeLayer.settings, cameraData.camera);
                 var radius = RecordDofRadius(renderGraph, source, geometry, runtimeLayer, focus, cameraData);
+                var discs = RecordDiscLayers(renderGraph, source, radius, runtimeLayer, focus);
                 var sceneTarget = outline ? OutlineTarget(renderGraph, destination, GraphicsFormat.R8_UNorm, "_HoPostContourMask") : destination;
                 using (var builder = renderGraph.AddRasterRenderPass<PassData>(
                     "Ho Post Scene Layer",
@@ -221,6 +269,13 @@ namespace HoUrpExtension.PostProcessing
                     {
                         builder.UseTexture(radius, AccessFlags.Read);
                         passData.passIndex = DofFilterPass;
+                    }
+                    passData.discs = discs;
+                    if (discs.Valid)
+                    {
+                        builder.UseTexture(discs.far, AccessFlags.Read);
+                        builder.UseTexture(discs.near, AccessFlags.Read);
+                        passData.passIndex = DiscCompose;
                     }
                     passData.acResources = acResources;
                     passData.maskQuery = runtimeLayer.maskQuery;
@@ -348,6 +403,11 @@ namespace HoUrpExtension.PostProcessing
 
                         if (data.dofRadius.IsValid())
                             context.cmd.SetGlobalTexture(DofRadiusId, data.dofRadius);
+                        if (data.discs.Valid)
+                        {
+                            context.cmd.SetGlobalTexture(FarDiscId, data.discs.far);
+                            context.cmd.SetGlobalTexture(NearDiscId, data.discs.near);
+                        }
                         Blitter.BlitTexture(context.cmd, data.source, new Vector4(1, 1, 0, 0), data.material, data.passIndex);
                     });
                 }
@@ -357,6 +417,7 @@ namespace HoUrpExtension.PostProcessing
                 writtenLayerCount++;
             }
 
+            glowInputs?.Reset();
             resourceData.cameraColor = source;
         }
 
@@ -464,7 +525,10 @@ namespace HoUrpExtension.PostProcessing
             if (layer.effect is HoPostEffect.DepthFog or HoPostEffect.DepthOfField)
                 material.SetVector(ColorShaderIDs.LayerParams6Id, layer.parameters6);
             if (layer.effect == HoPostEffect.DepthOfField)
+            {
                 material.SetVector(ColorShaderIDs.LayerParams7Id, layer.parameters7);
+                material.SetVector(ColorShaderIDs.LayerParams8Id, layer.parameters8);
+            }
             ApplyMaskProperties(layer, material);
             material.SetFloat(SceneShaderIDs.SubjectMaskValidId, 0.0f);
             if (layer.texture != null)

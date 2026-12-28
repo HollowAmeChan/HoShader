@@ -259,9 +259,12 @@ namespace HoUrpExtension.RTShadow
                 || (data.camera.cameraType != CameraType.Game && (data.camera.cameraType != CameraType.SceneView || !settings.inSceneView))
                 || !HoRTScene.IsSupported || !SystemInfo.supportsRayTracing || shader == null || visibilityMaterialShader == null)
                 return;
+            // The standalone path declares its view before AddRenderPasses.
+            // Resolve the same caster mask in both paths, including an explicit empty mask.
+            var effective = HoRTShadowVolume.Resolve(settings, volume, out _);
             var hitShader = visibilityMaterialShader;
-            if (!HoRTRendererFeature.DeclareShadows(renderer, data.camera, requestOwner, new HoRTViewRequest(settings.geometryLayers.value,
-                settings.excludedRayMaterials, profileKey: profileKey, createProfile: () => new HoRTVisibilityMaterials(hitShader), geometryPolicy: HoRTGeometryPolicy.ShadowCasters), null, out var reason))
+            if (!HoRTRendererFeature.DeclareShadows(renderer, data.camera, requestOwner, new HoRTViewRequest(effective.geometryLayers.value,
+                effective.excludedRayMaterials, profileKey: profileKey, createProfile: () => new HoRTVisibilityMaterials(hitShader), geometryPolicy: HoRTGeometryPolicy.ShadowCasters), null, out var reason))
                 Status = "Ho-RT：" + reason;
         }
 
@@ -324,23 +327,33 @@ namespace HoUrpExtension.RTShadow
 
             // Native atlas allocation follows during graph recording. Rank the camera-visible
             // candidates independently and let the screen resolver match the actual raster slots.
-            managedCandidates.Sort(static (a, b) => a.main == b.main ? a.id.CompareTo(b.id) : a.main ? -1 : 1);
+            // Preserve existing allocations when adding support for projected spots.
+            // Within each group keep the stable identity order, independent of visibility order.
+            managedCandidates.Sort(static (a, b) =>
+            {
+                if (a.main != b.main) return a.main ? -1 : 1;
+                bool projectedA = a.light.cookie != null;
+                bool projectedB = b.light.cookie != null;
+                if (projectedA != projectedB) return projectedA ? 1 : -1;
+                return a.id.CompareTo(b.id);
+            });
             managedRequestedCount = managedCandidates.Count;
             foreach (var candidate in managedCandidates)
             {
-                if (plannedLights.Count >= ManagedLightLimit)
-                    break;
                 Light light = candidate.light;
                 bool isMain = candidate.main;
 
-                bool baked = light.bakingOutput.lightmapBakeType == LightmapBakeType.Baked;
-#if UNITY_EDITOR
-                baked = light.lightmapBakeType == LightmapBakeType.Baked;
-#endif
-                if (baked || light.cookie != null || light.cullingMask != -1)
+                if (!SupportsSource(light))
                 {
                     RejectManagedLight(light, descriptor, HoRTShadowProductStatus.Unsupported,
-                        "Only realtime directional / delta point / delta spot without cookie or restricted linking");
+                        "Realtime directional / delta point / delta spot only. Cookies require a spot. Restricted linking is unsupported.");
+                    continue;
+                }
+
+                if (plannedLights.Count >= ManagedLightLimit)
+                {
+                    RejectManagedLight(light, descriptor, HoRTShadowProductStatus.BudgetExceeded,
+                        "Managed shadow slots full. Use Declared to limit the candidate lights.");
                     continue;
                 }
 
@@ -372,6 +385,20 @@ namespace HoUrpExtension.RTShadow
             var hitShader = visibilityMaterialShader;
             return new HoRTViewRequest(lastEffective.geometryLayers.value, lastEffective.excludedRayMaterials,
                 profileKey: profileKey, createProfile: () => new HoRTVisibilityMaterials(hitShader), geometryPolicy: HoRTGeometryPolicy.ShadowCasters);
+        }
+
+        internal static bool SupportsSource(Light light)
+        {
+#if UNITY_EDITOR
+            bool baked = light.lightmapBakeType == LightmapBakeType.Baked;
+#else
+            bool baked = light.bakingOutput.lightmapBakeType == LightmapBakeType.Baked;
+#endif
+            // A spot cookie changes irradiance at shading time. Its geometric
+            // ray is still a segment to the point at the cone apex.
+            return !baked && light.cullingMask == -1 &&
+                (light.type == LightType.Spot ||
+                (light.cookie == null && (light.type == LightType.Directional || light.type == LightType.Point)));
         }
 
         private static bool IsDeclaredLight(Light light)
@@ -551,13 +578,9 @@ namespace HoUrpExtension.RTShadow
             foreach (var requestedLight in requested)
             {
                 long id = HoRTLightIdentity.Get(requestedLight);
-                bool baked = requestedLight.bakingOutput.lightmapBakeType == LightmapBakeType.Baked;
-#if UNITY_EDITOR
-                baked = requestedLight.lightmapBakeType == LightmapBakeType.Baked;
-#endif
-                if ((requestedLight.type != LightType.Directional && requestedLight.type != LightType.Point && requestedLight.type != LightType.Spot) || requestedLight.cookie != null || requestedLight.cullingMask != -1 || baked)
+                if (!SupportsSource(requestedLight))
                 {
-                    rejected.Add(new HoRTShadowProduct(requestedLight, id, -1, ++serial, descriptor.width, descriptor.height, 0, 0, view.Scene.Lifetime, view.Scene.Revision, HoRTShadowReconstruction.Raw, TextureHandle.nullHandle, TextureHandle.nullHandle, HoRTShadowProductStatus.Unsupported, "Only realtime directional / delta point / delta spot without cookie or restricted linking"));
+                    rejected.Add(new HoRTShadowProduct(requestedLight, id, -1, ++serial, descriptor.width, descriptor.height, 0, 0, view.Scene.Lifetime, view.Scene.Revision, HoRTShadowReconstruction.Raw, TextureHandle.nullHandle, TextureHandle.nullHandle, HoRTShadowProductStatus.Unsupported, "Realtime directional / delta point / delta spot only. Cookies require a spot. Restricted linking is unsupported."));
                     continue;
                 }
                 var mask = HoRTShadowReceiver.Capture(out int receiverCount, requestedLight);
@@ -606,9 +629,10 @@ namespace HoUrpExtension.RTShadow
             output.renderSerial = ++serial;
             output.receiverCount = receiverCount;
             output.slot = scheduled.Count;
-            if (isMain)
-                output.pass.Setup(output, view, shader, sigmaShader, mask, effective, light,
-                    isMain && !managed, managed, output.slot);
+            // Every enqueued pass needs this frame's inputs. Only the standalone
+            // main light publishes the legacy global texture bindings.
+            output.pass.Setup(output, view, shader, sigmaShader, mask, effective, light,
+                isMain && !managed, managed, output.slot);
             scheduled.Add(output);
         }
 
