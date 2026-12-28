@@ -15,6 +15,7 @@ namespace HoUrpExtension.RT
     public sealed class HoRTRendererFeature : ScriptableRendererFeature
     {
 
+        private const int FenceTimeoutMs = 5000;
         private static readonly ProfilingSampler PrepareSampler = new("Ho-RT Prepare");
 
         // This registry locates owned domains. It does not own one global AS.
@@ -90,7 +91,7 @@ namespace HoUrpExtension.RT
                 var watch = Stopwatch.StartNew();
                 while (!fence.passed)
                 {
-                    if (watch.ElapsedMilliseconds > 5000)
+                    if (watch.ElapsedMilliseconds > FenceTimeoutMs)
                         return false;
                     Thread.Sleep(1);
                 }
@@ -382,10 +383,29 @@ namespace HoUrpExtension.RT
                 RenderPipelineManager.endContextRendering += CollectRetiredFrame;
 #if UNITY_EDITOR
                 UnityEditor.EditorApplication.update += CollectRetired;
+                UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += CollectBeforeReload;
 #endif
             }
         }
         private static void CollectRetiredFrame(ScriptableRenderContext context, List<Camera> cameras) => CollectRetired();
+#if UNITY_EDITOR
+        // Pipeline disposal can queue the last camera's resources just before a domain
+        // reload. There may be no further editor update to collect a completed fence.
+        internal static void CollectBeforeReload()
+        {
+            var watch = Stopwatch.StartNew();
+            CollectRetired();
+            // Share one timeout across all views. Never free captured inputs whose
+            // fence has not been recorded, or wait for a command that was not queued.
+            while (watch.ElapsedMilliseconds < FenceTimeoutMs &&
+                   (retiring.Exists(static d => d.fenceRecorded) ||
+                    retiringResources.Exists(static r => r.domain.fenceRecorded)))
+            {
+                Thread.Sleep(1);
+                CollectRetired();
+            }
+        }
+#endif
         internal static void CollectRetired()
         {
             for (int i = retiringResources.Count - 1; i >= 0; i--)
@@ -406,6 +426,7 @@ namespace HoUrpExtension.RT
                 RenderPipelineManager.endContextRendering -= CollectRetiredFrame;
 #if UNITY_EDITOR
                 UnityEditor.EditorApplication.update -= CollectRetired;
+                UnityEditor.AssemblyReloadEvents.beforeAssemblyReload -= CollectBeforeReload;
 #endif
             }
         }

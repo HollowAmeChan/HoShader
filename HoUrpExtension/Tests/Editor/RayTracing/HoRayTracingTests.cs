@@ -26,6 +26,59 @@ using Object = UnityEngine.Object;
 
 namespace HoUrpExtension.Tests.RayTracing
 {
+    public sealed class HoRTRetirementTests
+    {
+        sealed class Probe : IDisposable
+        {
+            internal int count;
+            public void Dispose() => count++;
+        }
+
+        [Test]
+        public void ReloadDoesNotReleaseCapturedInputsWithoutAFence()
+        {
+            using var domain = new HoRTRendererFeature.Domain(null) { capturedInput = true, fenceExpected = true };
+            var probe = new Probe();
+            try
+            {
+                HoRTRendererFeature.ReleaseAfterUse(domain, probe);
+                HoRTRendererFeature.CollectBeforeReload();
+                Assert.AreEqual(0, probe.count);
+            }
+            finally
+            {
+                domain.capturedInput = false;
+                HoRTRendererFeature.CollectRetired();
+            }
+            Assert.AreEqual(1, probe.count);
+        }
+
+        [Test]
+        public void ReloadCollectsCompletedWorkOnceWithoutAnotherEditorUpdate()
+        {
+            if (!SystemInfo.supportsGraphicsFence)
+                Assert.Ignore("Requires graphics fences.");
+
+            using var domain = new HoRTRendererFeature.Domain(null) { capturedInput = true, fenceExpected = true };
+            var probe = new Probe();
+            try
+            {
+                HoRTRendererFeature.ReleaseAfterUse(domain, probe);
+                domain.fence = Graphics.CreateGraphicsFence(GraphicsFenceType.AsyncQueueSynchronisation, SynchronisationStageFlags.AllGPUOperations);
+                domain.fenceRecorded = true;
+                HoRTRendererFeature.CollectBeforeReload();
+                Assert.AreEqual(1, probe.count);
+                HoRTRendererFeature.CollectRetired();
+                Assert.AreEqual(1, probe.count);
+            }
+            finally
+            {
+                domain.capturedInput = false;
+                HoRTRendererFeature.CollectRetired();
+            }
+        }
+    }
+
     // Preview scenes are invisible to FindObjectsByType. Use a dedicated layer
     // and retain ownership of every temporary object in the test runner scene.
     public sealed class HoRayTracingTests

@@ -83,6 +83,12 @@ HoUrpExtension 在 HoShader 内独立打包，面向 Windows、Unity 6.3、HoURP
 - [材质生命周期](../../HoUrpExtension/Tests/Editor/Post/Scene/RTGIMaterialHistoryTests.cs)检查同一视图内共享的只遮挡材质、按源诊断、切换着色器和更新加速结构后再释放旧适配器的顺序。保留受支持材质的纹理变换及历史签名。
 - 比较多个进程时记录实际采样帧、分辨率、切镜、有效灯光内容与几何数量。实例编号和资源标识随进程变化，不能单凭签名数值判断灯光不同。确认原始间接光后再评估降噪和最终图。完全共面的两个实例即使位置和法线相同也可能对应不同材质，需同时核对网格来源与变换。
 
+### 进入播放时的光追资源
+
+开启编辑器原生分配栈，使用启用 Ho RT 和 RTGI 的真实场景。让离屏相机在编辑阶段绘制，再进入播放并重载脚本。记录 Renderer 销毁、消费者归还缓冲、GPU 完成信号、最后一次编辑器更新、脚本重载的顺序。若销毁时 GPU 尚未结束，重载前已完成，延迟释放队列仍可能错过下一次更新。
+
+[生命周期回归](../../HoUrpExtension/Tests/Editor/RayTracing/HoRayTracingTests.cs)覆盖尚未记录信号时的保留，以及已提交工作结束后的单次释放。另在 D3D12 下复测实际工作流，保持相机、RTGI 和降噪设置不变。分别检查进入播放与返回编辑模式，最后才退出进程。详见[编辑器资源归属](../../HoUrpExtension/Documentation~/Renderer.md#编辑器重新加载脚本时的光追资源)。
+
 ## 材质自定义区域接口
 
 [HoMaterialRegionFrame](../../HoUrpExtension/Runtime/Surfaces/Queries/HoMaterialRegionFrame.cs) 预留两种数据。`Tag` 表示某类表面，例如衣服金属边。`Weight` 表示连续强度，例如发梢从根到尖渐变。请求由稳定名称、种类和角色范围组成，0 表示全场景，1–255 限定角色。
