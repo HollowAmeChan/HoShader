@@ -1,6 +1,6 @@
 ---
 name: ho-materials
-description: 处理 HoShader 的 Cloth、Hair、Skin、Eye、Fuzz、Layered Toon、Environment、舞台显示及 LWGUI 材质任务。用于按材质槽选型、排查导入与贴图通道、描边和透明错位、三阶阴影、GeometryData、平面反射、批量赋值、Inspector 同步与着色验证。
+description: 处理 HoShader 的 Cloth、Hair、Skin、Eye、Fuzz、Layered Toon、Environment、舞台显示及 LWGUI 材质任务。用于按材质槽选型、排查导入与贴图通道、描边和透明错位、共面闪烁与重叠网格、三阶阴影、GeometryData、平面反射、批量赋值、Inspector 同步与着色验证。
 ---
 
 # HoShader 材质任务
@@ -34,6 +34,12 @@ description: 处理 HoShader 的 Cloth、Hair、Skin、Eye、Fuzz、Layered Toon
 - 为每个子网格和槽位记录来源标识、纹理通道、色彩空间、ST、UV、导入格式与属性块。对照 [Environment 输入](../../../Environment_URP/Documentation~/index.md#贴图通道)，外来打包图的 G 可能是发光遮罩，Ho 合并图的 G 是介质 F0。语义不一致时分离通道，保留原文件和映射依据。
 - 用编号和 API 同时记录 UV。`Mesh.uv2` 对应 `TEXCOORD1`，零起算的 UV2 对应 `GetUVs(2)`。核对灯珠、烘焙 UV、真实光照图索引、探针与 ShadowMask。保留缺流和特殊索引的语义，避免批量补零或覆盖灯珠次序。
 - 分开核对投射、接收、投射物层和排除表。机身、发光镜片、玻璃、贴花与地台各自验证。切掉镜面捕获、灯光与后期分别看一次，确认亮度问题发生在材质或后续阶段。复用同一材质的两个实例要检查属性块是否相互覆盖。见[第一轮校光](../../../HoLive/Documentation~/Rendering.md#新舞台的第一轮校光)。
+
+## 重开后局部颜色或反射变化
+
+1. 固定相机与 TAA 相位，先查[主表面和次级命中](../ho-urp-extension/references/rtgi-regression.md)。主表面仅底色跳变时，在副本里轮流隐藏两层再同时隐藏，观察同一像素的深度、法线和镜面参数。单独隐藏能切换颜色、同时隐藏才露出后景，优先查共面绘制顺序。
+2. 确认原模型的覆盖关系和材质共享范围。[Environment 同步逻辑](../../../Environment_URP/Editor/EnvironmentMaterialUtility.cs)在 `_QueueControl` 关闭时从表面类型和 `_QueueOffset` 推导队列。自动模式保留模式、改局部偏移，手动模式才改 `renderQueue`。用 `SyncMaterial` 后的有效队列、保存重开和正反加载顺序验收。不要给整个材质族统一加偏移。
+3. 次级光线反复命中相同几何却读到不同材质时，先排查合并版和分件是否同时加入加速结构。按世界空间三角形、法线、UV 与子网格核对，再查材质差异、反射探针和预制件绑定。确认重复后优先停用冗余实例，保留可还原的引用。光栅绘制队列不能决定重合光追实例的命中次序。
 
 ## 验证
 
