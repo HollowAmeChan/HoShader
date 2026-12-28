@@ -29,6 +29,12 @@ description: 处理 HoShader 的 Cloth、Hair、Skin、Eye、Fuzz、Layered Toon
 3. 发现材质正常但附件缺失时，查 [HoUrpExtension](../../../HoUrpExtension/Documentation~/index.md) 的相机、Feature、Renderer 身份和缓冲发布。舞台节目源和器材控制查 [HoLive](../../../HoLive/Documentation~/index.md)。区分材质是否提供 Pass、相机是否调度、是否写出有效像素。
 4. 改动公共数学或编码时从 `ShaderLibrary~/` 和 [同步清单](../../../Tools~/ShaderLibrary/manifest.json) 核对源和消费包。只在任务确需更新镜像时使用同步工具，检查受影响文件。改材质接口时同步属性默认值、Inspector / 原生回退、编辑器校验、HLSL、契约清单和用户手册。保留现有 GUID 和已保存材质语义。
 
+## 舞台材质跨工程复用
+
+- 为每个子网格和槽位记录来源标识、纹理通道、色彩空间、ST、UV、导入格式与属性块。对照 [Environment 输入](../../../Environment_URP/Documentation~/index.md#贴图通道)，外来打包图的 G 可能是发光遮罩，Ho 合并图的 G 是介质 F0。语义不一致时分离通道，保留原文件和映射依据。
+- 用编号和 API 同时记录 UV。`Mesh.uv2` 对应 `TEXCOORD1`，零起算的 UV2 对应 `GetUVs(2)`。核对灯珠、烘焙 UV、真实光照图索引、探针与 ShadowMask。保留缺流和特殊索引的语义，避免批量补零或覆盖灯珠次序。
+- 分开核对投射、接收、投射物层和排除表。机身、发光镜片、玻璃、贴花与地台各自验证。切掉镜面捕获、灯光与后期分别看一次，确认亮度问题发生在材质或后续阶段。复用同一材质的两个实例要检查属性块是否相互覆盖。见[第一轮校光](../../../HoLive/Documentation~/Rendering.md#新舞台的第一轮校光)。
+
 ## 验证
 
 按改动范围在仓库根目录选用只读检查。共享库的一致性、Ho 通道编码和单测分别使用以下命令。
