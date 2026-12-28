@@ -20,6 +20,17 @@
 - **固定背景灯。** [烘焙筛选](https://github.com/HollowAmeChan/HoShader/blob/main/HoUrpExtension/Editor/World/Spatial/HoVisibilityPlan.cs)会排除自身或任一父级带 HoLive 脚本的灯具与投影网格。暂停演出、停用脚本或固定灯具位置都不能解除此限制。需要[烘焙空气遮挡](https://github.com/HollowAmeChan/HoShader/blob/main/HoUrpExtension/Documentation~/Renderer.md#给固定背景灯烘焙空气遮挡)时，在独立层级使用普通点光源或聚光灯，手动添加 **Rendering → Ho Volume Light Source**。该组件默认 HD、实时、64 步、每面 512。
 - **图案与熄灭。** `AimAt` 用世界目标，`Apply` 在瞄准后设置投影旋转和颜色。`Blackout()` 同时关闭三个输出。停用单灯组件且物体仍在播放层级时也会熄灯。重新启用会根据 `applyOnEnable` 应用初始值，下一次采样恢复编排。
 
+## 新舞台的第一轮校光
+
+先保存一份可重复采样的节目画面。记下相机、画幅、分辨率、时刻、切镜后经过的帧数、Renderer Data 和实际使用的 Volume。给新节目使用独立的 Profile。复用同一套 Renderer 时，先确认选灯范围和投射物层能同时服务原来的机位。
+
+1. **看布景。** 保持相机和跟焦目标不动，单独隐藏表演者的绘制。检查贴图、烘焙、反射、地台接收阴影和屏幕黑位。再恢复表演者检查遮挡。改了投射物或接收者就单独记一组结果。
+2. **只开一组灯。** 分别看镜片、落地光斑、空气束和投影。直接比较 `lightPower`、`beamPower` 和 `lensPower` 的数字没有意义。用相同编排重建旧节目时，先核对 [Create 和 CreateLegacy](Fixtures.md)。对比灯面开口、外角和光束功率，已有预制件与重新创建的灯要分开检查。
+3. **分清空气和镜头。** 分别开关空气束、深度雾、局部雾和镜头光斑。只给指定灯做星芒时用[相机灯面星芒](CameraGlare.md)。绑定 Rig 却留空组名会选择全部组。全屏发光还会接收大屏、荧光棒和地板高光。两条路径需要叠加时，在全景、逆光和近景各看一次。
+4. **最后检查镜头。** 先确定焦点和最大半径，再看高光边缘、泛光、曝光与调色。用小灯、近处遮挡物和明亮屏幕检查光斑。对比同一帧的后期前画面与节目输出，区分光源已过亮和镜头扩散过强。
+
+保留一组便于返回的测试机位，至少包含正面全景、逆光、低机位地台和硬切。暂停重取、连续播放、跳回后再次播放要分开看。检查没有绑定演出的相机也能照常出图。
+
 ## 应援区
 
 ![应援区在 GPU 上按排与座位产生波浪](Wave.png)
@@ -70,6 +81,14 @@ foreach (var section in sections)
 HoUrpExtension.CameraOutput.HoCameraHistory.Cut(camera, clearOutput: false);
 rig.Sample(seconds);
 ```
+
+## 节目画幅和临时参数
+
+**独立输出**　需要固定节目画幅时，在导演脚本中持有 `HoLiveProgramOutput`。在渲染前调用 `Present(program, display, material, width, height)`。两台相机均为 Base，节目机先绘制，显示机随后绘制。显示机应是专用空相机，裁剪层为 0，关掉后处理。用 `HoProgramFrame.shader` 创建材质并持有引用，或提供自己的显示材质。其第 0 个 Pass 读取 `_Program`，用 `_Framing.xy` 居中适配显示目标。画幅辅助器持有传感器纹理和显示机的启用状态，节目机已有其他输出时会让出控制。退出或停用时 `Dispose()`。请同时核对 `Image` 和最终显示，确认 `Presentations` 随显示机绘制增加。该路径不要求任何光斑或灯光 Feature。
+
+**图集**　`HoFlareAtlas` 把 `HoFlareProfile` 的图块投影到传感器，`Append` 返回本次写入的候选四边形数。灯头和独立镜头轨分别追加，可单独归零。图集 UV、逐灯换槽、时间和强度由节目提供。深度遮挡在后续绘制发生，候选数和最终可见数量可能不同。接入点见 HoUrpExtension 包内 `Documentation~/LightOptics.md` 的「逐相机提交光束、图集与粒子」。
+
+**临时调光**　用 `HoLiveVolumeLease` 的 `Bind(volume)` 取得工作副本，先检查该对象是否已有演出驱动。按效果和唯一用途备注识别可写层，手动轨不写，重名跳过并报告。停止驱动时调用 `Dispose()`，恢复先前已有的实例，保留外部后来安装的实例。需要制作长期预设时另存目标参数，避免直接保存运行时副本、临时 LUT 或其他人的新增层。
 
 ## 节目回授
 
