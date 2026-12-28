@@ -37,6 +37,14 @@ LWGUI 的 `LICENSE`、`UPSTREAM.json`、Editor／Runtime／UnityEditorExtension 
 在包内维护，日期号仍写入独立的 `version_info.json`，不以日期号覆盖 `package.json` 的
 `1.41.0` SemVer，以保留现有可选程序集版本判断。
 
+## AI 技能下载
+
+在同一发布页找到 **AI 技能** 下的下载链接，或从附件选择 `仓库名-Skills-v日期号.zip`。解压后查看 `README.md`，按任务将需要的技能文件夹复制到项目根的 `.agents/skills/`，保留文件夹里的 `SKILL.md`、脚本和参考资料。重新打开项目或启动新会话即可使用。Unity 安装包仍然独立下载。
+
+脚本从 Git 索引读取 `.agents/skills/` 下的文件。即便用 `--worktree` 试制 Unity 包，技能 ZIP 也只取已加入索引的版本。新增技能按[仓库入口](../AGENTS.md)登记并检查随附文件，无需逐项改发布清单。构建会排除隐藏项和常见缓存，拒绝符号链接、缺失的技能资源和 LFS 指针。仅提交适合公开分发的脚本与示例。
+
+ZIP 的 `manifest.json` 列出技能、源提交与标签。单个技能内的链接保持相对路径，跨技能和仓库内其他文档的链接固定到本次源提交。整份 ZIP 的大小与 SHA-256 记录在 `release-manifest.json` 的 `skills` 字段，摘要也列入 `SHA256SUMS.txt`。UPM 包的版本、内容摘要和依赖独立计算。
+
 ## 查看和对齐版本
 
 每个包根目录的 `version_info.json` 记录日期发布号、Git 标签、源提交、仓库与原始包版本。

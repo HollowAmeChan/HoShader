@@ -52,7 +52,7 @@ jobs:
           python3 -m unittest discover -s Hair_URP/Tests~ -v
           python3 -m unittest discover -s Effect_URP/Tests~ -v
 
-      - name: Build date-stamped Unity installers
+      - name: Build date-stamped Unity installers and AI skills
         id: build
         run: python3 .github/scripts/build_release.py
         env:
@@ -76,8 +76,10 @@ jobs:
           fi
           shopt -s nullglob
           installers=(_dist/*.tgz _dist/*.unitypackage)
+          skills=(_dist/*-Skills-"$RELEASE_TAG".zip)
           test "${#installers[@]}" -gt 0
-          gh release create "$RELEASE_TAG" "${installers[@]}" \
+          test "${#skills[@]}" -eq 1
+          gh release create "$RELEASE_TAG" "${installers[@]}" "${skills[@]}" \
             _dist/release-manifest.json _dist/SHA256SUMS.txt \
             --target "$GITHUB_SHA" --title "$RELEASE_NAME" \
             --notes-file _dist/RELEASE_NOTES.md --latest

@@ -221,10 +221,15 @@ def check_batch(folder, config, manifest):
                 raise ValueError(f"{name}: batch mismatch for {key}")
         if name == PACKAGE:
             extension = files
+    # Older releases predate the standalone skill archive.
+    if "skills" in manifest:
+        build_release.skills_release.verify(folder, manifest)
+        skills = manifest["skills"]
+        checksums[skills["file"]] = skills["sha256"]
     actual = (folder / "SHA256SUMS.txt").read_text(encoding="utf-8").splitlines()
     if sorted(actual) != sorted(f"{digest}  {file}" for file, digest in checksums.items()):
         raise ValueError("SHA256SUMS does not match the installers and release manifest")
-    shipped = {p.name for p in folder.iterdir() if p.suffix in {".tgz", ".unitypackage"}}
+    shipped = {p.name for p in folder.iterdir() if p.suffix in {".tgz", ".unitypackage", ".zip"}}
     if shipped != checksums.keys() - {"release-manifest.json"}:
         raise ValueError("Release directory contains an unexpected installer")
     if extension is None:

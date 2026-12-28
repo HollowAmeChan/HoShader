@@ -38,6 +38,8 @@ HoShader 把 **角色材质、相机渲染和舞台演出** 接到同一套 Unit
 
 ## 工程配套
 
+**[下载 AI 技能](https://github.com/HollowAmeChan/HoShader/releases/latest)**　所有模块共用同页的 `HoShader-Skills-v*.zip`。解压后把需要的文件夹复制到项目根目录的 `.agents/skills/`。材质选 `ho-materials`，相机与后处理选 `ho-urp-extension`，舞台编排选 `ho-live`。含动作编辑器的版本另有 `ho-live-motion`。完整清单见 ZIP 中的 README。
+
 主线使用 Unity 6000.3、Windows、Direct3D 12 与 Render Graph。先显式安装 [Config 17.0.3](https://github.com/HollowAmeChan/HoUrpConfig17.0.3) 与 [HoURP 17.3.0](https://github.com/HollowAmeChan/HoUrp17.3.0)，再按[模块依赖表](Documentation~/integration.md)选择同批 `.tgz`。基础材质可单独使用，光追另需 DXR 支持。
 
 上游角色和镜头来自 [HoTools](https://github.com/HollowAmeChan/HoTools) 与 [HoUnityTools](https://github.com/HollowAmeChan/HoUnityTools/blob/master/Documentation~/index.md)。每包附带 `Documentation~/index.md`，随发行记录保留当时的接口与限制。
