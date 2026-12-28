@@ -133,6 +133,46 @@ def reviewed_air(root, key, base, air):
     return updated, resolved
 
 
+def inspect_penlights(root, job, scope):
+    """Compare the optional near-audience binding with the shared programme palette."""
+    directors = [d for d in scope["directors"]
+                 if d["path"].rsplit("/", 1)[-1] == "AudiencePenlight" and d.get("enabled", True)]
+    info = dict(paths=[d["path"] for d in directors], issues=[])
+    if len(directors) > 1:
+        info["issues"].append("ambiguous director")
+    name = job["stage"] + ".json"
+    binding = under(root, "Expansion/Audience/Bindings/" + name)
+    if not binding.is_file():
+        return info
+    doc = load(binding)
+    if (doc["stage"], doc["show"]) != (job["stage"], job["key"]):
+        info["issues"].append("binding identity")
+        return info
+    props = [r for r in doc["renderers"] if "pen" in r]
+    info.update(sticks=len(props), tables=len(doc["palette"]))
+    crowd = under(root, "Expansion/Crowds/" + name)
+    if not props or not crowd.is_file():
+        return info
+    shared = load(crowd)
+    if (shared["stage"], shared["showKey"], shared["timeline"]) != (job["stage"], job["key"], job["timeline"]):
+        info["issues"].append("crowd identity")
+        return info
+    if "colors" not in shared:
+        return info
+    expected = shared["colors"]
+    info["sharedTables"] = len(expected)
+    if len(expected) != len(doc["palette"]):
+        info["issues"].append("table count")
+        return info
+    for i, (a, b) in enumerate(zip(expected, doc["palette"])):
+        projected = bool(a.get("projection"))
+        if (any(a[field] != b[field] for field in ("start", "end", "colors"))
+                or projected != b["projected"] or (projected and
+                    (a["uvMin"] != b["projectionMin"] or a["uvMax"] != b["projectionMax"]))):
+            info["issues"].append(f"table {i}")
+    return info
+
+
 def inspect(root, job):
     key, show = job["stage"], job["key"]
     folder = under(root / "Shows", key)
@@ -154,6 +194,9 @@ def inspect(root, job):
         paths = [entry["path"] for entry in scope["directors"]]
         result["overlays"] = [p for p in paths if p.startswith("Overlay/")]
         result["mob"] = [p for p in paths if p == "Mob" or p.startswith("Mob/")]
+        result["penlights"] = inspect_penlights(root, job, scope)
+        if result["penlights"]["issues"]:
+            conflicts.append("AudiencePenlight")
     wall = read(folder, "monitor/monitor.json")
     if wall is not None:
         result["wallWindows"] = [v.get("playing") for v in wall.get("videos", [])]

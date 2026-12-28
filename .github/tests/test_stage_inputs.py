@@ -20,6 +20,58 @@ def put(path, item):
 
 
 class StageInputs(unittest.TestCase):
+    def test_nested_palette_director_and_zero_slot(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            job = dict(stage="A", key="B", timeline="T")
+            scope = dict(stage="A", showKey="B", timeline="T", directors=[
+                dict(path="AudiencePenlight", enabled=False), dict(path="Master/AudiencePenlight")])
+            put(root / "Shows/A/source-objects.json", scope)
+            table = dict(start=0, end=1, colors=[[0, 1, 2, 3]])
+            put(root / "Expansion/Crowds/A.json", dict(stage="A", showKey="B", timeline="T", colors=[table]))
+            path = root / "Expansion/Audience/Bindings/A.json"
+            mob = dict(stage="A", show="B", renderers=[dict(pen=0)], palette=[])
+            put(path, mob)
+            info = scan.inspect(root, job)
+            self.assertEqual(info["penlights"]["paths"], ["Master/AudiencePenlight"])
+            self.assertEqual(info["penlights"]["issues"], ["table count"])
+            self.assertIn("AudiencePenlight", info["conflicts"])
+            put(path, dict(mob, palette=[dict(table, projected=False)]))
+            self.assertEqual(scan.inspect(root, job)["conflicts"], [])
+
+    def test_palette_distinguishes_uv_and_identity(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            job = dict(stage="A", key="B", timeline="T")
+            scope = dict(directors=[dict(path="AudiencePenlight")])
+            t = dict(start=0, end=1, colors=[])
+            path = root / "Expansion/Crowds/A.json"
+            shared = dict(stage="A", showKey="B", timeline="T", colors=[
+                dict(t, projection=True, uvMin=[0, 0], uvMax=[1, 1])])
+            put(path, shared)
+            binding = root / "Expansion/Audience/Bindings/A.json"
+            v = dict(t, projected=True, projectionMin=[0, 0], projectionMax=[1, 1])
+            mob = dict(stage="A", show="B", renderers=[dict(pen=1)], palette=[v])
+            put(binding, mob)
+            self.assertFalse(scan.inspect_penlights(root, job, scope)["issues"])
+            for edit in (dict(projectionMax=[1, 0]), dict(projected=False), dict(colors=[1]), dict(end=2)):
+                put(binding, dict(mob, palette=[dict(v, **edit)]))
+                self.assertEqual(scan.inspect_penlights(root, job, scope)["issues"], ["table 0"])
+            put(binding, dict(mob, show="C"))
+            self.assertEqual(scan.inspect_penlights(root, job, scope)["issues"], ["binding identity"])
+            put(binding, mob)
+            put(path, dict(shared, timeline="T2"))
+            self.assertEqual(scan.inspect_penlights(root, job, scope)["issues"], ["crowd identity"])
+
+    def test_penlight_director_is_optional_and_ambiguity_is_visible(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            job = dict(stage="A", key="B", timeline="T")
+            scope = dict(directors=[dict(path="A/NotAudiencePenlight")])
+            self.assertEqual(scan.inspect_penlights(root, job, scope), dict(paths=[], issues=[]))
+            scope["directors"].extend([dict(path="A/AudiencePenlight"), dict(path="B/AudiencePenlight")])
+            self.assertEqual(scan.inspect_penlights(root, job, scope)["issues"], ["ambiguous director"])
+
     def test_keeps_only_explicit_empty_intervals(self):
         volumes = {"volumes": [{"id": 1, "profile": None}, {"id": 2, "profile": {}}, {"id": 3}],
                    "tracks": [{"clips": [{"volume": i, "start": i, "end": i + 0.25} for i in range(1, 4)]}]}
