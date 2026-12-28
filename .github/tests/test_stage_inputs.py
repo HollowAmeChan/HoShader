@@ -20,6 +20,37 @@ def put(path, item):
 
 
 class StageInputs(unittest.TestCase):
+    def test_output_ownership_and_unmodified_indices(self):
+        rig = dict(
+            fixtures=[dict(type="component", id=2, light=dict(type="spot")),
+                      dict(type="light", id=9, path="Mount", beam=dict(path="Mount/Head"))],
+            values=[dict(index=4, ids=[2, 9])],
+            tracks=[dict(job="camera", clips=[]), dict(job="light", value=4, clips=[
+                dict(start=0, end=1, movingMode=1),
+                dict(start=1, end=1, sub=True), dict(start=1, end=2, movingMode=2)])])
+        lamp = dict(movingHead="Mount", path="Mount/Head", type="spot", tracks=[])
+        table = dict(channels=list(range(16)), frames=3, file="raw.bin",
+                     timeline=[lamp, dict(lamp, path="Mount/Other", tracks=[1]), dict(lamp, tracks=[2])])
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            # Different component, followed by an independently animated light with a similar path.
+            sample = bytearray(3 * 3 * 64)
+            sample[-1] = 1
+            (root / "raw.bin").write_bytes(sample)
+            result = scan.inspect_rig(root, rig, table)
+            self.assertEqual(result["zeroLengthSubtracks"], [[1, 1, 4, 1]])
+            self.assertEqual(result["standaloneRotations"], [dict(fixture=0, clips=2)])
+            matches = result["overlappingSpots"]
+            self.assertEqual([(x["slot"], x["constant"], x["noTrack"]) for x in matches],
+                             [(0, True, True), (2, False, False)])
+            self.assertEqual(matches[0]["fixtures"], [1])
+            self.assertEqual(scan.inspect_rig(root, rig, None)["overlappingSpots"], [])
+            self.assertEqual(len(rig["tracks"][1]["clips"]), 3)
+            for bad in [dict(table, file="../raw.bin"), dict(table, frames=4),
+                        dict(table, channels=[]), dict(table, frames=0)]:
+                with self.assertRaises(ValueError):
+                    scan.inspect_rig(root, rig, bad)
+
     def test_nested_palette_director_and_zero_slot(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)

@@ -3,6 +3,7 @@ import argparse
 import collections
 import hashlib
 import json
+import mmap
 from pathlib import Path
 import sys
 
@@ -46,6 +47,55 @@ def inspect_tracks(equipment, volumes):
                 motion["oneZero"] += 1
     return dict(emptyProfiles=sorted(empty), preservedIntervals=[
         [c["volume"], c["start"], c["end"]] for c in null_cues], motion=dict(motion))
+
+
+def inspect_rig(folder, equipment, lights):
+    """Keep original clip indices. These checks never change the ownership of a light."""
+    addresses = {item["index"]: item["ids"] for item in equipment.get("values", [])}
+    mounts = collections.defaultdict(list)
+    spots = collections.defaultdict(list)
+    for slot, item in enumerate(equipment.get("fixtures", [])):
+        beam = (item.get("beam") or {}).get("path")
+        if beam:
+            mounts[item.get("path"), beam].append(slot)
+        if item.get("type") == "component" and (item.get("light") or {}).get("type") == "spot":
+            spots[item["id"]].append(slot)
+    empty, rotating, overlaps = [], collections.Counter(), []
+    for track, line in enumerate(equipment["tracks"]):
+        if line["job"] != "light":
+            continue
+        for index, cue in enumerate(line["clips"]):
+            if cue.get("sub") and cue.get("start") is not None and cue["start"] == cue.get("end"):
+                empty.append([track, index, line.get("value"), cue["start"]])
+            if cue.get("movingMode") in (1, 2):
+                for address in set(addresses.get(line.get("value"), [])):
+                    rotating.update(spots.get(address, []))
+    if lights is not None:
+        for slot, light in enumerate(lights["timeline"]):
+            key = light.get("movingHead"), light.get("path")
+            if key[0] and light.get("type") == "spot" and key in mounts:
+                overlaps.append(dict(slot=slot, fixtures=mounts[key], path=key[1],
+                                     noTrack=light.get("tracks") == [], constant=None))
+    if overlaps:
+        channels = lights["channels"]
+        frames = lights["frames"]
+        if not isinstance(frames, int) or frames < 1 or len(channels) != 16:
+            raise ValueError("Unexpected frame-light dimensions")
+        path = under(folder, lights["file"])
+        size = 4 * len(channels)
+        stride = size * len(lights["timeline"])
+        if path.stat().st_size != frames * stride:
+            raise ValueError("Frame-light byte count differs from timeline")
+        with path.open("rb") as stream, mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as data:
+            for match in overlaps:
+                start = size * match["slot"]
+                reference = data[start:start + size]
+                match["constant"] = all(data[k:k + size] == reference
+                                        for k in range(start + stride, len(data), stride))
+                match["frames"] = frames
+    return dict(zeroLengthSubtracks=empty,
+                standaloneRotations=[dict(fixture=i, clips=count) for i, count in sorted(rotating.items())],
+                overlappingSpots=overlaps)
 
 
 def inspect_fx(particles, air):
@@ -205,6 +255,9 @@ def inspect(root, job):
             if name and not under(folder / "monitor", name).is_file():
                 missing.append("monitor/" + name)
     equipment, volumes = read(folder, "equipment.json"), read(folder, "volumes.json")
+    if equipment is not None:
+        lights = under(folder, "lights.json")
+        result.update(inspect_rig(folder, equipment, load(lights) if lights.is_file() else None))
     if equipment is not None and volumes is not None:
         result.update(inspect_tracks(equipment, volumes))
     particles, air = read(pyro, "source.json"), read(pyro, "decor.json")
