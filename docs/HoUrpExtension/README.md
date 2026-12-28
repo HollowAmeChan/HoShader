@@ -75,6 +75,14 @@ HoUrpExtension 在 HoShader 内独立打包，面向 Windows、Unity 6.3、HoURP
 
 通用默认值变更应单独列出受影响的旧资产和重建脚本。优先提供新建节目的起点和显式迁移方式，保留已有场景的选择。测试结果注明基线版本、使用的包、相机、设备和未覆盖的条件。见[隔离验证](Validation.md)。
 
+### 混合材质的 RTGI 回归
+
+在 DX12 下，直接把未适配的光栅材质复制到只遮挡的命中材质上，可能使同一加速结构内其他实例把纹理读成灰色。已验证的触发条件包括没有纹理槽的光栅着色器与有纹理的接收面共存。无须改动场景贴图或调节灯光。控制实验保留同一批射线，切换只遮挡命中材质的构造方式。问题发生在次级表面取样，早于灯光重采样和降噪。此定位不涉及对驱动内部实现的推断。
+
+- [GPU 复现](../../HoUrpExtension/Tests/Editor/RayTracing/HoRayTracingTests.cs)用带已知颜色纹理的顶板接收反弹光，同时注册仅参与遮挡的异构材质。检查有效命中的 RGBA8 漫反射，保留少量量化容差。可用测试名 \`MixedOpaqueMaterialsKeepTheAuthoredSecondaryTexture\` 筛选。
+- [材质生命周期](../../HoUrpExtension/Tests/Editor/Post/Scene/RTGIMaterialHistoryTests.cs)检查同一视图内共享的只遮挡材质、按源诊断、切换着色器和更新加速结构后再释放旧适配器的顺序。保留受支持材质的纹理变换及历史签名。
+- 比较多个进程时记录实际采样帧、分辨率、切镜、有效灯光内容与几何数量。实例编号和资源标识随进程变化，不能单凭签名数值判断灯光不同。确认原始间接光后再评估降噪和最终图。完全共面的两个实例即使位置和法线相同也可能对应不同材质，需同时核对网格来源与变换。
+
 ## 材质自定义区域接口
 
 [HoMaterialRegionFrame](../../HoUrpExtension/Runtime/Surfaces/Queries/HoMaterialRegionFrame.cs) 预留两种数据。`Tag` 表示某类表面，例如衣服金属边。`Weight` 表示连续强度，例如发梢从根到尖渐变。请求由稳定名称、种类和角色范围组成，0 表示全场景，1–255 限定角色。

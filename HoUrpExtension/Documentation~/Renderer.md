@@ -141,6 +141,12 @@ Ho RTDI 和 Ho RTGI 可以分别挂载、调整顺序和开关。两项同时启
 
 查看两个 Renderer Feature 的「运行状态」。显示「按需跳过 RTDI」或「按需跳过 RTGI」时核对当前相机收到的 Profile。显示「当前相机未生产」时检查相机类型与场景视图生产开关。详见 [RTDI 的剔除前声明与绘制](../Runtime/RayTracing/Direct/HoRTDIRendererFeature.cs) 与 [RTGI 的相机判定](../Runtime/RayTracing/Indirect/HoRTGIRendererFeature.cs)。
 
+### RTGI 次级命中与只遮挡材质
+
+次级光线落在已支持的表面时，Ho RTGI 按对应材质族读取底色、法线、反射参数与自发光。通过裁切检查的材质保留自己的 Alpha 输入。对于没有对应着色规则的实心表面，同一 RTGI 视图共用一个只遮挡的[命中材质](../Runtime/RayTracing/Indirect/HoRTGISecondaryMaterials.cs)。它仍能挡住光线，命中时不贡献反弹光，也不会透到天空。原有光栅材质、灯光、RTDI 和阴影设置均保留。
+
+看到「排除 … 命中材质」时，先区分缺少次级着色规则与几何未进入加速结构。前者仍可遮挡。若固定机位在重新启动后整片变亮或变暗，先看降噪前的间接光。在同一点命中时对照材质颜色、光滑度和法线，并检查是否有多个物件占用同一表面。重叠表面应只启用所需版本。材质采样稳定后再评估时域滤波和曝光。
+
 ## 平面反射的镜中阴影
 
 同一查看相机每帧最多刷新三个平面探针。编辑器同一帧中反复切换相机姿态并提交截图也会占用该预算。录制回归时让机位跨实际渲染帧更新，检查 `HoPlanarReflectionPreview.TryGetProbeTexture` 的返回值及尺寸。仅在嵌套的捕获期间，可用 `HoPlanarReflectionPreview.SourceFor(captureCamera)` 查询发起该捕获的相机。查询外部相机或在捕获结束后返回空。

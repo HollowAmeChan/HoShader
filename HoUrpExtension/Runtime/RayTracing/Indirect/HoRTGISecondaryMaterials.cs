@@ -13,7 +13,8 @@ namespace HoUrpExtension.RTGI
     {
         private readonly Shader shader;
         private readonly Dictionary<Material, Material> adapters = new(MaterialReferences.Instance);
-        private readonly HashSet<Material> seen = new(MaterialReferences.Instance);
+        private readonly Dictionary<Material, Material> resolved = new(MaterialReferences.Instance);
+        private Material opaqueOccluder;
         private readonly List<Material> removed = new();
         // Property metadata is common to all materials of a shader. Rebuild it
         // each preparation so reimported shaders and live material edits are visible.
@@ -50,28 +51,46 @@ namespace HoUrpExtension.RTGI
         internal void BeginFrame()
         {
             ReleaseLayouts();
-            seen.Clear();
+            resolved.Clear();
             Rejections.Clear();
             Signature = 0;
         }
 
         internal Material Resolve(Material source)
         {
-            if (!seen.Add(source))
-                return adapters[source];
-            if (!adapters.TryGetValue(source, out var adapter))
-            {
-                adapter = new Material(shader) { name = "HoRTGI hit: " + source.name, hideFlags = HideFlags.HideAndDontSave };
-                adapters.Add(source, adapter);
-            }
-            adapter.CopyPropertiesFromMaterial(source);
-            adapter.shaderKeywords = Array.Empty<string>();
+            if (resolved.TryGetValue(source, out var adapter))
+                return adapter;
+
             var family = HoRTMaterialFamilies.Get(source);
             bool cutout = HoRTCutoutSupport.Supports(source);
             bool supported = IsSupported(source, family, cutout);
-            if (supported || cutout)
+            if (!supported && !cutout)
+            {
+                // A foreign raster layout copied into an unevaluated DXR hit material can
+                // make unrelated instances sample gray. Keep this hit group shader-native.
+                if (opaqueOccluder == null)
+                {
+                    opaqueOccluder = new Material(shader) { name = "HoRTGI opaque occluder", hideFlags = HideFlags.HideAndDontSave };
+                    opaqueOccluder.SetFloat("_HoRTGISecondarySupported", 0);
+                    opaqueOccluder.SetFloat("_HoRTGICutout", 0);
+                }
+                adapter = opaqueOccluder;
+            }
+            else
+            {
+                if (!adapters.TryGetValue(source, out adapter))
+                {
+                    adapter = new Material(shader) { name = "HoRTGI hit: " + source.name, hideFlags = HideFlags.HideAndDontSave };
+                    adapters.Add(source, adapter);
+                }
+                adapter.CopyPropertiesFromMaterial(source);
+                adapter.shaderKeywords = Array.Empty<string>();
                 ConfigureSurface(source, adapter, family);
-            adapter.SetKeyword(new LocalKeyword(shader, "_HO_RT_TENSION"), supported && Float(adapter, "_HoRTTensionEnabled") > .5f);
+                adapter.SetKeyword(new LocalKeyword(shader, "_HO_RT_TENSION"), supported && Float(adapter, "_HoRTTensionEnabled") > .5f);
+                adapter.SetFloat("_HoRTGISecondarySupported", supported ? 1 : 0);
+                adapter.SetFloat("_HoRTGICutout", cutout ? 1 : 0);
+            }
+            resolved.Add(source, adapter);
             unchecked
             {
                 int derived = Float(adapter, "_HoRTNormalEnabled").GetHashCode();
@@ -79,8 +98,6 @@ namespace HoUrpExtension.RTGI
                 derived = derived * 397 ^ Float(adapter, "_HoRTTensionEnabled").GetHashCode();
                 Signature ^= MaterialSignature(source) * 397 ^ derived ^ (int)family ^ supported.GetHashCode() ^ cutout.GetHashCode();
             }
-            adapter.SetFloat("_HoRTGISecondarySupported", supported ? 1 : 0);
-            adapter.SetFloat("_HoRTGICutout", cutout ? 1 : 0);
             if (!supported)
                 Rejections.Add(source.name + ": no matching secondary surface contract; remains an opaque occluder.");
             return adapter;
@@ -213,7 +230,7 @@ namespace HoUrpExtension.RTGI
         {
             removed.Clear();
             foreach (var pair in adapters)
-                if (pair.Key == null || !seen.Contains(pair.Key))
+                if (pair.Key == null || !resolved.TryGetValue(pair.Key, out var active) || !ReferenceEquals(pair.Value, active))
                     removed.Add(pair.Key);
             foreach (var key in removed)
             {
@@ -228,7 +245,9 @@ namespace HoUrpExtension.RTGI
             foreach (var material in adapters.Values)
                 CoreUtils.Destroy(material);
             adapters.Clear();
-            seen.Clear();
+            CoreUtils.Destroy(opaqueOccluder);
+            opaqueOccluder = null;
+            resolved.Clear();
             removed.Clear();
             Rejections.Clear();
         }

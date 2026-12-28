@@ -613,6 +613,70 @@ namespace HoUrpExtension.Tests.RayTracing
         }
 
         [Test]
+        public void MixedOpaqueMaterialsKeepTheAuthoredSecondaryTexture()
+        {
+            Prepare();
+            profile.Add<HoRTVolume>().enable.Override(true);
+            profile.Add<HoRTDIVolume>().enable.Override(false);
+            var gi = profile.Add<HoRTGIVolume>();
+            gi.enable.Override(true);
+            gi.denoise.Override(false);
+
+            // Light returning from the ceiling must keep its albedo even when
+            // opaque geometry with a different raster layout joins the same AS.
+            var ceiling = Own(new Material(Shader.Find("Ho/Cloth/URP/Cloth")));
+            var color = new Color32(64, 128, 192, 255);
+            var texture = Own(new Texture2D(2, 2, TextureFormat.RGBA32, false, true));
+            texture.SetPixels32(Enumerable.Repeat(color, 4).ToArray());
+            texture.Apply();
+            ceiling.SetTexture("_BaseMap", texture);
+            ceiling.SetColor("_BaseColor", Color.white);
+            ceiling.SetFloat("_Metallic", 0);
+            var foreign = Own(new Material(Shader.Find("Hidden/HoRP/Tests/MaterialAOOffProbe")));
+            Assert.IsFalse(HoRTGISecondaryMaterials.IsSupported(foreign));
+            for (int i = 0; i < 24; i++)
+            {
+                var tile = Own(GameObject.CreatePrimitive(PrimitiveType.Cube));
+                tile.layer = Layer;
+                tile.transform.position = new Vector3(i % 6 * 3 - 7.5f, 3.1f, i / 6 * 4 - 6);
+                tile.transform.localScale = new Vector3(2.98f, .2f, 3.98f);
+                tile.GetComponent<MeshRenderer>().sharedMaterial = ceiling;
+                var blocker = Own(GameObject.CreatePrimitive(PrimitiveType.Cube));
+                blocker.layer = Layer;
+                blocker.transform.position = new Vector3(i - 12, 5, 0);
+                blocker.GetComponent<MeshRenderer>().sharedMaterial = foreign;
+            }
+
+            Draw();
+            var context = indirect.ContextForCamera(camera);
+            var rays = AsyncGPUReadback.Request(context.secondary);
+            var guides = AsyncGPUReadback.Request(context.history);
+            rays.WaitForCompletion();
+            guides.WaitForCompletion();
+            Assert.IsFalse(rays.hasError || guides.hasError);
+            var hit = rays.GetData<uint>();
+            var primary = guides.GetData<uint>();
+            int valid = 0, wrong = 0;
+            for (int i = 0; i < context.secondary.count; i++)
+            {
+                // HoRTGISecondaryData: material flag 1, position.y, RGBA8 diffuse.
+                int at = i * context.secondary.stride / sizeof(uint);
+                if (primary[i * context.history.stride / sizeof(uint)] == 0 || hit[at + 11] != 1)
+                    continue;
+                float y = BitConverter.Int32BitsToSingle((int)hit[at + 1]);
+                if (!(y >= 2.999f && y <= 3.201f))
+                    continue;
+                ++valid;
+                uint rgba = hit[at + 4];
+                if (Math.Abs((int)(rgba & 255) - color.r) > 1 || Math.Abs((int)((rgba >> 8) & 255) - color.g) > 1 ||
+                    Math.Abs((int)((rgba >> 16) & 255) - color.b) > 1)
+                    ++wrong;
+            }
+            Assert.Greater(valid, 100, "Expected secondary bounces to reach the ceiling tiles.");
+            Assert.AreEqual(0, wrong, $"Incorrect diffuse color on {wrong} of {valid} ceiling hits.");
+        }
+
+        [Test]
         public void IndirectHistorySurvivesChangingReuseStagesAndRestartsOnResize()
         {
             Prepare();

@@ -20,6 +20,76 @@ namespace HoUrpExtension.Tests
             Assert.That(System.Enum.GetNames(type).Length, Is.EqualTo(6));
         }
 
+        [Test]
+        public void OpaqueFallbackDoesNotCopyForeignPropertiesOrBecomeAColoredSurface()
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Unlit");
+            Assert.IsNotNull(shader);
+            var first = new Material(shader);
+            var second = new Material(shader);
+            try
+            {
+                first.SetTexture("_BaseMap", Texture2D.blackTexture);
+                second.SetTexture("_BaseMap", Texture2D.grayTexture);
+                using var profile = new HoRTGISecondaryMaterials(Shader.Find("Hidden/HoUrpExtension/RTGI/SecondaryMaterial"));
+                profile.BeginFrame();
+                Material hit = profile.Resolve(first);
+                Assert.AreSame(hit, profile.Resolve(first));
+                Assert.AreSame(hit, profile.Resolve(second));
+                Assert.AreNotSame(first, hit);
+                Assert.AreEqual(0f, hit.GetFloat("_HoRTGISecondarySupported"));
+                Assert.AreEqual(0f, hit.GetFloat("_HoRTGICutout"));
+                Assert.AreEqual(2, profile.Rejections.Count, "Keep a diagnostic for each source material.");
+                profile.EndFrame();
+
+                profile.BeginFrame();
+                Assert.AreSame(hit, profile.Resolve(second));
+                profile.EndFrame();
+                Assert.IsTrue(hit, "Retiring one source must not destroy a shared occluder.");
+                Assert.AreSame(Texture2D.blackTexture, first.GetTexture("_BaseMap"));
+                Assert.AreSame(Texture2D.grayTexture, second.GetTexture("_BaseMap"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(first);
+                Object.DestroyImmediate(second);
+            }
+        }
+
+        [Test, Category("MaterialPackageIntegration")]
+        public void SwitchingShaderRetiresOnlyTheFormerShadedAdapter()
+        {
+            var shader = Shader.Find("Ho/Cloth/URP/Cloth");
+            Assert.IsNotNull(shader);
+            var source = new Material(shader);
+            try
+            {
+                using var profile = new HoRTGISecondaryMaterials(Shader.Find("Hidden/HoUrpExtension/RTGI/SecondaryMaterial"));
+                profile.BeginFrame();
+                Material shaded = profile.Resolve(source);
+                Assert.AreEqual(1f, shaded.GetFloat("_HoRTGISecondarySupported"));
+                profile.EndFrame();
+
+                source.shader = Shader.Find("Universal Render Pipeline/Unlit");
+                profile.BeginFrame();
+                Material blocker = profile.Resolve(source);
+                Assert.AreNotSame(shaded, blocker);
+                Assert.IsTrue(shaded, "Retire adapters only after updating the acceleration structure.");
+                profile.EndFrame();
+                Assert.IsFalse(shaded);
+                Assert.IsTrue(blocker);
+
+                source.shader = shader;
+                profile.BeginFrame();
+                Material restored = profile.Resolve(source);
+                Assert.AreNotSame(blocker, restored);
+                Assert.AreEqual(1f, restored.GetFloat("_HoRTGISecondarySupported"));
+                Assert.AreEqual(0f, blocker.GetFloat("_HoRTGISecondarySupported"));
+                profile.EndFrame();
+            }
+            finally { Object.DestroyImmediate(source); }
+        }
+
         [Category("MaterialPackageIntegration")]
         [TestCase("Cloth"), TestCase("Hair")]
         public void DedicatedStaticMaterialTracksColorAndTextureTransformChanges(string family)
