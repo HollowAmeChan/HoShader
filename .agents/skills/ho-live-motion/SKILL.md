@@ -1,6 +1,6 @@
 ---
 name: ho-live-motion
-description: 为 HoLive、MMD 与视频动捕处理动作。用 FlowHMR 从视频规划或采集动作、检查多人遮挡，用 Ajian 修手型或补帧、HoDynamics 调摆幅和打点。按演员与曲段单次换片、局部覆盖、叠加或撤回。换人、换装后复核实际蒙皮、手脸穿插、衣物、脚底与邻人接触。支持 FBX 与 Unity 动画。
+description: 为 HoLive、MMD 与视频动捕处理动作。用 FlowHMR 从视频规划或采集动作、检查多人遮挡，用 RGBMoCap 复查接触与表情，用 Ajian 修手型或补帧、HoDynamics 调摆幅和打点。按演员与曲段单次换片、局部覆盖、叠加或撤回。换人、换装后复核实际蒙皮、手脸穿插、衣物、脚底与邻人接触。支持 FBX 与 Unity 动画。
 ---
 
 # HoLive 动作处理
@@ -9,6 +9,7 @@ description: 为 HoLive、MMD 与视频动捕处理动作。用 FlowHMR 从视�
 
 ## 视频动捕和换角验收
 
+- **有 RGBMoCap 工程、脚掌转动被锁死、接触区间有争议或面部丢帧。** 先按[RGBMoCap 交叉检查](references/rgb.md)提取只读证据。用 [motion_rgb.py](scripts/motion_rgb.py) 对齐本人、片段、帧率和支撑报告，产出逐侧独有区间，或把带追踪状态的脸部 TXT 交给 HoFace。外部锁点只供复查。首次启用重模型前先确认显存、本机或云端可用性及素材范围。
 - **从视频开始。** 先查[FlowHMR 与多人结果回读](references/capture.md)。已有可用动作直接复用。用 [motion_capture.py](scripts/motion_capture.py) 的 `plan` 只读规划，`inspect` 检查逐人 NPZ、时钟和遮挡。FlowHMR 等重模型先查本机显卡、显存、模型和运行环境。用户尚未指定时，先问本机是否方便跑、有哪些可用的云算力。云端还要确认服务、费用和上传范围。不要直接启动推理。多人先核对身份与共用舞台坐标。
 - **换人、换装或担心穿插。** 先筛查源动作，再按[真实角色网格验收](references/surfaces.md)在工程副本回读。每套装配用自己的原片、修改版和撤回版。分开交付新增相交、原有接触、间隙变化、同机位画面和未覆盖项。手已经碰到头发或脸时，细分到每根手指，附加半帧复核。只要求检查时不要顺手改动作。
 
