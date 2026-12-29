@@ -1,4 +1,4 @@
-"""Read-only client for an independently installed HoDynamics. No DCC/Unity imports."""
+"""Read-only probes and local transport for an independently installed HoDynamics."""
 
 from copy import deepcopy
 import json
@@ -58,6 +58,9 @@ class Dynamics:
             "Unsupported option",
         )
         require("plan" not in options or isinstance(options["plan"], dict), "Expected an inline plan")
+        return self._run(op, options)
+
+    def _run(self, op, options):
         script = self.home / "dynamics.py"
         require(script.is_file(), "HoDynamics not found. Pass --dynamics DIR or set HOLIVE_MOTION_DYNAMICS")
         data = json.dumps(dict(cmd=op, **options), ensure_ascii=False, allow_nan=False).encode()
@@ -83,11 +86,14 @@ class Dynamics:
             p.returncode == 0 and result.get("ok") is True,
             result.get("error", f"HoDynamics {op} failed ({p.returncode})"),
         )
+        if op == "verify":
+            require(result.get("operation") == "integrity", "Unexpected verification operation")
+            return result
         require(
             result.get("version") == "1.0" and result.get("engine_version", "").startswith("1.2."),
             "Unsupported HoDynamics API. Expected 1.2.x / recipe 1.0",
         )
-        if op in ("tune", "preview"):
+        if op in ("tune", "preview", "apply"):
             require(result.get("action") == op, "Unexpected engine operation")
         return result
 

@@ -1,0 +1,392 @@
+// Copy with HoMotionSnapshot.cs into an opt-in project Editor folder.
+// No scene saves, runtime components, package dependencies or mutation of existing motion assets.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using Hollow.HoUnityTools.Choreography;
+using Hollow.HoUnityTools.Editor.Choreography;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+using static HoMotionSnapshot;
+
+public static class HoMotionVariants
+{
+    const string Root = "Assets/HoMotionVersions";
+    const double Epsilon = 1e-7;
+    const ImportAssetOptions Import = ImportAssetOptions.ForceSynchronousImport;
+
+    [Serializable] public sealed class Placement
+    {
+        public int version, slot, occurrence, index, indexAfter, cycle, cycles, frames;
+        public string track, choreography, snapshot, showHash, role, performer, actor, section;
+        public string clip, sha256, rigSha256, take, outputSha256, tool;
+        public double period, start, trim, end, speed, fps;
+        public bool capturedPath;
+        public double[] show, motion, source, offsetXZ;
+        public int[] keys, editedFrames;
+    }
+
+    [Serializable] public sealed class Change
+    {
+        public string id, before, beforeSha256, after, ticketSha256;
+        public int index;
+        public Placement placement;
+        public float maxTravelMm;
+    }
+
+    [Serializable] public sealed class Revision
+    {
+        public int version, cycles;
+        public string id, original, parent, current, originalStamp, currentStamp, reverted;
+        public bool originalLoop;
+        public double period;
+        public List<Change> active = new List<Change>();
+        public HoChoreography Asset => Resolve<HoChoreography>(current);
+        public HoChoreography Original => Resolve<HoChoreography>(original);
+        public HoChoreography Parent => Resolve<HoChoreography>(parent);
+    }
+
+    static void Check(bool ok, string message)
+    {
+        if (!ok) throw new InvalidOperationException(message);
+    }
+
+    static T Resolve<T>(string key) where T : Object
+    {
+        string asset = AssetDatabase.GUIDToAssetPath(key.Split(':')[0]);
+        Check(!string.IsNullOrEmpty(asset), "Missing asset " + key);
+        return AssetDatabase.LoadAllAssetsAtPath(asset).OfType<T>().Single(x => Key(x) == key);
+    }
+
+    static string Sha(byte[] data)
+    {
+        using var sha = SHA256.Create();
+        return BitConverter.ToString(sha.ComputeHash(data)).Replace("-", "").ToLowerInvariant();
+    }
+
+    static T Read<T>(string path, string expected)
+    {
+        byte[] bytes = File.ReadAllBytes(path);
+        Check(Sha(bytes) == expected, "Modified ticket or receipt " + path);
+        return JsonUtility.FromJson<T>(Encoding.UTF8.GetString(bytes));
+    }
+
+    // Cache only the large clip bytes for auditions. Receipts, motion assets, .meta and public
+    // snapshots are always read anew. Never trust the Unity GUID alone after an external edit.
+    static readonly Dictionary<string, (DateTime time, long size, Hash128 dependency, string sha)> Clips =
+        new Dictionary<string, (DateTime, long, Hash128, string)>(StringComparer.Ordinal);
+
+    static string ClipHash(string path)
+    {
+        if (!path.StartsWith("Assets/", StringComparison.Ordinal)) return Hash(path);
+        var file = new FileInfo(path);
+        var time = file.LastWriteTimeUtc;
+        var size = file.Length;
+        var dependency = AssetDatabase.GetAssetDependencyHash(path);
+        if (Clips.TryGetValue(path, out var prior) && prior.time == time &&
+            prior.size == size && prior.dependency == dependency) return prior.sha;
+        string sha = Hash(path);
+        file.Refresh();
+        Check(time == file.LastWriteTimeUtc && size == file.Length, "Clip changed during validation");
+        Clips[path] = (time, size, dependency, sha);
+        return sha;
+    }
+
+    static string Stamp(HoMotionPlayer player, HoChoreography source, Component links)
+    {
+        Check(source && EditorUtility.IsPersistent(source) && !EditorUtility.IsDirty(source),
+            "Save the source choreography and capture again");
+        foreach (var m in MainMotions(source).Distinct())
+            Check(m && EditorUtility.IsPersistent(m) && !EditorUtility.IsDirty(m) &&
+                (!m.clip || !EditorUtility.IsDirty(m.clip)), "Save source motions first");
+        return Sha(Encoding.UTF8.GetBytes(CaptureWith(player, links, source, ClipHash).Replace("\r\n", "\n").Trim()));
+    }
+
+    public static Revision History(HoChoreography asset)
+    {
+        string path = AssetDatabase.GetAssetPath(asset);
+        if (!path.StartsWith(Root + "/", StringComparison.Ordinal)) return null;
+        string dir = Path.GetDirectoryName(path).Replace('\\', '/');
+        string file = Directory.GetFiles(dir + "/Editor", "revision-*.json").Single();
+        var rev = Read<Revision>(file, Path.GetFileNameWithoutExtension(file).Substring("revision-".Length));
+        Check(rev.version == 1 && rev.current == Key(asset) && dir == Root + "/" + rev.id,
+            "Revision does not belong to this choreography");
+        return rev;
+    }
+
+    static Revision Current(HoMotionPlayer player, Component links)
+    {
+        Check(player && player.choreography && !EditorUtility.IsPersistent(player), "Expected a scene player");
+        var asset = player.choreography;
+        var rev = History(asset);
+        string stamp = Stamp(player, asset, links);
+        if (rev == null)
+            return new Revision {
+                version = 1, original = Key(asset), current = Key(asset), originalLoop = player.loop,
+                currentStamp = stamp, originalStamp = stamp, cycles = 1
+            };
+        Check(stamp == rev.currentStamp && player.loop == (rev.originalLoop && rev.cycles == 1),
+            "Current revision, cast, formation or loop setting changed");
+        return rev;
+    }
+
+    static HoMotionClip At(HoChoreography.Part part, int i)
+    {
+        Check(part != null && i >= 0 && i < Math.Max(part.sequence.Count, 1), "Missing main cut");
+        return part.sequence.Count == 0 ? part.motion : part.sequence[i].motion;
+    }
+
+    static void Put(HoChoreography.Part part, int index, HoMotionClip motion)
+    {
+        if (part.sequence.Count == 0) part.motion = motion;
+        else part.sequence[index].motion = motion;
+    }
+
+    static void Expand(HoChoreography asset, Placement ticket)
+    {
+        Check(ticket.cycles >= 2 && ticket.cycles <= 1000 && ticket.period > 0 &&
+            Math.Abs(asset.parts.Max(p => p.Duration) - ticket.period) < Epsilon, "Invalid finite loop");
+        foreach (var part in asset.parts)
+        {
+            Check(!part.BaseMotion.vmd && part.layers.Count == 0 && Math.Abs(part.Duration - ticket.period) < Epsilon,
+                "Bake a finite sequence first for layers, VMD or unequal loop lengths");
+            if (part.sequence.Count == 0) part.Cut(part.motion, 0);
+            var one = part.sequence.ToArray();
+            Check(one[0].start == 0, "A loop cannot start with an implicit hold");
+            for (int i = 1; i < ticket.cycles; i++)
+                foreach (var c in one)
+                    part.Cut(c.motion, c.start + i * ticket.period, c.from, c.to, c.speed).offsetXZ = c.offsetXZ;
+        }
+        asset.Validate();
+    }
+
+    static HoMotionClip Match(HoChoreography current, Placement ticket, Revision rev)
+    {
+        Check(ticket.version == 1 && ticket.track == "main" && ticket.cycles > 0 &&
+              ticket.cycle >= 0 && ticket.cycle < ticket.cycles, "Invalid main track ticket");
+        bool root = ticket.choreography == rev.original;
+        Check(root ? ticket.snapshot == rev.originalStamp :
+            ticket.choreography == rev.current && ticket.snapshot == rev.currentStamp, "Stale choreography snapshot");
+        if (root && rev.cycles > 1)
+            Check(ticket.cycles == rev.cycles && ticket.period == rev.period, "Loop layout changed");
+        var originalPart = (root ? rev.Original : current).Find(ticket.role);
+        int count = Math.Max(1, originalPart.sequence.Count);
+        Check(ticket.index >= 0 && ticket.index < count &&
+            ticket.indexAfter == checked(ticket.cycle * count + ticket.index), "Invalid cycle or cut");
+        var part = current.Find(ticket.role);
+        var old = At(part, ticket.indexAfter);
+        Check(old.clip && Key(old.clip) == ticket.clip && old.HasPath == ticket.capturedPath &&
+            ticket.sha256 == Hash(AssetDatabase.GetAssetPath(old.clip)), "This occurrence already changed");
+        var cut = part.sequence.Count == 0 ? null : part.sequence[ticket.indexAfter];
+        Vector2 offset = cut?.offsetXZ ?? Vector2.zero;
+        Check(Math.Abs((cut?.start ?? 0) - ticket.start - ticket.cycle * ticket.period) < Epsilon &&
+            Math.Abs((cut?.from ?? 0) - ticket.trim) < Epsilon && Math.Abs((cut?.to ?? -1) - ticket.end) < Epsilon &&
+            Math.Abs((cut?.speed ?? 1) - ticket.speed) < Epsilon && Math.Abs(ticket.fps - old.FrameRate) < 1e-4 &&
+            Math.Abs(old.Duration * old.FrameRate - ticket.frames) < .001 &&
+            Math.Abs(offset.x - ticket.offsetXZ[0]) < 1e-5 && Math.Abs(offset.y - ticket.offsetXZ[1]) < 1e-5,
+            "Cut timing, placement or travel changed");
+        return old;
+    }
+
+    static HoMotionClip ImportMotion(string folder, Placement t, HoMotionClip old, string file,
+        Animator reference, float travelLimit, out float drift)
+    {
+        Check(file.EndsWith(".anim", StringComparison.OrdinalIgnoreCase) && !old.clip.legacy, "Native clip required");
+        if (old.HasPath)
+            Check(reference && EditorUtility.IsPersistent(reference) && reference.avatar &&
+                Hash(AssetDatabase.GetAssetPath(reference)) == t.rigSha256, "Wrong travel reference rig");
+        string stem = Path.GetFileNameWithoutExtension(file);
+        Check(!string.IsNullOrWhiteSpace(stem), "Missing clip name");
+        string path = folder + "/" + stem + (t.tool == "HoDynamics" ? "_Dynamics" : "") + ".anim";
+        File.Copy(file, path, false);
+        Check(Hash(path) == t.outputSha256, "Candidate fingerprint changed");
+        AssetDatabase.ImportAsset(path, Import);
+        var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+        Check(clip && !clip.legacy && clip.humanMotion == old.clip.humanMotion &&
+            Math.Abs(clip.frameRate - old.FrameRate) < 1e-4 && Math.Abs(clip.length - old.clip.length) < 1e-5 &&
+            ClipHash(path) == t.outputSha256, "Import changed clip data, type, length or sample rate");
+        var bindings = new HashSet<EditorCurveBinding>(AnimationUtility.GetCurveBindings(clip));
+        Check(AnimationUtility.GetCurveBindings(old.clip).All(bindings.Contains), "Lost animation bindings");
+        Check(AnimationUtility.GetObjectReferenceCurveBindings(old.clip).Length == 0 &&
+            AnimationUtility.GetObjectReferenceCurveBindings(clip).Length == 0 &&
+            old.clip.events.Length == 0 && clip.events.Length == 0, "Handle events or object curves separately");
+        var motion = ScriptableObject.CreateInstance<HoMotionClip>();
+        motion.clip = clip;
+        AssetDatabase.CreateAsset(motion, folder + "/Motion.asset");
+        drift = 0;
+        if (old.HasPath)
+        {
+            HoMotionBuilder.CapturePath(motion, reference);
+            Check(motion.HasPath && motion.PathCount == old.PathCount, "Travel recapture failed");
+            for (int i = 0; i < old.PathCount; ++i)
+            {
+                double time = i / (double)old.FrameRate;
+                drift = Mathf.Max(drift, 1000f * (old.PositionAt(time) - motion.PositionAt(time)).magnitude);
+            }
+            Check(float.IsFinite(drift) && drift <= travelLimit, $"XZ travel changed by {drift:F5} mm");
+        }
+        motion.Validate();
+        AssetDatabase.SaveAssetIfDirty(motion);
+        return motion;
+    }
+
+    static string NewFolder(string id)
+    {
+        if (!AssetDatabase.IsValidFolder(Root)) AssetDatabase.CreateFolder("Assets", "HoMotionVersions");
+        string folder = Root + "/" + id;
+        Check(!Directory.Exists(folder) && !File.Exists(folder + ".meta"), "Revision folder already exists");
+        string guid = AssetDatabase.CreateFolder(Root, id);
+        Check(!string.IsNullOrEmpty(guid) && AssetDatabase.GUIDToAssetPath(guid) == folder,
+            "Could not create revision folder");
+        return folder;
+    }
+
+    // Commit only a new asset and receipt. The currently bound graph is left untouched on either path.
+    static Revision Write(HoMotionPlayer player, Component links, Revision rev, Action<HoChoreography, string> update)
+    {
+        rev.id = Guid.NewGuid().ToString("N");
+        rev.parent = rev.current;
+        string folder = NewFolder(rev.id);
+        HoChoreography clone = null;
+        try
+        {
+            clone = Object.Instantiate(player.choreography);
+            update(clone, folder);
+            clone.Validate();
+            Check(rev.currentStamp == Stamp(player, player.choreography, links), "Source changed while building");
+            AssetDatabase.CreateAsset(clone, folder + "/Choreography.asset");
+            AssetDatabase.SaveAssetIfDirty(clone);
+            rev.current = Key(clone);
+            rev.currentStamp = Stamp(player, clone, links);
+            Check(!string.IsNullOrEmpty(AssetDatabase.CreateFolder(folder, "Editor")), "Receipt folder failed");
+            var bytes = Encoding.UTF8.GetBytes(JsonUtility.ToJson(rev, true));
+            string receipt = folder + "/Editor/revision-" + Sha(bytes) + ".json";
+            using (var stream = new FileStream(receipt, FileMode.CreateNew)) stream.Write(bytes, 0, bytes.Length);
+            AssetDatabase.ImportAsset(receipt, Import);
+            return History(clone);
+        }
+        catch
+        {
+            if (clone && !EditorUtility.IsPersistent(clone)) Object.DestroyImmediate(clone);
+            if (!AssetDatabase.DeleteAsset(folder)) Debug.LogError("Incomplete new revision: " + folder);
+            throw;
+        }
+    }
+
+    public static Revision Build(HoMotionPlayer player, string ticket, string ticketSha256, string candidate,
+        Animator reference = null, Component links = null, float maxTravelMm = .5f)
+    {
+        var t = Read<Placement>(ticket, ticketSha256);
+        var rev = Current(player, links);
+        Check(float.IsFinite(maxTravelMm) && maxTravelMm >= 0, "Invalid XZ limit");
+        Check(player.Find(t.role)?.actor && player.Find(t.role).actor.name == t.actor, "Cast changed");
+        bool expand = t.cycles > 1 && rev.cycles == 1;
+        if (expand)
+        {
+            Check(rev.originalLoop || player.externallyDriven, "No looping clock on this player");
+            Check(rev.current == rev.original, "Expand the original loop before making other changes");
+        }
+        if (rev.originalLoop && rev.cycles == 1) Check(expand, "Explicit loop count required");
+        return Write(player, links, rev, (clone, folder) =>
+        {
+            if (expand)
+            {
+                Expand(clone, t);
+                rev.period = t.period;
+                rev.cycles = t.cycles;
+            }
+            var old = Match(clone, t, rev);
+            var motion = ImportMotion(folder, t, old, candidate, reference, maxTravelMm, out float drift);
+            Put(clone.Find(t.role), t.indexAfter, motion);
+            rev.reverted = "";
+            rev.active.Add(new Change {
+                id = rev.id, before = Key(old), beforeSha256 = Hash(AssetDatabase.GetAssetPath(old)),
+                after = Key(motion), placement = t,
+                index = t.indexAfter, maxTravelMm = drift, ticketSha256 = ticketSha256
+            });
+        });
+    }
+
+    public static Revision Revert(HoMotionPlayer player, string changeId, Component links = null)
+    {
+        var rev = Current(player, links);
+        var change = rev.active.Single(c => c.id == changeId);
+        string role = change.placement.role;
+        Check(rev.active.Last(c => c.index == change.index && c.placement.role == role) == change,
+            "A later change depends on this occurrence. Revert the dependent change first");
+        Check(Key(At(player.choreography.Find(role), change.index)) == change.after, "Occurrence drifted");
+        var previous = Resolve<HoMotionClip>(change.before);
+        Check(Hash(AssetDatabase.GetAssetPath(previous)) == change.beforeSha256 &&
+            Key(previous.clip) == change.placement.clip &&
+            Hash(AssetDatabase.GetAssetPath(previous.clip)) == change.placement.sha256, "Prior take changed");
+        return Write(player, links, rev, (clone, folder) =>
+        {
+            Put(clone.Find(role), change.index, previous);
+            rev.reverted = change.id;
+            rev.active.Remove(change);
+        });
+    }
+
+    static void Switch(HoMotionPlayer player, HoChoreography next, bool loop, bool bound, bool playing, double time)
+    {
+        player.Stop();
+        player.choreography = next;
+        player.loop = loop;
+        player.Validate();
+        if (playing) player.Play();
+        if (bound) player.Seek(time);
+    }
+
+    // Programme time here means unwrapped *motion* seconds, after the host's clock transform.
+    public static void Activate(HoMotionPlayer player, HoChoreography target, double? absoluteMotionTime = null,
+        Component links = null)
+    {
+        var current = Current(player, links);
+        if (target == player.choreography) return;
+        var next = History(target);
+        bool original = Key(target) == current.original;
+        if (next != null)
+            Check(next.original == current.original && next.originalStamp == current.originalStamp &&
+                next.currentStamp == Stamp(player, target, links) && next.originalLoop == current.originalLoop,
+                "Different source or edited destination");
+        else
+            Check(original && Stamp(player, target, links) == current.originalStamp, "Root asset changed");
+        bool wasPlaying = player.Playing, wasBound = player.IsBound, wasLoop = player.loop;
+        var prior = player.choreography;
+        double before = player.SampledTime.Seconds, time = before;
+        bool unfolded = current.cycles > 1 || (next?.cycles ?? 1) > 1;
+        if (wasBound && unfolded)
+        {
+            double period = current.cycles > 1 ? current.period : next.period;
+            int cycles = current.cycles > 1 ? current.cycles : next.cycles;
+            Check(absoluteMotionTime.HasValue, "Supply absolute motion seconds for a loop audition");
+            double at = absoluteMotionTime.Value;
+            double local = at % period;
+            if (period - local < 1e-9) local = 0;
+            Check(at >= 0 && at < period * cycles && (Math.Abs(before - at) < Epsilon ||
+                (current.cycles == 1 && Math.Abs(before - local) < Epsilon)), "Ambiguous loop position");
+            if (next != null) Check(next.period == period && next.cycles == cycles, "Different loop layout");
+            time = original ? local : at;
+        }
+        try
+        {
+            Switch(player, target, current.originalLoop && (next?.cycles ?? 1) == 1, wasBound, wasPlaying, time);
+        }
+        catch (Exception failure)
+        {
+            try { Switch(player, prior, wasLoop, wasBound, wasPlaying, before); }
+            catch (Exception restore) { throw new AggregateException(failure, restore); }
+            throw;
+        }
+    }
+
+    public static void RestoreOriginal(HoMotionPlayer player, double? absoluteMotionTime = null, Component links = null)
+    {
+        var revision = History(player.choreography);
+        if (revision != null) Activate(player, revision.Original, absoluteMotionTime, links);
+    }
+}

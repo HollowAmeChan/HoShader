@@ -1,4 +1,4 @@
 interface:
   display_name: "HoLive 动作处理"
-  short_description: "定位副歌和演员，试算摆幅和打点，修补手型、动捕及换人后的手脚接触"
-  default_prompt: "用 $ho-live-motion 定位指定演员和曲段，试算动作幅度与节拍，检查保护姿势和多人接触，保留原片并说明验证范围。"
+  short_description: "按演员与曲段改动作，修手型和接触，单独替换、对比或撤回一次出场"
+  default_prompt: "用 $ho-live-motion 定位指定演员和曲段，保留原片，检查动作幅度、打点和多人接触，按需生成独立版本，只替换指定的一次并验证回退。"

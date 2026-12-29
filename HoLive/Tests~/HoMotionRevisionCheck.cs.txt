@@ -1,0 +1,182 @@
+// Editor-only regression fixture for a disposable three-use rehearsal, not part of either runtime.
+using System;
+using System.Linq;
+using System.Collections.Generic;
+using UnityEngine;
+using Hollow.HoUnityTools.Choreography;
+using static HoMotionVariants;
+
+public static class HoMotionRevisionCheck
+{
+    [Serializable]
+    public class Results
+    {
+        public int actors, bones, frames, boundarySamples, randomSeeks, switches;
+        public float[] wideMm = new float[3], punchMm = new float[3], combinedMm = new float[3];
+        public float otherActorMm, unselectedMm, blindReplayMm, retainedMm, pinsMm;
+        public float headMm, feetMm, hipsMm, fingerLocalDegrees, untouchedDegrees, otherActorDegrees;
+        public float[] wristToHeadMm = { float.MaxValue, float.MaxValue, float.MaxValue };
+        public float[] wristToOtherMm = { float.MaxValue, float.MaxValue, float.MaxValue };
+        public int changedWide, changedPunch;
+    }
+
+    struct Bone
+    {
+        public Vector3 position;
+        public Quaternion local;
+    }
+
+    static void Require(bool ok, string message)
+    {
+        if (!ok) throw new InvalidOperationException(message);
+    }
+
+    static float Mm(Bone a, Bone b) => 1000 * Vector3.Distance(a.position, b.position);
+
+    static float Degrees(Bone a, Bone b)
+    {
+        // Use chord length for tiny differences. q and -q encode the same pose.
+        var x = new Vector4(a.local.x, a.local.y, a.local.z, a.local.w);
+        var y = new Vector4(b.local.x, b.local.y, b.local.z, b.local.w);
+        return Mathf.Min((x-y).magnitude, (x+y).magnitude) * 2 * Mathf.Rad2Deg;
+    }
+
+    public static Results Compare(HoMotionPlayer player, string role, HoChoreography second,
+        HoChoreography secondAndThird, HoChoreography third, int samplesPerUse, int rate, int pin)
+    {
+        Require(!player.IsBound && History(player.choreography) == null, "Start with a stopped original");
+        var original = player.choreography;
+        bool loop = player.loop;
+        var assets = new[] { original, second, secondAndThird, third };
+        var results = new Results { actors = player.cast.Count, frames = samplesPerUse * 3 };
+        var times = Enumerable.Range(0, results.frames).Select(i => i / (double)rate).ToList();
+        double period = samplesPerUse / (double)rate;
+        foreach (int i in new[] { 1, 2 })
+            foreach (double dt in new[] { -.5 / rate, -.000001, .000001, .5 / rate })
+                times.Add(i * period + dt);
+        results.boundarySamples = times.Count - results.frames;
+        var rigs = player.cast.OrderByDescending(c => c.slot == role).Select(c => c.actor).ToArray();
+        var bones = Enumerable.Range(0, (int)HumanBodyBones.LastBone)
+            .Select(i => (HumanBodyBones)i).Where(b => rigs.All(a => a.GetBoneTransform(b))).ToArray();
+        int n = results.bones = bones.Length;
+        var nodes = rigs.SelectMany(actor => bones.Select(b => actor.GetBoneTransform(b))).ToArray();
+        int head = Array.IndexOf(bones, HumanBodyBones.Head), wrist = Array.IndexOf(bones, HumanBodyBones.LeftHand);
+        Require(head >= 0 && wrist >= 0 && rigs.Length >= 2, "Need Humanoid actors");
+        int[] fingers = Enumerable.Range(0, n).Where(i => bones[i].ToString().StartsWith("Left") &&
+            (int)bones[i] >= (int)HumanBodyBones.LeftThumbProximal &&
+            (int)bones[i] <= (int)HumanBodyBones.LeftLittleDistal).ToArray();
+        Require(fingers.Length == 15, "Need all hand joints");
+        var samples = new Bone[4][][];
+        var random = new System.Random(20261229);
+        try
+        {
+            for (int k = 0; k < assets.Length; ++k)
+            {
+                if (k != 0) Activate(player, assets[k]);
+                var run = samples[k] = new Bone[times.Count][];
+                double Clock(double t) => k == 0 && loop ? t - Math.Floor((t + 1e-9) / period) * period : t;
+                for (int j = 0; j < times.Count; ++j)
+                {
+                    player.Evaluate(Math.Max(0, Clock(times[j])));
+                    run[j] = nodes.Select(x => new Bone { position=x.position, local=x.localRotation }).ToArray();
+                    var pose = run[j];
+                    for (int b=0; b<pose.Length; b++)
+                        Require(float.IsFinite(pose[b].position.sqrMagnitude), "Invalid pose");
+                    if (k == 2) continue;
+                    int metric = k == 3 ? 2 : k;
+                    foreach (int tip in fingers.Concat(new[] { wrist }))
+                    {
+                        results.wristToHeadMm[metric] = Mathf.Min(results.wristToHeadMm[metric], Mm(pose[tip], pose[head]));
+                        for (int a=1; a<rigs.Length; ++a)
+                            for (int b=0; b<n; ++b)
+                                results.wristToOtherMm[metric] = Mathf.Min(results.wristToOtherMm[metric], Mm(pose[tip],pose[n*a+b]));
+                    }
+                }
+                foreach (int j in Enumerable.Range(0,times.Count).OrderBy(i=>random.Next()).Take(60))
+                {
+                    player.Seek(Math.Max(0,Clock(times[j])));
+                    results.randomSeeks++;
+                    for (int b=0; b<nodes.Length; ++b)
+                        results.blindReplayMm = Mathf.Max(results.blindReplayMm, (run[j][b].position - nodes[b].position).magnitude*1000);
+                }
+                player.Stop();
+            }
+
+            for (int j=0; j<times.Count; ++j)
+            {
+                int use = (int)Math.Floor((times[j]+1e-9)/period);
+                float dw=0, dp=0;
+                for (int b=0; b<nodes.Length; ++b)
+                {
+                    Bone a=samples[0][j][b], wide=samples[1][j][b], both=samples[2][j][b], punch=samples[3][j][b];
+                    if (b < n)
+                    {
+                        dw = Mathf.Max(dw, Mm(a,wide));
+                        dp = Mathf.Max(dp, Mm(a,punch));
+                        results.combinedMm[use] = Mathf.Max(results.combinedMm[use], Mm(a,both));
+                    }
+                    var kept = use == 1 ? wide : use == 2 ? punch : a;
+                    results.retainedMm = Mathf.Max(results.retainedMm, Mm(kept, both));
+                    for (int k=1; k<assets.Length; ++k)
+                    {
+                        Bone sample=samples[k][j][b];
+                        float distance=Mm(a, sample);
+                        bool untouched = use==0 || (k==1 && use!=1) || (k==3 && use!=2);
+                        if (b>=n)
+                        {
+                            results.otherActorMm=Mathf.Max(results.otherActorMm,distance);
+                            results.otherActorDegrees=Mathf.Max(results.otherActorDegrees,Degrees(a,sample));
+                            continue;
+                        }
+                        if (untouched)
+                        {
+                            results.unselectedMm=Mathf.Max(results.unselectedMm,distance);
+                            results.untouchedDegrees=Mathf.Max(results.untouchedDegrees,Degrees(a,sample));
+                        }
+                        if (j < results.frames && j % samplesPerUse == pin)
+                            results.pinsMm=Mathf.Max(results.pinsMm,distance);
+                        if (b==head) results.headMm=Mathf.Max(results.headMm,distance);
+                        if (bones[b]==HumanBodyBones.Hips) results.hipsMm=Mathf.Max(results.hipsMm,distance);
+                        if (bones[b]==HumanBodyBones.LeftFoot || bones[b]==HumanBodyBones.RightFoot)
+                            results.feetMm=Mathf.Max(results.feetMm,distance);
+                        if (Array.IndexOf(fingers,b)>=0)
+                            results.fingerLocalDegrees=Mathf.Max(results.fingerLocalDegrees,Degrees(a,sample));
+                    }
+                }
+                results.wideMm[use]=Mathf.Max(results.wideMm[use],dw);
+                results.punchMm[use]=Mathf.Max(results.punchMm[use],dp);
+                if(j<results.frames && dw>.05)results.changedWide++;
+                if(j<results.frames && dp>.05)results.changedPunch++;
+            }
+
+            // Compare the original and B in place at the frame with the largest measured change.
+            int best = Enumerable.Range(samplesPerUse, samplesPerUse)
+                .OrderByDescending(j => Mm(samples[0][j][wrist], samples[1][j][wrist])).First();
+            var instant = times[best];
+            player.Seek(instant);
+            foreach (int target in new[] { 1, 0, 2, 3, 0 })
+            {
+                Activate(player, assets[target], instant);
+                double clock = target==0 && loop ? instant % period : instant;
+                Require(Math.Abs(player.SampledTime.Seconds-clock)<1e-7 && player.IsBound && !player.Playing,
+                    "Lost sampling time or playing state");
+                for(int i=0; i<nodes.Length; ++i)
+                    results.blindReplayMm = Mathf.Max(results.blindReplayMm, (nodes[i].position-samples[target][best][i].position).magnitude*1000);
+                results.switches++;
+            }
+        }
+        finally
+        {
+            player.Stop();
+            if (player.choreography!=original) RestoreOriginal(player);
+        }
+        Debug.Log("P2_POSES "+JsonUtility.ToJson(results));
+        Require(results.wideMm[1]>1 && results.punchMm[2]>1, "Replacement invisible");
+        Require(results.otherActorMm<.01 && results.unselectedMm<.01 && results.blindReplayMm<.01 &&
+            results.retainedMm<.01 && results.pinsMm<.05 && results.untouchedDegrees<.01 &&
+            results.otherActorDegrees<.01, "Unselected pose, cast, pin or seek changed");
+        Require(results.feetMm < .05 && results.hipsMm < .05 && results.headMm < .05 &&
+            results.fingerLocalDegrees < .01, "Unexpected leg, pelvis, head or local finger motion");
+        return results;
+    }
+}

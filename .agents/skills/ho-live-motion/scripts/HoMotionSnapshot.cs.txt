@@ -13,6 +13,8 @@ public static class HoMotionSnapshot
     [Serializable] class Snapshot
     {
         public int version = 1;
+        public string choreography, choreographySha256;
+        public string[] motions, bindings;
         public Part[] parts;
     }
 
@@ -82,7 +84,7 @@ public static class HoMotionSnapshot
         public Strip[] strips;
     }
 
-    static string Key(UnityEngine.Object clip)
+    internal static string Key(UnityEngine.Object clip)
     {
         if (!clip || !AssetDatabase.TryGetGUIDAndLocalFileIdentifier(clip, out string guid, out long localId)
             || string.IsNullOrEmpty(guid))
@@ -90,7 +92,7 @@ public static class HoMotionSnapshot
         return guid + ":" + localId;
     }
 
-    static string Hash(string path, string suffix = "")
+    internal static string Hash(string path, string suffix = "")
     {
         var package = UnityEditor.PackageManager.PackageInfo.FindForAssetPath(path);
         string physical = package == null ? Path.Combine(Application.dataPath, "..", path)
@@ -142,13 +144,18 @@ public static class HoMotionSnapshot
         return slots;
     }
 
-    public static string Capture(HoMotionPlayer player, Component stageCast = null)
+    public static string Capture(HoMotionPlayer player, Component stageCast = null, HoChoreography source = null)
+        => CaptureWith(player, stageCast, source, path => Hash(path));
+
+    internal static string CaptureWith(HoMotionPlayer player, Component stageCast, HoChoreography source,
+        Func<string, string> assetHash)
     {
         if (!player || !player.choreography) throw new ArgumentException("Missing player or choreography");
-        player.choreography.Validate();
+        if (!source) source = player.choreography;
+        source.Validate();
         var slots = Links(player, stageCast);
         var parts = new List<Part>();
-        foreach (var p in player.choreography.parts)
+        foreach (var p in source.parts)
         {
             var binding = player.cast.SingleOrDefault(b => b != null && b.slot == p.slot);
             var actor = binding?.actor;
@@ -171,7 +178,7 @@ public static class HoMotionSnapshot
         foreach (var cut in part.cuts.Concat(part.layers.SelectMany(l => l.strips)))
         {
             if (!hashes.TryGetValue(cut.path, out string hash))
-                hashes[cut.path] = hash = Hash(cut.path);
+                hashes[cut.path] = hash = assetHash(cut.path);
             cut.sha256 = hash;
             if (cut.path.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase))
             {
@@ -186,6 +193,31 @@ public static class HoMotionSnapshot
                 cut.rigSha256 = rigHash;
             }
         }
-        return JsonUtility.ToJson(new Snapshot { parts = parts.ToArray() }, true);
+        // P1 also works with in-memory rehearsals. Only saved, clean assets can become P2 targets.
+        var shot = new Snapshot { parts = parts.ToArray() };
+        if (EditorUtility.IsPersistent(source))
+        {
+            shot.choreography = Key(source);
+            // Equal display names are common when two performers use the same prefab.
+            shot.bindings = source.parts.Select(p => {
+                var actor = player.Find(p.slot)?.actor;
+                if (!actor) return "";
+                var id = GlobalObjectId.GetGlobalObjectIdSlow(actor);
+                if (!actor.avatar || !EditorUtility.IsPersistent(actor.avatar)) return id.ToString();
+                var asset = AssetDatabase.GetAssetPath(actor.avatar);
+                return id + ":" + Key(actor.avatar) + ":" + assetHash(asset) + ":" + Hash(asset, ".meta");
+            }).ToArray();
+            shot.choreographySha256 = Hash(AssetDatabase.GetAssetPath(source));
+            shot.motions = MainMotions(source).Select(m => EditorUtility.IsPersistent(m)
+                ? Key(m) + ":" + Hash(AssetDatabase.GetAssetPath(m)) : "").ToArray();
+        }
+        return JsonUtility.ToJson(shot, true);
+    }
+
+    internal static IEnumerable<HoMotionClip> MainMotions(HoChoreography source)
+    {
+        foreach (var part in source.parts)
+            if (part.sequence.Count == 0) yield return part.motion;
+            else foreach (var cut in part.sequence) yield return cut.motion;
     }
 }

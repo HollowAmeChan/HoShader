@@ -235,6 +235,11 @@ def probe(args):
         return dict(report, reason="neighbours_unavailable", ok=False)
     if args.details:
         report["inspect"] = info["actors"]
+        # Keep reproducible selection + controls, never local executables or output paths.
+        report["showHash"] = fingerprint(show)
+        report["request"] = {
+            key: value for key, value in vars(args).items() if key in PREVIEW_FIELDS and value is not None
+        }
     try:
         result = try_preview(engine, source, info, plan, args)
     finally:
@@ -257,6 +262,24 @@ def runtime(args):
     if args.dynamics:
         cfg["dynamics"] = args.dynamics
     return Dynamics(cfg)
+
+
+PREVIEW_FIELDS = (
+    "role",
+    "slot",
+    "seconds",
+    "show_frames",
+    "section",
+    "occurrence",
+    "side",
+    "preset",
+    "fast",
+    "require_neighbours",
+    "sweep_pct",
+    "speed_pct",
+    "max_mm",
+    "tries",
+)
 
 
 def parser():

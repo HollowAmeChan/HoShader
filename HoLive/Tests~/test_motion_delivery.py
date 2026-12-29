@@ -1,4 +1,4 @@
-"""Opt-in read-only integration with the external three-person HoDynamics 1.2.2 sample."""
+"""Opt-in integration with private copies of the external three-person HoDynamics 1.2.2 sample."""
 
 from copy import deepcopy
 import json
@@ -96,6 +96,46 @@ class ThreePerformers(unittest.TestCase):
                 self.assertAlmostEqual(actors[names[0]]["max_wrist_travel_mm"], 75.0751, delta=0.01)
                 self.assertEqual(result["preview"]["new_or_worse_proxy_pairs"], 0)
                 self.assertEqual(result["preview"]["subframe_audit"]["intermediate_times_checked"], 1036)
+                # The input files and every output live inside this temporary workspace.
+                tag = "glb" if order == names else "npz"
+                (root / f"{tag}.json").write_bytes(p.stdout)
+                script = [sys.executable, "-B", str(PROBE.with_name("motion_take.py"))]
+                write = subprocess.run(
+                    [
+                        *script,
+                        "apply",
+                        "show.json",
+                        "--preview",
+                        f"{tag}.json",
+                        "--out",
+                        tag,
+                        "--dynamics",
+                        engine,
+                    ],
+                    capture_output=True,
+                    cwd=root,
+                    timeout=300,
+                )
+                self.assertEqual(write.returncode, 0, write.stdout[-500:] or write.stderr[-500:])
+                candidate = json.loads(write.stdout)
+                self.assertEqual(candidate["actor"], names[0])
+                self.assertFalse(candidate["finalCastVerified"])
+                report = json.loads((root / tag / "data/bundle/report.json").read_text("utf-8"))
+                self.assertEqual(report["plan"], result["plan"])
+                self.assertEqual(
+                    Path(candidate["file"]).name,
+                    record["glb"]["path"].split("/")[-1]
+                    if tag == "glb"
+                    else Path(record["actors"][0]["rig"]["path"]).name,
+                )
+                verified = subprocess.run(
+                    [*script, "verify", f"{tag}/take.json", "--engine", "--dynamics", engine],
+                    capture_output=True,
+                    cwd=root,
+                    timeout=120,
+                )
+                self.assertEqual(verified.returncode, 0, verified.stdout[-500:])
+                self.assertEqual(json.loads(verified.stdout)["id"], candidate["id"])
 
 
 if __name__ == "__main__":

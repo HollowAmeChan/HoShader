@@ -86,6 +86,8 @@ python -B $P preview show.json --dynamics $D --role lead --section 副歌 --occu
 - `--frame N` 仅定位单个输出帧。演出帧、演出秒均左闭右开。`--section` 同名时通过 `--occurrence` 指定按时间排序的第几次，从 1 起。`clock.fps` 为输出帧率，`clock.clipIn` 为节目入点。节目时间 = 入点 + 本段帧号 / 帧率。可用分数字符串。`clock.motion` 与 `clock.stage` 各自可选 `{"origin":100,"start":55,"speed":0.8,"bounds":[46,89]}`，分别将节目时间映射为 `start + (节目时间 − origin) × speed` 再钳制。缺省同一时钟。仅在实际重复时设 `loopSeconds`，避免重复应用外部播放器的循环。
 - 剪辑的 `keys` 按该段自己的 `fps` 计，母版的 `sourceFrames` 按 take 时钟计。两者都从零起、两端含。出现 `clip_clock_mismatch` 时对照 `takeClock`，先核对重采样和截取关系，本阶段不自动换算未确认的版本。`sample` 和 `weight` 是每段起点、中点和终点左侧极限，实际帧按起点读取。主轨空档保持，局部空档不生效。层的 `weight` 已含叠化、进出和层强度，骨骼遮罩及权重另列。`sameClipCuts` 是同轨重复使用的位置，后续操作定位到具体实例。`location.blocked` 非空先读原因。多段、混合、空档、换角或无法唯一归属时只返回定位，不能静默选择一侧。
 
+已确认要输出时，把带 `--details` 的预览 JSON 保存在工作区。按[独立版本和单次回退](versions.md)执行输出、换片和重启验证。只读命令本身始终不写动画。
+
 ### 如何验收
 
 `locate.ok` 表示成功读出时间和贡献，可以同时有 `blocked`。`preview` 运行前先检查名单、散列和时钟，定量试算要求 `target_met`、`recommended` 及完整 `plan`，再核验短窗或全曲预览。`--details` 包含重映射后的原方案、实际输入与试算配方。完全锁住、无合格样本、没有变化、代理风险增加或任何守护失败，都不升级为候选。除 `neutral` 基准外，只有 `ok` 和 `candidate` 均为真才可报告有效的源片试算。

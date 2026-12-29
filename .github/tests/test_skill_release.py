@@ -132,6 +132,12 @@ class SkillReleaseTests(unittest.TestCase):
             with tempfile.TemporaryDirectory() as temp:
                 z.extractall(temp)
                 probe = Path(temp) / "ho-live-motion/scripts/motion_probe.py"
+                for template in ("HoMotionSnapshot.cs.txt", "HoMotionVariants.cs.txt"):
+                    self.assertTrue(probe.with_name(template).is_file())
+                usage = subprocess.check_output(
+                    [sys.executable, "-B", str(probe.with_name("motion_take.py")), "--help"], cwd=temp)
+                for action in (b"apply", b"collect", b"place", b"verify"):
+                    self.assertIn(action, usage)
                 check = subprocess.check_output([sys.executable, "-B", str(probe), "doctor",
                                                  "--dynamics", str(Path(temp)/"absent")],
                                                 cwd=temp, env={k:v for k,v in os.environ.items()
