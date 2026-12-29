@@ -1,0 +1,191 @@
+// Put a temporary copy in the host project's Editor folder. Never samples or saves the player.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using Hollow.HoUnityTools.Choreography;
+using UnityEditor;
+using UnityEngine;
+
+public static class HoMotionSnapshot
+{
+    [Serializable] class Snapshot
+    {
+        public int version = 1;
+        public Part[] parts;
+    }
+
+    [Serializable] class Part
+    {
+        public string role, actor, avatar;
+        public int slot;
+        public float[] formation;
+        public Cut[] cuts;
+        public Layer[] layers;
+    }
+
+    [Serializable] class Cut
+    {
+        public string clip, path, rigPath, sha256, metaSha256, rigSha256;
+        public double start, from, to = -1, speed = 1;
+        public double frames;
+        public float fps;
+        public bool capturedPath;
+        public Vector2 offsetXZ;
+
+        public Cut(HoMotionClip m)
+        {
+            clip = Key(m.vmd);
+            path = AssetDatabase.GetAssetPath(m.vmd);
+            rigPath = AssetDatabase.GetAssetPath(m.referencePmx);
+            fps = m.FrameRate;
+            frames = Math.Round(m.Duration * fps);
+        }
+
+        public Cut(AnimationClip asset, HoMotionSection s)
+        {
+            clip = Key(asset);
+            path = AssetDatabase.GetAssetPath(asset);
+            fps = asset.frameRate;
+            double n = (double)asset.length * fps;
+            frames = 1 + (Math.Abs(n - Math.Round(n)) < .001 ? Math.Round(n) : n);
+            start = s?.start ?? 0;
+            from = s?.from ?? 0;
+            to = s?.to ?? -1;
+            speed = s?.speed ?? 1;
+        }
+    }
+
+    [Serializable] sealed class Strip : Cut
+    {
+        public string reference;
+        public double referenceTime, fadeIn, fadeOut;
+        public float strength;
+
+        public Strip(HoMotionStrip s) : base(s.clip, s)
+        {
+            reference = s.reference ? Key(s.reference) : "";
+            referenceTime = s.referenceTime;
+            fadeIn = s.fadeIn;
+            fadeOut = s.fadeOut;
+            strength = s.strength;
+        }
+    }
+
+    [Serializable] sealed class Layer
+    {
+        public string name, blend, mask;
+        public bool muted;
+        public float strength;
+        public HoMotionLayer.BoneWeight[] weights;
+        public Strip[] strips;
+    }
+
+    static string Key(UnityEngine.Object clip)
+    {
+        if (!clip || !AssetDatabase.TryGetGUIDAndLocalFileIdentifier(clip, out string guid, out long localId)
+            || string.IsNullOrEmpty(guid))
+            throw new InvalidOperationException("Expected a persistent clip. Use an explicit source map for temporary clips.");
+        return guid + ":" + localId;
+    }
+
+    static string Hash(string path, string suffix = "")
+    {
+        var package = UnityEditor.PackageManager.PackageInfo.FindForAssetPath(path);
+        string physical = package == null ? Path.Combine(Application.dataPath, "..", path)
+            : Path.Combine(package.resolvedPath, path.Substring(package.assetPath.Length + 1));
+        using var file = File.OpenRead(physical + suffix);
+        using var sha = SHA256.Create();
+        return BitConverter.ToString(sha.ComputeHash(file)).Replace("-", "").ToLowerInvariant();
+    }
+
+    static Cut Main(HoMotionClip motion, HoMotionCut cut = null)
+    {
+        if (motion.vmd) return new Cut(motion);
+        return new Cut(motion.clip, cut) {
+            capturedPath = motion.HasPath, offsetXZ = cut?.offsetXZ ?? Vector2.zero
+        };
+    }
+
+    static float[] Formation(HoMotionPlayer player, Animator actor)
+    {
+        if (!actor || !actor.transform.parent) return Array.Empty<float>();
+        // HoMotionPerformer applies XZ travel in the actor parent's space.
+        var parent = player.transform.worldToLocalMatrix * actor.transform.parent.localToWorldMatrix;
+        return new[] {
+            parent.m00, parent.m01, parent.m02, parent.m03,
+            parent.m10, parent.m11, parent.m12, parent.m13,
+            parent.m20, parent.m21, parent.m22, parent.m23
+        };
+    }
+
+    // Optional StageMotionCast is passed by the project. No HoLive or StageWorks assembly link.
+    static Dictionary<string, int> Links(HoMotionPlayer player, Component stageCast)
+    {
+        var slots = new Dictionary<string, int>(StringComparer.Ordinal);
+        if (!stageCast) return slots;
+        using var source = new SerializedObject(stageCast);
+        var links = source.FindProperty("links");
+        if (source.FindProperty("player")?.objectReferenceValue != player || links == null || !links.isArray)
+            throw new ArgumentException("Expected the active cast for this player");
+        for (int i = 0; i < links.arraySize; i++)
+        {
+            var link = links.GetArrayElementAtIndex(i);
+            int index = link.FindPropertyRelative("slot").intValue;
+            string role = link.FindPropertyRelative("role").stringValue;
+            if (string.IsNullOrEmpty(role)) continue;
+            if (index < 0 || player.choreography.Find(role) == null || slots.ContainsValue(index) || slots.ContainsKey(role))
+                throw new ArgumentException("Missing or ambiguous cast link for " + role);
+            slots.Add(role, index);
+        }
+        return slots;
+    }
+
+    public static string Capture(HoMotionPlayer player, Component stageCast = null)
+    {
+        if (!player || !player.choreography) throw new ArgumentException("Missing player or choreography");
+        player.choreography.Validate();
+        var slots = Links(player, stageCast);
+        var parts = new List<Part>();
+        foreach (var p in player.choreography.parts)
+        {
+            var binding = player.cast.SingleOrDefault(b => b != null && b.slot == p.slot);
+            var actor = binding?.actor;
+            parts.Add(new Part {
+                role = p.slot, slot = slots.TryGetValue(p.slot, out int i) ? i : -1,
+                actor = actor ? actor.name : "",
+                avatar = actor && actor.avatar ? AssetDatabase.GetAssetPath(actor.avatar) : "",
+                formation = Formation(player, actor),
+                cuts = p.sequence.Count == 0 ? new[] { Main(p.motion) }
+                    : p.sequence.Select(c => Main(c.motion, c)).ToArray(),
+                layers = p.layers.Select(l => new Layer {
+                    name = l.name, blend = l.blend.ToString(), mask = l.mask.ToString(),
+                    muted = l.muted, strength = l.strength, weights = l.weights.ToArray(),
+                    strips = l.strips.Select(s => new Strip(s)).ToArray()
+                }).ToArray()
+            });
+        }
+        var hashes = new Dictionary<string,string>();
+        foreach (var part in parts)
+        foreach (var cut in part.cuts.Concat(part.layers.SelectMany(l => l.strips)))
+        {
+            if (!hashes.TryGetValue(cut.path, out string hash))
+                hashes[cut.path] = hash = Hash(cut.path);
+            cut.sha256 = hash;
+            if (cut.path.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!hashes.TryGetValue(cut.path + ".meta", out string metaHash))
+                    hashes[cut.path + ".meta"] = metaHash = Hash(cut.path, ".meta");
+                cut.metaSha256 = metaHash;
+            }
+            if (!string.IsNullOrEmpty(cut.rigPath))
+            {
+                if (!hashes.TryGetValue(cut.rigPath, out string rigHash))
+                    hashes[cut.rigPath] = rigHash = Hash(cut.rigPath);
+                cut.rigSha256 = rigHash;
+            }
+        }
+        return JsonUtility.ToJson(new Snapshot { parts = parts.ToArray() }, true);
+    }
+}

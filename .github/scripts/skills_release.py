@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 from datetime import datetime
 import hashlib
 import json
@@ -14,6 +15,10 @@ import zipfile
 
 
 SKILLS = ".agents/skills"
+MOTION = "ho-live-motion"
+ENGINE = f"{MOTION}/references/engine/"
+WORKER = f"{MOTION}/scripts/HoMotionWorker.cs"
+HOST = f"{MOTION}/scripts/motion_host.py"
 # Do not use the UPM directory filter: it deliberately excludes .agents/.
 IGNORED = {"__pycache__", "node_modules", "desktop.ini", "thumbs.db", "credentials.json"}
 EXCLUDED = {".pyc", ".pyo", ".bak", ".tmp", ".log", ".pem", ".pfx", ".key", ".env", ".tgz", ".zip"}
@@ -25,10 +30,11 @@ LINK = re.compile(
 )
 
 
-def tracked_files(root: Path):
+def tracked_files(root: Path, sources=()):
     """Read the index even for --worktree. Private drafts never enter the skill zip."""
     git = ["git", "-C", str(root)]
-    records = subprocess.check_output(git + ["ls-files", "--stage", "-z", "--", SKILLS, "LICENSE.md"])
+    paths = sources or (SKILLS, "LICENSE.md")
+    records = subprocess.check_output(git + ["ls-files", "--stage", "-z", "--", *paths])
     seen = set()
     for row in records.decode("utf-8").split("\0"):
         if not row:
@@ -36,7 +42,10 @@ def tracked_files(root: Path):
         header, source = row.split("\t", 1)
         mode, oid, stage = header.split()
         path = PurePosixPath(source)
-        if source != "LICENSE.md":
+        if sources:
+            if source not in sources:
+                raise ValueError(f"Unexpected motion source: {source}")
+        elif source != "LICENSE.md":
             path = path.relative_to(SKILLS)
             if len(path.parts) < 2 or path.suffix.lower() in EXCLUDED:
                 continue
@@ -53,6 +62,35 @@ def tracked_files(root: Path):
         if data.startswith(b"version https://git-lfs.github.com/spec/v1"):
             raise ValueError(f"Skill files must be stored directly in Git, not as an LFS pointer: {source}")
         yield str(path), data, int(mode, 8)
+
+
+def motion_sources(host: bytes) -> dict[str, str]:
+    """Use the indexed host's allowlist, without executing the script at build time."""
+    tree = ast.parse(host.decode("utf-8-sig"))
+    found = [node.value for node in tree.body if isinstance(node, ast.Assign)
+             and any(isinstance(t, ast.Name) and t.id == "CORE" for t in node.targets)]
+    names = ast.literal_eval(found[0]) if len(found) == 1 else None
+    if (not isinstance(names, (list, tuple)) or not names
+            or not all(isinstance(n, str) and re.fullmatch("[A-Za-z0-9]+", n) for n in names)
+            or len({n.casefold() for n in names}) != len(names)):
+        raise ValueError(f"Invalid motion engine CORE in {HOST}")
+    return {f"HoLive/Editor/Motion/HoMotion{n}.cs": ENGINE + f"HoMotion{n}.cs" for n in names}
+
+
+def bundle_motion(root: Path, files: dict, modes: dict):
+    if f"{MOTION}/SKILL.md" not in files:
+        return
+    if not files.get(WORKER) or not files.get(HOST):
+        raise ValueError("Incomplete ho-live-motion worker or host")
+    if any(p.casefold().startswith(ENGINE) for p in files):
+        raise ValueError("The motion engine is generated from HoLive, remove the copied sources")
+    required = motion_sources(files[HOST])
+    for source, data, mode in tracked_files(root, tuple(required)):
+        path = required[source]
+        files[path], modes[path] = data, mode
+    missing = [p for p, dest in required.items() if not files.get(dest)]
+    if missing:
+        raise ValueError(f"Missing tracked motion sources: {missing}")
 
 
 def portable_markdown(source: str, data: bytes, repo: str, commit: str, included: set[str]) -> bytes:
@@ -118,6 +156,7 @@ def build(root: Path, output: Path, manifest: dict) -> dict | None:
     files, modes = {}, {}
     for path, data, mode in tracked_files(root):
         files[path], modes[path] = data, mode
+    bundle_motion(root, files, modes)
     entries = skill_index(files)
     if not entries:
         return None
@@ -168,6 +207,12 @@ def verify(output: Path, manifest: dict) -> None:
             raise ValueError(f"Invalid skill archive or source metadata: {path.name}")
         if not bundle["entries"] or any(entry["path"] not in names for entry in bundle["entries"]):
             raise ValueError(f"Missing SKILL.md in {path.name}")
+        if f"{MOTION}/SKILL.md" in names:
+            if WORKER not in names or HOST not in names:
+                raise ValueError("Incomplete ho-live-motion worker or host")
+            expected_engine = set(motion_sources(z.read(HOST)).values())
+            if {p for p in names if p.startswith(ENGINE)} != expected_engine:
+                raise ValueError("Incomplete ho-live-motion engine")
 
 
 def release_notes(manifest: dict) -> list[str]:

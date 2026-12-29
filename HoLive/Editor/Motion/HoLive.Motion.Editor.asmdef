@@ -1,0 +1,6 @@
+{
+  "name": "HoLive.Motion.Editor",
+  "rootNamespace": "HoLive.Motion",
+  "references": [],
+  "includePlatforms": ["Editor"]
+}

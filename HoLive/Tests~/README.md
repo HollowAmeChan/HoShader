@@ -11,6 +11,11 @@ foreach ($method in 'HoFixtureChecks','HoFixtureLensChecks','HoLiveGlareChecks',
 if ($LASTEXITCODE -ne 0) { throw 'AudienceHold' }
 ```
 
+- [HoMotionChecks](HoMotionChecks.cs) 用 `-executeMethod HoMotionChecks.Run -quit` 运行。构造内存 Humanoid 与 Generic 动画，检查手型、局部旋转、带权曲线、事件和源片保护，不需要舞台 GPU。实际角色和 FBX 往返的复验范围见[动作验证](../../docs/HoLive/Motion.md)。
+- [接触测试](test_motion_contacts.py) 在安装 NumPy 和 SciPy 的 Python 3.11+ 环境运行 `python -B HoLive/Tests~/test_motion_contacts.py -v`。无需 Unity。覆盖异骨长、双指、约束超距、支撑脚、时间边界、目标和站位预算、重跑与输出回滚。Unity 端的长片截帧回归在 `HoMotionChecks.Run`。
+- [只读动作探测测试](test_motion_probe.py) 在仓库根运行 `python -B HoLive/Tests~/test_motion_probe.py -v`。只需 Python 3.11+，覆盖选角、曲段、混合、换序保护、依赖缺失和试算结果判定。独立技能打包检查见仓库 `.github/tests/test_skill_release.py`。
+- [三人换序实测](test_motion_delivery.py) 为可选项。将本机 `HOLIVE_MOTION_TEST_DELIVERY` 指向含 `Motion/Takes.json` 和 `Examples/TuneLeft.json` 的 1.2.2 样例交付根，在仓库根运行 `python -B HoLive/Tests~/test_motion_delivery.py -v`。工具默认取交付内的 `HoDynamics`，或指定 `HOLIVE_MOTION_DYNAMICS`。仅复制必要素材至临时工作区。核对整包 GLB 与重排 NPZ 的目标、全部保护、指定位移、子帧和两名旁人。外部工具与样例不进入仓库。
+- [技能适配器测试](test_motion_adapters.py) 在仓库根运行 `python -B HoLive/Tests~/test_motion_adapters.py -v`。置信度测试只用标准库。安装 NumPy、SciPy 并将 `HOLIVE_AJIAN` 指向可信的 Ajian 6.3 目录后也会跑求解、时间网格与中间文件检查，需要可用的 Node。另设 `HOLIVE_MOTION_TEST_ANIM` 为本机长度至少 2 秒的独立 Humanoid 文本动画时，运行一次私有工程小样和方案回放集成测试。`HOLIVE_CONTACT_TEST_PLAN` 可指定一份已标定的 Humanoid 接触方案，额外复验 Humanoid 和 Generic 同步导出，检查静态标定与实际绑定姿势不同的角色。
 - `HoFixtureChecks` 检查网格、挂点、光轴、熄灯、材质、预制件和实际渲染。也检查单灯和灯架的中性白初始状态。还会检查全部 84 组网格的灯珠编号连续性，并在 21 种灯具上逐颗读取 GPU 像素，验证双色、灭灯、移位、复位。可选 `-bakeStock` 会覆盖可写包中的器材库，验证已发布资源时省略。
 - `HoFixtureLensChecks` 检查 84 种灯头配置的镜片位置、口径、朝向和发光状态，覆盖没有空气光的镜片、手动染色、灯格全灭及第 25 颗灯格单独发光。参见[灯面取样](../Documentation~/Lens.md)。
 - `HoLiveGlareChecks` 检查相机与灯组绑定、重复筛选、手动染色、显式熄灭、分层、重开场景的初始读值和旧渲染包回退。参见[相机灯面星芒](../Documentation~/CameraGlare.md)。

@@ -1,0 +1,70 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:editor="UnityEditor.UIElements">
+    <ui:Style src="HoMotionWindow.uss" />
+    <ui:VisualElement class="motion">
+        <ui:VisualElement class="bar row">
+            <ui:Label text="HoLive   /   动作处理" class="brand"/>
+            <ui:Label name="clipInfo" text="AnimationClip" class="subtle grow"/>
+            <ui:Button name="readPlan" text="载入方案"/>
+            <ui:Button name="writePlan" text="另存方案"/>
+            <ui:Button name="fbx" text="导出 FBX"/>
+            <ui:Button name="save" text="导出 .anim" class="primary"/>
+        </ui:VisualElement>
+        <ui:VisualElement class="bar row">
+            <ui:Label text="动画" class="text"/>
+            <editor:ObjectField name="source" allow-scene-objects="false" class="grow"/>
+            <ui:DropdownField name="take" class="grow"/>
+            <ui:Label text="预览角色" class="spaced"/>
+            <editor:ObjectField name="model" class="grow"/>
+        </ui:VisualElement>
+        <ui:VisualElement class="panel">
+            <ui:VisualElement class="stage">
+                <ui:VisualElement class="display row wrap">
+                    <ui:Button name="raw" text="A 原片"/>
+                    <ui:Button name="edit" text="B 编辑"/>
+                    <ui:Toggle name="ghost" text="原骨架" class="flag spaced"/>
+                    <ui:Toggle name="mesh" text="网格" class="flag"/>
+                    <ui:VisualElement class="grow"/>
+                    <ui:DropdownField name="focus" class="select"/>
+                    <ui:Button name="reset" text="复位" class="compact"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="viewport" class="viewport">
+                    <ui:VisualElement name="grid" picking-mode="Ignore" class="fill"/>
+                    <ui:Image name="skin" picking-mode="Ignore" class="fill"/>
+                    <ui:VisualElement name="skeleton" picking-mode="Ignore" class="fill"/>
+                    <ui:Label name="empty" text="拖入 FBX 或 AnimationClip，选择预览角色" picking-mode="Ignore" class="empty fill"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="transport">
+                    <ui:VisualElement class="row wrap">
+                        <ui:Button name="play" text="播放" class="primary"/>
+                        <ui:Button name="prev" text="−1 帧" class="compact"/>
+                        <ui:Button name="next" text="+1 帧" class="compact"/>
+                        <ui:DropdownField name="speed"/>
+                        <ui:Toggle name="loop" text="选区循环" class="flag spaced"/>
+                        <ui:VisualElement class="grow"/>
+                        <ui:FloatField name="time" class="clock" is-delayed="true"/>
+                        <ui:Label name="counter" text="秒" class="time-label"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="ruler" class="ruler"/>
+                    <ui:VisualElement class="row">
+                        <ui:Label name="timeIn" class="subtle"/>
+                        <ui:Slider name="seek" class="grow"/>
+                        <ui:Label name="timeOut" class="subtle"/>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:ScrollView class="side" vertical-scroller-visibility="Auto" horizontal-scroller-visibility="Hidden">
+                <ui:VisualElement class="stack">
+                    <ui:Label text="编辑层" class="heading"/>
+                    <ui:VisualElement name="layers"/>
+                    <ui:VisualElement name="addModes" class="row wrap pad"/>
+                    <ui:VisualElement name="details" class="group"/>
+                    <ui:Foldout name="clothes" text="预览网格" value="false" class="solve"/>
+                    <ui:Foldout name="external" text="Ajian 本机设置" value="false" class="solve"/>
+                    <ui:Foldout name="fbxConfig" text="FBX 导出设置" value="false" class="solve"/>
+                    <ui:Label text="左拖旋转视角，滚轮缩放。点击时间尺定位，选中关键帧后可修改数值。Ctrl+Z 撤销编辑。" class="hints"/>
+                </ui:VisualElement>
+            </ui:ScrollView>
+        </ui:VisualElement>
+        <ui:Label name="status" class="status" text="准备就绪"/>
+    </ui:VisualElement>
+</ui:UXML>

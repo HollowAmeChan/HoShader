@@ -9,6 +9,7 @@
 | 方向 | 方案与证据 |
 | --- | --- |
 | HoUrpExtension | [架构与扩展方法](HoUrpExtension/README.md) · [后处理计划与进度](HoUrpExtension/PostPlan.md) · [隔离验证](HoUrpExtension/Validation.md) · [渲染入口调整记录](work/HoUrpExtension/RendererNotes.md) |
+| HoLive 动作 | [局部编辑、关节误差与回放验证](HoLive/Motion.md) · [动作处理手册](../HoLive/Documentation~/Motion.md) |
 | HoLive | [舞台能力的兼容性评审](HoUrpExtension/README.md#舞台能力的兼容性评审) · [第一轮校光](../HoLive/Documentation~/Rendering.md#新舞台的第一轮校光) · [批处理测试](../HoLive/Tests~/README.md) · [布景样例](../HoLive/Samples~/Automation/README.md) · [编排 Schema](../HoLive/Documentation~/HoLiveCue.schema.json) |
 | 材质平台 | [契约与检查器](material-platform/README.md) · [公共接口](material-platform/01-common-contract.md) · [表面参数审查](material-platform/14-surface-shading-parameter-review.md) · [三段阴影](material-platform/15-three-band-shadow.md) |
 | 着色库与菜单 | [函数库同步](material-platform/16-shader-function-library.md) · [Pass 编码](material-platform/17-ho-pass-encoding.md) · [Shader 菜单](shader-menu/README.md) · [阴影编译成本](material-platform/19-ho-shadow-compile-cost.md) |

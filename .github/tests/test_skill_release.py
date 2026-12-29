@@ -3,8 +3,10 @@
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
@@ -99,6 +101,54 @@ class SkillReleaseTests(unittest.TestCase):
         (folder / bundle["file"]).write_bytes(b"corrupt")
         with self.assertRaisesRegex(ValueError, "checksum"):
             release.skills_release.verify(folder, first)
+
+    def test_motion_skill_standalone_uses_only_indexed_cores(self):
+        # An installation outside the checkout cannot fall back to HoLive/Editor/Motion.
+        scripts = ROOT / ".agents/skills/ho-live-motion/scripts"
+        target = ".agents/skills/ho-live-motion/"
+        self.put(target + "SKILL.md", "---\nname: ho-live-motion\ndescription: demo\n---\n")
+        for item in scripts.iterdir():
+            if item.is_file() and item.suffix in (".py", ".cs", ".txt"):
+                self.put(target + "scripts/" + item.name, item.read_text("utf-8-sig"))
+        host = (scripts / "motion_host.py").read_bytes()
+        sources = release.skills_release.motion_sources(host)
+        self.assertGreater(len(sources), 0)
+        for source in sources:
+            self.put(source, source)
+        folder = "HoLive/Editor/Motion/"
+        self.put(folder + "HoMotionWindow.cs", "editor only")
+        self.git("add", "-f", ".agents", "HoLive")
+        core = next(iter(sources))
+        self.put(core, "unstaged")
+        manifest = dict(repository="org/Demo", commit=COMMIT, release_tag="v" + VERSION,
+                        built_at="2026-12-28T12:34:56Z")
+        output = self.root / "zip"
+        output.mkdir()
+        manifest["skills"] = release.skills_release.build(self.root, output, manifest)
+        release.skills_release.verify(output, manifest)
+        with zipfile.ZipFile(output / manifest["skills"]["file"]) as z:
+            self.assertEqual({p for p in z.namelist() if "/engine/" in p}, set(sources.values()))
+            self.assertEqual(z.read(sources[core]), core.encode())
+            with tempfile.TemporaryDirectory() as temp:
+                z.extractall(temp)
+                probe = Path(temp) / "ho-live-motion/scripts/motion_probe.py"
+                check = subprocess.check_output([sys.executable, "-B", str(probe), "doctor",
+                                                 "--dynamics", str(Path(temp)/"absent")],
+                                                cwd=temp, env={k:v for k,v in os.environ.items()
+                                                               if not k.startswith("HOLIVE_MOTION_")})
+                status = json.loads(check)
+                self.assertTrue(status["ok"])
+                self.assertFalse(status["dynamics"]["available"])
+                self.assertEqual(Path(status["detected"]["engine"]).resolve(),
+                                 (probe.parents[1]/"references/engine").resolve())
+        self.git("update-index", "--force-remove", "--", core)
+        with self.assertRaisesRegex(ValueError, "Missing tracked motion sources"):
+            release.skills_release.build(self.root, output, manifest)
+
+    def test_motion_allowlist_cannot_import_paths_or_run_host(self):
+        for host in (b'CORE = ("../Other",)', b'CORE = ("Edit","edit")', b'CORE = unknown()'):
+            with self.assertRaises(ValueError):
+                release.skills_release.motion_sources(host)
 
     def test_broken_resources_are_not_published(self):
         self.add_skills()

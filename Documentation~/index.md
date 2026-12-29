@@ -16,6 +16,7 @@
 | 组合五层投射、贴花、灯带和视频 | [Effect](../Effect_URP/Documentation~/index.md) · [Stage Screen](../Effect_URP/Documentation~/StageScreen.md) | 贴花在当前表面求值。屏幕需明确视频、纹理或节目机位来源 |
 | 只调整一个角色的衣服 | [按区域与语义选取](../HoUrpExtension/Documentation~/Renderer.md#让色阶只影响角色衣服) · [图层与遮罩](../HoUrpExtension/Documentation~/Post.md) | 角色范围与材质语义取交集。全屏调色可以省去这两种限定 |
 | 叠加光追光照或控制降噪开销 | [光照产品](../HoUrpExtension/Documentation~/FrameData.md#光照产品和叠加) · [按需计算](../HoUrpExtension/Documentation~/Renderer.md#光追直接光和间接光) | 逐台相机核对硬件、表面、图层、调试与调度状态 |
+| 编辑演员动作 | [HoLive 动作处理](../HoLive/Documentation~/Motion.md) | FBX 与 AnimationClip 的局部编辑、预览、可选求解和导出 |
 | 在舞台上接管一部分灯和观众 | [HoLive](../HoLive/Documentation~/index.md) · [JSON 字段](../HoLive/Documentation~/Cues.md) · [器材与挂点](../HoLive/Documentation~/Equipment.md) | 设备清单、组名或精确地址、外部时钟。灯面、照明和空气光束可分别控制 |
 | 场内屏幕跟随节目机位，切镜时清历史 | [相机输出](../HoUrpExtension/Documentation~/Output.md) · [舞台回授](../HoLive/Documentation~/Rendering.md) | 源机位实际渲染，按尺寸与阶段共享输出，显式处理切镜和订阅释放 |
 

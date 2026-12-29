@@ -1,0 +1,42 @@
+---
+name: ho-live-motion
+description: 处理 HoLive、MMD 和视频动捕的局部动作。按副歌、演员与镜头定位剪辑，使用 HoDynamics 只读评估手臂摆幅、打点和多人接触风险，或用 HoLive 编排手型、借姿、补帧、试算 Ajian、修脚滑、对齐击掌与比心、导出 FBX 和 Unity 动画。
+---
+
+# HoLive 动作处理
+
+先确认要改的是手型、手臂轨迹还是时机。检查实际输入和演出记录，保留原件、保护段、走位与未指定演员。只评估时停在只读报告。不要让用户自己装脚本、开编辑器或手写配置。
+
+## 副歌、演员、打点与动作幅度
+
+- **先定位。** 多人、同一首歌的重复使用、舞台机位时间或叠层需要先看[定位与只读试算](references/dynamics.md)。用 [motion_probe.py](scripts/motion_probe.py) 读取现有曲段与选角，必要时由 AI 在工程副本收集快照。歌曲段落没有唯一依据时，先定位可确定的部分，只澄清有歧义的时段或演员。镜头左右与演员自身左右分开。
+- **“左手打开”。** 看姿势和上下文。展掌走下方手型流程，显式传 `--target LeftDigits`。手臂挥开走 HoDynamics 摆幅，`--side L`。确实难以区分时只问张开手指还是挥开手臂。可以先试无歧义的打点。两者都要时分开比较，单独的腕位变化不代表改变了手型。
+- **“打点更有力”。** 先试只提升速度峰。需要动作更开时再比较组合版。移动拍点、重排节奏交给剪辑。HoDynamics 可选，使用独立工具。缺失时仍可定位、标记风险、使用原动作编辑流程，不编造测量结果。
+- **“别碰脸、别碰别人”。** 要求避开旁人时提供同时间、同空间的全部邻居，用 `--require-neighbours`。检查 `sourceProxy.aligned`、`audited` 与各邻居的 `review`。把刻意接触与禁碰分开。逐人核对原保护表。预览只能比较源骨架风险，真实角色、袖口、道具、换装后间距需要单独检验。不能用增量为零推断原片没有穿插。报出具体时点及未验证部分。
+
+## 原片编辑与修补
+
+手型、短缺口、借姿、Ajian、目标骨架上的接触与导出用 [ho_motion.py](scripts/ho_motion.py)。工作区已有 `motion.cmd` 时可沿用。先看秒数和绑定，出小样，用户要求导出时从原件按同一方案生成新片段。
+
+在源码仓库中令 `$M` 指向本技能的 `scripts/ho_motion.py`。使用 Python 3.11+ 和可用的 Unity 6 编辑器。下例使用 PowerShell，路径按实际素材替换。
+
+```powershell
+$M = '.agents/skills/ho-live-motion/scripts/ho_motion.py'
+python -B $M inspect Dance.fbx --target RightDigits --times 12.1 12.5 13
+python -B $M edit Dance.fbx --hand soft,open,point,peace,soft --range 12 14 --draft --out work/test.anim
+python -B $M edit Dance.fbx --plan work/test.motion.json --out work/Dance_v2.anim
+python -B $M stop
+```
+
+- 默认使用独立、无界面的缓存工程。相邻命令复用同一进程。优先把一批操作写成 JSON 数组，`python -B $M batch jobs.json` 一次执行。命令行和批量字段见[调用约定](references/cli.md)。
+- `--draft` 只写有效图层首尾间的片段和两边各 0.3 秒。`sourceRange` 记录它在原片上的区间。输出 `.motion.json` 始终使用**原片秒数**，回放方案要给原片。只需截取或转换时用 `export`。需要跨 DCC 再用 `--fbx` 追加纯骨架输出。
+- 读取 stdout 的 JSON，退出码 0 且 `ok`、`verified` 为真才接受编辑。逐项看 `changed`、`preservedKeys`、`sourceRange`、`maxOutside`、`peakTime`、`warning`。失败时看 `error`，不要把已有的旧文件算作成功。不覆盖源文件或已导出的文件。批量检查每个 `jobs[]`。会话结束调用 `stop`，空闲也会退出。
+
+## 选处理方法
+
+1. **先验证源片。** 核对左右、帧率、Take、角色和时间基准。普通 FBX 默认 Humanoid，Generic 加 `--rig generic` 或指定 `bone:` 完整路径。检查原片和角色同帧，排除重定向问题。单目视频里的置信度和可见性不能证明画外姿势。只提供 VMD 时先走已有播放适配，取得可编辑的重定向动画。跨演员编排、走位、换台交给编舞侧。
+2. **短缺口。** 用 `--heal --range 12.2 12.6`，起止点都取可信帧。另有可信姿势时用 `--pin peace --at 12.4` 或自定义 `pose` 层，替换中间键。多人、左右手分别对时。用 `--confidence hand.csv --fps 30` 从原始置信度提案，过长或缺端点的区间留待判读。抑抖先试 `--smooth 2 --strength 0.5`。手指越界先对照原动作，慎用 `--limit`。
+3. **借姿或创作。** 有参考片先借一小段。只换手指就保留腕、肘和走位。没有参考时先定起势、最清楚的意图帧和回落。`--hand` 按五指弯曲和分指生成 20 条手部肌肉轨。头颈、肩和腕另加 `offset` 层。多层和自定义键用[方案样例](../../../HoLive/Documentation~/MotionExample.json)与[通道表](../../../HoLive/Documentation~/Motion.md)。自动补帧、借姿和人工补演应分别说明。
+4. **求解器是可选项。** 先保留普通插值。需要比较时使用 `--ajian` 或 `--solve 1 2`。只为手型、腕、头或颈的有效控制层试算。对照手工锚点、时机和接触，不默认选求解器。没有可信观测时不能承诺还原。用相同遮帧、键位、角色和机位评测新算法，参见[验证记录](../../../docs/HoLive/Motion.md)。
+5. **换人与接触。** 先按[接触方案](references/contacts.md)确认最终的角色、T 姿势、父节点、比例、时钟和地面，再在目标骨架上解算。只做接触校正时直接用 `contact solve.json --anim human --out work/v2 --strict`。托脸用头部局部轨迹，击掌用两只手的掌面，比心用成对的拇指与食指标记，可选 `fitOpening`。脚跟与脚尖同时稳定才安排脚锁。腿够不到时评估整段 `fitHeight`。超出臂展先查 `reachOptions`。站位固定时用 `--fit-reach targets`，允许调整摆位时才用 `--fit-reach placement`，通过 `--limit-mm` 约束改量。在过渡段用 `separate` 检查标记顺序，复查最终蒙皮。把 `stage.json` 交给编排侧。报告同时检查 `verified`、`met`、`playback`、`afterMm`、`centerErrorMm` 和 `floors`。
+6. **交付。** 复查选区前后、手指与服装接触、脚底、走位和倒序重取。用户关心效果时提供同机位 A/B。保留文本方案供下次微调。用 `HoMotionClip.clip` 引用新片段，同步交付角色父节点的静态变换和时段。按目标骨架重采走位。换演员、改站位或叠层后要再验接触。

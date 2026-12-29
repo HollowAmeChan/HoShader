@@ -34,6 +34,9 @@ jobs:
       - name: Verify installer contracts
         run: python3 -m unittest discover -s .github/tests -v
 
+      - name: Verify read-only motion lookup and preview contracts
+        run: python3 -B HoLive/Tests~/test_motion_probe.py -v
+
       - name: Verify extension installer and runtime dependencies
         run: python3 Tools~/HoUrpExtension/check_package.py
 
