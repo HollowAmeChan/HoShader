@@ -2,7 +2,7 @@
 
 适用于“第二次副歌再有力些”“拿这版跟原版对一下”“撤回昨天改的左手，第三次副歌别动”。先读[定位与试算](dynamics.md)。只要求分析时停在定位或试算。要生成版本时用 [motion_take.py](../scripts/motion_take.py)。所有路径由工程脚本传入。不要让用户手写清单。
 
-## 四个动作
+## 按目标选择操作
 
 | 操作 | 输入 | 产物 |
 | --- | --- | --- |
@@ -10,6 +10,7 @@
 | `collect` | [edit 或 contact](cli.md) 的磁盘报告、原片和演员 | 归档已验证的成品、计划和依据。保留旧工具的解算结果 |
 | `verify` | `take.json` | 对照输入和归档逐文件校验。加 `--engine` 可再次调用 HoDynamics 检查输出包 |
 | `place` | 工程快照、明确的时间和演员、已验证的完整原生动画 | 生成对一次使用有效的 JSON。工程脚本核对这份文件后再复制编舞 |
+| [`layer`](layers.md) | 同一套定位和版本，另选局部遮罩与混合方式 | 保留主轨，独立覆盖姿势或叠加同帧修正。按改动 ID 静音、恢复或撤回 |
 
 默认在数据工作区执行。命令也可指定 `--workspace`，所有数据路径相对同一根目录。不要把候选放进 Unity 的 Assets。输入可以在原位置，按原相对路径和指纹保留，优先放在已提交的工程副本或只读素材库。缺失、同名改写或外部工具重存后要重新核验。所有输出路径必须是新名字。生成成功的版本以最后写入的 `take.json` 为准，保留整个目录。
 
@@ -18,7 +19,7 @@
 1. 在有 HoUnityTools 的工程，把 [HoMotionSnapshot.cs.txt](../scripts/HoMotionSnapshot.cs.txt) 和 [HoMotionVariants.cs.txt](../scripts/HoMotionVariants.cs.txt) 放进同一个 Editor 程序集，去掉 `.txt`。模板只供工程脚本调用。先保存副本及其编舞、主轨动作。使用要操作的那个场景实例。
 2. 用 `File.WriteAllText(path, HoMotionSnapshot.Capture(player, links))` 原样保存快照。`links` 是可选的舞台选角组件，普通工程省略。按[时钟与清单](dynamics.md)设置 `snapshot`、`clock`、`sections` 和 `takes`，不要同时写 `parts`。用 `cuts[].clip` 的完整 GUID 和本地编号作 `clips` 的键，绑定 `performer` 和快照里的 `sha256`。角色显示名不能代替素材指纹。
 3. 需要回填 Unity 时，拿**实际导入工程的 .anim** 及配套模型 FBX 做源输入，使用同一个 Avatar 标定。Unity 可能在导入时改写二进制文件。用 `inspect` 核对演员标识、采样率与帧数。时间区间右端排除，源帧号包含尾帧。录制帧率和源动作帧率要分开。
-4. 用 `locate` 看每段实际参与的动作。选演员自身左右。要求邻人检查时补齐同时间、同空间的演员再加 `--require-neighbours`。选区内存在叠化、保持姿态、局部层贡献、跨片或换人歧义时，先找出能单独处理且覆盖整段修改的区间。无法确定就停止。
+4. 用 `locate` 看每段实际参与的动作。选演员自身左右。要求邻人检查时补齐同时间、同空间的演员再加 `--require-neighbours`。整段替换时，选区内存在叠化、保持姿态、局部层贡献、跨片或换人歧义时，先找出能单独处理且覆盖整段修改的区间。无法确定就停止。
 
 ## 生成动作
 

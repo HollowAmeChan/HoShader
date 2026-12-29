@@ -1,4 +1,4 @@
 interface:
   display_name: "HoLive 动作处理"
-  short_description: "按演员与曲段改动作，修手型和接触，单独替换、对比或撤回一次出场"
-  default_prompt: "用 $ho-live-motion 定位指定演员和曲段，保留原片，检查动作幅度、打点和多人接触，按需生成独立版本，只替换指定的一次并验证回退。"
+  short_description: "按演员与曲段修动作，单次换片、局部覆盖、叠加修改量和独立回退"
+  default_prompt: "用 $ho-live-motion 定位指定演员和曲段，保留原片，检查动作幅度、打点和多人接触，按意图换片、覆盖手型或只叠加修改量，验证选定的一次和独立回退。"

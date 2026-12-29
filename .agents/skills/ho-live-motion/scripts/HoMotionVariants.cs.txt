@@ -19,6 +19,15 @@ public static class HoMotionVariants
     const double Epsilon = 1e-7;
     const ImportAssetOptions Import = ImportAssetOptions.ForceSynchronousImport;
 
+    [Serializable] public sealed class LayerSpec
+    {
+        public string actor, mask, blend, basisSha256;
+        public int frames;
+        public double[] donor;
+        public double fps, speed, fadeIn, fadeOut;
+        public float strength;
+    }
+
     [Serializable] public sealed class Placement
     {
         public int version, slot, occurrence, index, indexAfter, cycle, cycles, frames;
@@ -28,6 +37,7 @@ public static class HoMotionVariants
         public bool capturedPath;
         public double[] show, motion, source, offsetXZ;
         public int[] keys, editedFrames;
+        public LayerSpec layer;
     }
 
     [Serializable] public sealed class Change
@@ -103,6 +113,9 @@ public static class HoMotionVariants
         foreach (var m in MainMotions(source).Distinct())
             Check(m && EditorUtility.IsPersistent(m) && !EditorUtility.IsDirty(m) &&
                 (!m.clip || !EditorUtility.IsDirty(m.clip)), "Save source motions first");
+        foreach (var s in source.parts.SelectMany(p => p.layers).SelectMany(l => l.strips))
+            Check(!EditorUtility.IsDirty(s.clip) && (!s.reference || !EditorUtility.IsDirty(s.reference)),
+                "Save layer clips first");
         return Sha(Encoding.UTF8.GetBytes(CaptureWith(player, links, source, ClipHash).Replace("\r\n", "\n").Trim()));
     }
 
@@ -113,8 +126,16 @@ public static class HoMotionVariants
         string dir = Path.GetDirectoryName(path).Replace('\\', '/');
         string file = Directory.GetFiles(dir + "/Editor", "revision-*.json").Single();
         var rev = Read<Revision>(file, Path.GetFileNameWithoutExtension(file).Substring("revision-".Length));
-        Check(rev.version == 1 && rev.current == Key(asset) && dir == Root + "/" + rev.id,
+        Check((rev.version == 1 || rev.version == 2) && rev.current == Key(asset) && dir == Root + "/" + rev.id,
             "Revision does not belong to this choreography");
+        foreach (var change in rev.active.Where(c => c.placement.track == "layer"))
+        {
+            var strip = OwnedLayer(asset, change).strips.Single();
+            if (change.placement.layer.blend == "Additive")
+                Check(strip.reference && Key(strip.reference) == change.before &&
+                    ClipHash(AssetDatabase.GetAssetPath(strip.reference)) == change.beforeSha256,
+                    "Layer reference changed");
+        }
         return rev;
     }
 
@@ -166,8 +187,8 @@ public static class HoMotionVariants
 
     static HoMotionClip Match(HoChoreography current, Placement ticket, Revision rev)
     {
-        Check(ticket.version == 1 && ticket.track == "main" && ticket.cycles > 0 &&
-              ticket.cycle >= 0 && ticket.cycle < ticket.cycles, "Invalid main track ticket");
+        Check(ticket.cycles > 0 && ticket.cycle >= 0 && ticket.cycle < ticket.cycles &&
+            (ticket.cycles == 1 ? ticket.period == 0 : ticket.period > 0), "Invalid cycle");
         bool root = ticket.choreography == rev.original;
         Check(root ? ticket.snapshot == rev.originalStamp :
             ticket.choreography == rev.current && ticket.snapshot == rev.currentStamp, "Stale choreography snapshot");
@@ -192,28 +213,41 @@ public static class HoMotionVariants
         return old;
     }
 
+    static AnimationClip ImportClip(string folder, string file, string suffix, string expected)
+    {
+        Check(file.EndsWith(".anim", StringComparison.OrdinalIgnoreCase), "Native clip required");
+        string stem = Path.GetFileNameWithoutExtension(file);
+        Check(!string.IsNullOrWhiteSpace(stem), "Missing clip name");
+        string path = folder + "/" + stem + suffix + ".anim";
+        File.Copy(file, path, false);
+        Check(Hash(path) == expected, "Candidate fingerprint changed");
+        AssetDatabase.ImportAsset(path, Import);
+        var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+        Check(clip && !clip.legacy && ClipHash(path) == expected, "Import changed clip data or type");
+        Check(AnimationUtility.GetObjectReferenceCurveBindings(clip).Length == 0 && clip.events.Length == 0,
+            "Handle events or object curves separately");
+        return clip;
+    }
+
+    static void CheckPair(AnimationClip basis, AnimationClip clip)
+    {
+        Check(!basis.legacy && clip.humanMotion == basis.humanMotion &&
+            Math.Abs(clip.frameRate - basis.frameRate) < 1e-4 && Math.Abs(clip.length - basis.length) < 1e-5,
+            "Import changed clip type, length or sample rate");
+        var bindings = new HashSet<EditorCurveBinding>(AnimationUtility.GetCurveBindings(clip));
+        Check(AnimationUtility.GetCurveBindings(basis).All(bindings.Contains), "Lost animation bindings");
+        Check(AnimationUtility.GetObjectReferenceCurveBindings(basis).Length == 0 && basis.events.Length == 0,
+            "Handle events or object curves separately");
+    }
+
     static HoMotionClip ImportMotion(string folder, Placement t, HoMotionClip old, string file,
         Animator reference, float travelLimit, out float drift)
     {
-        Check(file.EndsWith(".anim", StringComparison.OrdinalIgnoreCase) && !old.clip.legacy, "Native clip required");
         if (old.HasPath)
             Check(reference && EditorUtility.IsPersistent(reference) && reference.avatar &&
                 Hash(AssetDatabase.GetAssetPath(reference)) == t.rigSha256, "Wrong travel reference rig");
-        string stem = Path.GetFileNameWithoutExtension(file);
-        Check(!string.IsNullOrWhiteSpace(stem), "Missing clip name");
-        string path = folder + "/" + stem + (t.tool == "HoDynamics" ? "_Dynamics" : "") + ".anim";
-        File.Copy(file, path, false);
-        Check(Hash(path) == t.outputSha256, "Candidate fingerprint changed");
-        AssetDatabase.ImportAsset(path, Import);
-        var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
-        Check(clip && !clip.legacy && clip.humanMotion == old.clip.humanMotion &&
-            Math.Abs(clip.frameRate - old.FrameRate) < 1e-4 && Math.Abs(clip.length - old.clip.length) < 1e-5 &&
-            ClipHash(path) == t.outputSha256, "Import changed clip data, type, length or sample rate");
-        var bindings = new HashSet<EditorCurveBinding>(AnimationUtility.GetCurveBindings(clip));
-        Check(AnimationUtility.GetCurveBindings(old.clip).All(bindings.Contains), "Lost animation bindings");
-        Check(AnimationUtility.GetObjectReferenceCurveBindings(old.clip).Length == 0 &&
-            AnimationUtility.GetObjectReferenceCurveBindings(clip).Length == 0 &&
-            old.clip.events.Length == 0 && clip.events.Length == 0, "Handle events or object curves separately");
+        var clip = ImportClip(folder, file, t.tool == "HoDynamics" ? "_Dynamics" : "", t.outputSha256);
+        CheckPair(old.clip, clip);
         var motion = ScriptableObject.CreateInstance<HoMotionClip>();
         motion.clip = clip;
         AssetDatabase.CreateAsset(motion, folder + "/Motion.asset");
@@ -277,10 +311,105 @@ public static class HoMotionVariants
         }
     }
 
+    // Each layer gets a private imported B. Its asset key survives renames,
+    // identical display labels, reordering after undo, and an Editor restart.
+    static HoMotionLayer OwnedLayer(HoChoreography asset, Change change)
+    {
+        Check(change.placement.track == "layer", "Expected a layer change ID");
+        return asset.Find(change.placement.role).layers.Single(l =>
+            l.strips.Count == 1 && Key(l.strips[0].clip) == change.after);
+    }
+
+    // SetWeight can extend a layer beyond its declared mask. Count only
+    // positive overrides when checking another layer on the same interval.
+    static HoMotionMask Scope(HoMotionLayer layer)
+    {
+        var scope = layer.mask;
+        foreach (var entry in layer.weights)
+        {
+            if (entry.weight <= 0) continue;
+            var bone = entry.bone;
+            if (bone >= HumanBodyBones.LeftThumbProximal && bone <= HumanBodyBones.LeftLittleDistal)
+                scope |= HoMotionMask.LeftFingers;
+            else if (bone >= HumanBodyBones.RightThumbProximal && bone <= HumanBodyBones.RightLittleDistal)
+                scope |= HoMotionMask.RightFingers;
+            else scope |= bone switch {
+                HumanBodyBones.Neck or HumanBodyBones.Head => HoMotionMask.Head,
+                HumanBodyBones.LeftHand => HoMotionMask.LeftWrist,
+                HumanBodyBones.RightHand => HoMotionMask.RightWrist,
+                HumanBodyBones.LeftShoulder or HumanBodyBones.LeftUpperArm or HumanBodyBones.LeftLowerArm => HoMotionMask.LeftArm,
+                HumanBodyBones.RightShoulder or HumanBodyBones.RightUpperArm or HumanBodyBones.RightLowerArm => HoMotionMask.RightArm,
+                HumanBodyBones.Spine or HumanBodyBones.Chest or HumanBodyBones.UpperChest => HoMotionMask.Torso,
+                _ => throw new InvalidOperationException("Unrecognized individual joint")
+            };
+        }
+        return scope;
+    }
+
+    static void AddLayer(HoChoreography.Part part, HoMotionClip target, string folder,
+        string file, string basisFile, Change change)
+    {
+        var t = change.placement;
+        var spec = t.layer;
+        Check(target.clip.humanMotion && t.outputSha256 != t.sha256 && t.outputSha256 != spec.basisSha256,
+            "Expected a Humanoid target distinct from the edited take");
+        Check(Enum.TryParse(spec.mask, out HoMotionMask mask) && mask != 0 &&
+            (mask & ~HoMotionMask.UpperBody) == 0, "Invalid upper-body mask");
+        Check(Enum.TryParse(spec.blend, out HoMotionBlend blend) && spec.strength > 0 && spec.strength <= 1,
+            "Invalid layer blend or strength");
+        double start = t.cycle * t.period + t.motion[0], end = t.cycle * t.period + t.motion[1];
+        double cutEnd = part.sequence.Count == 0 ? target.Duration : part.sequence[t.indexAfter].End;
+        Check(start >= t.start + t.cycle * t.period - Epsilon && end <= cutEnd + Epsilon && end > start,
+            "Layer extends beyond the selected cut");
+        for (int i = 0; i < part.sequence.Count; ++i)
+        {
+            var other = part.sequence[i];
+            Check(i == t.indexAfter || other.start >= end - Epsilon || other.End <= start + Epsilon,
+                "Layer would cross a main-track transition");
+        }
+        foreach (var other in part.layers)
+        {
+            if (other.strength <= 0 || !other.strips.Any(s =>
+                s.strength > 0 && s.start < end - Epsilon && s.End > start + Epsilon)) continue;
+            // Reserve muted layers too. Unmuting must never double the same correction.
+            Check((Scope(other) & mask) == 0, "Overlapping layer mask: " + other.name);
+        }
+        var clip = ImportClip(folder, file, t.tool == "HoDynamics" ? "_Dynamics" : "", t.outputSha256);
+        Check(clip.humanMotion && Math.Abs(clip.frameRate - spec.fps) < 1e-4 &&
+            Math.Abs(1 + (double)clip.length * clip.frameRate - spec.frames) < .001, "Donor clock changed");
+        var layer = part.Layer(mask.ToString(), mask, blend);
+        layer.strength = spec.strength;
+        var strip = layer.Add(clip, start, spec.donor[0], spec.donor[1], spec.speed, spec.fadeIn, spec.fadeOut);
+        Check(Math.Abs(strip.End - end) < Epsilon, "Donor and selection are not aligned");
+        if (t.sha256 == spec.basisSha256) CheckPair(target.clip, clip);
+        if (blend == HoMotionBlend.Additive)
+        {
+            var basis = t.sha256 == spec.basisSha256 ? target.clip :
+                ImportClip(folder, basisFile, "_Reference", spec.basisSha256);
+            if (basis != target.clip) CheckPair(basis, clip);
+            strip.RelativeTo(basis);
+            change.before = Key(basis);
+            change.beforeSha256 = spec.basisSha256;
+        }
+        change.after = Key(clip);
+    }
+
+    public static Revision BuildLayer(HoMotionPlayer player, string ticket, string ticketSha256,
+        string candidate, string basis, Component links = null)
+        => BuildRevision(player, ticket, ticketSha256, candidate, null, links, 0,
+            basis ?? throw new ArgumentNullException(nameof(basis)));
+
     public static Revision Build(HoMotionPlayer player, string ticket, string ticketSha256, string candidate,
         Animator reference = null, Component links = null, float maxTravelMm = .5f)
+        => BuildRevision(player, ticket, ticketSha256, candidate, reference, links, maxTravelMm, null);
+
+    static Revision BuildRevision(HoMotionPlayer player, string ticket, string ticketSha256, string candidate,
+        Animator reference, Component links, float maxTravelMm, string basis)
     {
         var t = Read<Placement>(ticket, ticketSha256);
+        bool overlay = basis != null;
+        Check(overlay ? t.version == 2 && t.track == "layer" && t.layer != null :
+            t.version == 1 && t.track == "main", "Wrong operation for this ticket");
         var rev = Current(player, links);
         Check(float.IsFinite(maxTravelMm) && maxTravelMm >= 0, "Invalid XZ limit");
         Check(player.Find(t.role)?.actor && player.Find(t.role).actor.name == t.actor, "Cast changed");
@@ -300,14 +429,40 @@ public static class HoMotionVariants
                 rev.cycles = t.cycles;
             }
             var old = Match(clone, t, rev);
-            var motion = ImportMotion(folder, t, old, candidate, reference, maxTravelMm, out float drift);
-            Put(clone.Find(t.role), t.indexAfter, motion);
+            var change = new Change {
+                id = rev.id, placement = t, index = t.indexAfter, ticketSha256 = ticketSha256
+            };
+            var sameCut = rev.active.Where(c => c.placement.role == t.role && c.index == t.indexAfter);
+            if (overlay)
+            {
+                Check(!sameCut.Any(c => c.placement.track == "main" && c.placement.outputSha256 == t.outputSha256),
+                    "The base already includes this edit");
+                AddLayer(clone.Find(t.role), old, folder, candidate, basis, change);
+                rev.version = 2;
+            }
+            else
+            {
+                Check(!sameCut.Any(c => c.placement.track == "layer"), "Revert dependent layers before replacing this cut");
+                var motion = ImportMotion(folder, t, old, candidate, reference, maxTravelMm, out change.maxTravelMm);
+                Put(clone.Find(t.role), t.indexAfter, motion);
+                change.before = Key(old);
+                change.beforeSha256 = Hash(AssetDatabase.GetAssetPath(old));
+                change.after = Key(motion);
+            }
             rev.reverted = "";
-            rev.active.Add(new Change {
-                id = rev.id, before = Key(old), beforeSha256 = Hash(AssetDatabase.GetAssetPath(old)),
-                after = Key(motion), placement = t,
-                index = t.indexAfter, maxTravelMm = drift, ticketSha256 = ticketSha256
-            });
+            rev.active.Add(change);
+        });
+    }
+
+    public static Revision SetMuted(HoMotionPlayer player, string changeId, bool muted, Component links = null)
+    {
+        var rev = Current(player, links);
+        var change = rev.active.Single(c => c.id == changeId);
+        if (OwnedLayer(player.choreography, change).muted == muted) return rev;
+        return Write(player, links, rev, (clone, _) =>
+        {
+            OwnedLayer(clone, change).muted = muted;
+            rev.reverted = "";
         });
     }
 
@@ -316,6 +471,13 @@ public static class HoMotionVariants
         var rev = Current(player, links);
         var change = rev.active.Single(c => c.id == changeId);
         string role = change.placement.role;
+        if (change.placement.track == "layer")
+            return Write(player, links, rev, (clone, _) =>
+            {
+                clone.Find(role).layers.Remove(OwnedLayer(clone, change));
+                rev.reverted = change.id;
+                rev.active.Remove(change);
+            });
         Check(rev.active.Last(c => c.index == change.index && c.placement.role == role) == change,
             "A later change depends on this occurrence. Revert the dependent change first");
         Check(Key(At(player.choreography.Find(role), change.index)) == change.after, "Occurrence drifted");

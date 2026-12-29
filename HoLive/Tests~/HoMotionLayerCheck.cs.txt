@@ -1,0 +1,190 @@
+// Editor-only readback for a saved rehearsal. One additive left hand and one
+// independent right-hand override timed to the second of three uses.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Hollow.HoUnityTools.Choreography;
+using UnityEngine;
+using static HoMotionVariants;
+using Object = UnityEngine.Object;
+
+public static class HoMotionLayerCheck
+{
+    [Serializable]
+    public class Report
+    {
+        public int roles, bones, samples, jumps, leftFrames, rightFrames;
+        public float leftDegrees, rightDegrees, expectedError, offMaskDegrees, jumpDegrees;
+        public float peersMm, hipsFeetMm, outsideMm, muteMm, resumeMm, revertMm, undoAllMm;
+        // Marker distances are for triage only. They do not include skin or costumes.
+        public float[] toHeadMm = { float.MaxValue, float.MaxValue };
+        public float[] toOthersMm = { float.MaxValue, float.MaxValue };
+    }
+
+    struct Pose
+    {
+        public Quaternion rotation;
+        public Vector3 position;
+        public Pose(Transform t) { rotation = t.localRotation; position = t.position; }
+        public float Mm(Pose other) => 1000 * (position - other.position).magnitude;
+    }
+
+    static float Deg(Quaternion a, Quaternion b)
+    {
+        var x = new Vector4(a.x,a.y,a.z,a.w);
+        var y = new Vector4(b.x,b.y,b.z,b.w);
+        return 4 * Mathf.Asin(Mathf.Clamp01(Mathf.Min((x-y).magnitude,(x+y).magnitude) * .5f)) * Mathf.Rad2Deg;
+    }
+
+    static void Check(bool pass, string label)
+    {
+        if (!pass) throw new InvalidOperationException(label);
+    }
+
+    // Obtain independent A and B samples by playing each as a full-body base
+    // on the same avatar. Never use the overlay sampler for the oracle.
+    static Quaternion[][] ReadSource(HoMotionPlayer player, string role, Transform[] joints,
+        AnimationClip clip, HoMotionStrip strip, double[] times)
+    {
+        var original = player.choreography;
+        var tmp = Object.Instantiate(original);
+        var motion = ScriptableObject.CreateInstance<HoMotionClip>();
+        try
+        {
+            var part = tmp.Find(role);
+            part.sequence.Clear();
+            part.layers.Clear();
+            motion.clip = clip;
+            part.motion = motion;
+            player.choreography = tmp;
+            return times.Select(t => {
+                double max = Math.Max(strip.from, strip.to - 1.0 / clip.frameRate);
+                player.Evaluate(Math.Min(max, strip.from + Math.Max(0, t - strip.start) * strip.speed));
+                return joints.Select(j => j.localRotation).ToArray();
+            }).ToArray();
+        }
+        finally
+        {
+            player.Stop();
+            player.choreography = original;
+            Object.DestroyImmediate(tmp);
+            Object.DestroyImmediate(motion);
+        }
+    }
+
+    static float Gain(HoMotionLayer layer, double time)
+    {
+        var s = layer.strips.Single();
+        if (time + 1e-9 < s.start || time + 1e-9 >= s.End) return 0;
+        double a = s.fadeIn > 0 ? (time - s.start) / s.fadeIn : 1;
+        double b = s.fadeOut > 0 ? (s.End - time) / s.fadeOut : 1;
+        float x = Mathf.Clamp01((float)Math.Min(a,b));
+        return x*x*(3-2*x)*s.strength*layer.strength;
+    }
+
+    public static Report Compare(HoMotionPlayer player, string role, HoChoreography left, HoChoreography both,
+        HoChoreography muted, HoChoreography resumed, HoChoreography onlyRight, HoChoreography undone,
+        int samplesPerUse, int rate)
+    {
+        Check(!player.IsBound && History(player.choreography) == null, "Start with stopped original");
+        var original = player.choreography;
+        bool loop = player.loop;
+        var actors = player.cast.OrderByDescending(c => c.slot == role).Select(c => c.actor).ToArray();
+        var bones = Enum.GetValues(typeof(HumanBodyBones)).Cast<HumanBodyBones>()
+            .Where(b => b != HumanBodyBones.LastBone && actors.All(a => a.GetBoneTransform(b))).ToArray();
+        var nodes = actors.SelectMany(a => bones.Select(b => a.GetBoneTransform(b))).ToArray();
+        int n = bones.Length, head = Array.IndexOf(bones, HumanBodyBones.Head);
+        Check(head >= 0 && actors.Length >= 2, "Need mapped actors");
+        var fingers = bones.Select(b => b >= HumanBodyBones.LeftThumbProximal && b <= HumanBodyBones.LeftLittleDistal
+            ? 1 : b >= HumanBodyBones.RightThumbProximal && b <= HumanBodyBones.RightLittleDistal ? 2 : 0).ToArray();
+        Check(fingers.Count(f => f != 0) == 30, "Expected complete hands");
+        var parts = both.Find(role).layers;
+        var add = parts.Single(l => l.blend == HoMotionBlend.Additive && l.mask == HoMotionMask.LeftFingers);
+        var replace = parts.Single(l => l.blend == HoMotionBlend.Override && l.mask == HoMotionMask.RightFingers);
+        var l = add.strips.Single();
+        var r = replace.strips.Single();
+        double period = samplesPerUse / (double)rate;
+        Check(l.reference && l.referenceTime == -1 && !r.reference && l.start >= period && l.End <= period*2 &&
+            r.start >= period && r.End <= 2*period, "Wrong occurrence or reference clock");
+        var boundaries = new[] { period, 2*period, l.start, l.End, r.start, r.End };
+        var times = Enumerable.Range(0, samplesPerUse * 3).Select(i => i / (double)rate)
+            .Concat(boundaries.SelectMany(t => new[] { t - 1e-6, t, t + 1e-6 }))
+            .Distinct().OrderBy(t => t).ToArray();
+        var stats = new Report { samples = times.Length, roles = actors.Length, bones = n };
+        var rigs = nodes.Take(n).ToArray();
+        var a = ReadSource(player,role,rigs,l.reference,l,times);
+        var b = ReadSource(player,role,rigs,l.clip,l,times);
+        var d = ReadSource(player,role,rigs,r.clip,r,times);
+        var rng = new System.Random(196);
+        var assets = new[] { original, left, both, muted, resumed, onlyRight, undone };
+        var snapshots = new List<Pose[][]>();
+        try
+        {
+            for (int k=0; k<assets.Length; k++)
+            {
+                if (k > 0) Activate(player, assets[k]);
+                var run = new Pose[times.Length][];
+                snapshots.Add(run);
+                double Clock(double t) => k == 0 && loop ? Math.Max(0, t - Math.Floor((t + 1e-9) / period)*period) : t;
+                for (int i=0; i<times.Length; i++)
+                {
+                    double t = times[i];
+                    player.Evaluate(Clock(t));
+                    var pose = run[i] = nodes.Select(x => new Pose(x)).ToArray();
+                    float leftWeight = Gain(add,t), rightWeight = Gain(replace,t);
+                    float leftDelta = 0, rightDelta = 0;
+                    for (int j=0; j<pose.Length; j++)
+                    {
+                        var p = pose[j];
+                        Check(float.IsFinite(p.position.sqrMagnitude) && float.IsFinite(p.rotation.w), "Nonfinite pose");
+                        var c = snapshots[0][i][j];
+                        int hand = j < n ? fingers[j] : 0;
+                        if (j >= n) stats.peersMm = Mathf.Max(stats.peersMm,p.Mm(c));
+                        else if (bones[j]==HumanBodyBones.Hips || bones[j]==HumanBodyBones.LeftFoot ||
+                            bones[j]==HumanBodyBones.RightFoot) stats.hipsFeetMm = Mathf.Max(stats.hipsFeetMm,p.Mm(c));
+                        if (hand == 0) stats.offMaskDegrees = Mathf.Max(stats.offMaskDegrees,Deg(c.rotation,p.rotation));
+                        if (leftWeight == 0 && rightWeight == 0)
+                            stats.outsideMm = Mathf.Max(stats.outsideMm,p.Mm(c));
+                        var expected = c.rotation;
+                        if (hand == 1 && (k==1 || k==2 || k==4))
+                            expected = Quaternion.Slerp(expected,expected * (Quaternion.Inverse(a[i][j])*b[i][j]),leftWeight);
+                        if (hand == 2 && k>=2 && k<=5)
+                            expected = Quaternion.Slerp(expected,d[i][j],rightWeight);
+                        stats.expectedError = Mathf.Max(stats.expectedError,Deg(p.rotation,expected));
+                        if (k==2 && hand==1) leftDelta = Mathf.Max(leftDelta,Deg(c.rotation,p.rotation));
+                        if (k==2 && hand==2) rightDelta = Mathf.Max(rightDelta,Deg(c.rotation,p.rotation));
+                        if (k==3) stats.muteMm = Mathf.Max(stats.muteMm,p.Mm(hand==1?c:snapshots[2][i][j]));
+                        if (k==4) stats.resumeMm = Mathf.Max(stats.resumeMm,p.Mm(snapshots[2][i][j]));
+                        if (k==5) stats.revertMm = Mathf.Max(stats.revertMm,p.Mm(snapshots[3][i][j]));
+                        if (k==6) stats.undoAllMm = Mathf.Max(stats.undoAllMm,p.Mm(c));
+                        if ((k==0 || k==2) && hand>0 && t>=l.start && t<l.End)
+                        {
+                            int group=k/2;
+                            stats.toHeadMm[group] = Mathf.Min(stats.toHeadMm[group],p.Mm(pose[head]));
+                            for (int u=n;u<pose.Length;u++) stats.toOthersMm[group] = Mathf.Min(stats.toOthersMm[group],p.Mm(pose[u]));
+                        }
+                    }
+                    if (leftDelta > .01f) stats.leftFrames++;
+                    if (rightDelta > .01f) stats.rightFrames++;
+                    stats.leftDegrees=Mathf.Max(stats.leftDegrees,leftDelta);
+                    stats.rightDegrees=Mathf.Max(stats.rightDegrees,rightDelta);
+                }
+                for (int jump=0;jump<60;jump++)
+                {
+                    int i=rng.Next(times.Length);
+                    player.Seek(Clock(times[i]));
+                    for (int j=0;j<nodes.Length;j++)
+                        stats.jumpDegrees=Mathf.Max(stats.jumpDegrees,Deg(nodes[j].localRotation,run[i][j].rotation));
+                    stats.jumps++;
+                }
+                player.Stop();
+            }
+        }
+        finally { player.Stop(); player.choreography=original; player.loop=loop; }
+        Check(stats.leftDegrees>1 && stats.rightDegrees>1 && stats.expectedError<.01f &&
+            stats.offMaskDegrees<.01f && stats.jumpDegrees<.01f && stats.peersMm<.01f && stats.hipsFeetMm<.01f &&
+            stats.outsideMm<.01f && stats.muteMm<.01f && stats.resumeMm<.01f && stats.revertMm<.01f && stats.undoAllMm<.01f,
+            JsonUtility.ToJson(stats));
+        return stats;
+    }
+}

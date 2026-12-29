@@ -88,6 +88,7 @@ class MotionTakes(unittest.TestCase):
             sections=[dict(name="x", start=i * 3, end=(i + 1) * 3) for i in range(3)],
         )
         self.place = "place show.json --slot 4 --take B/take.json --out ticket.json"
+        self.layer = self.place.replace("place ", "layer ") + " --mask LeftFingers --blend additive"
         self.verify = "verify B/take.json"
 
     def save(self, name, data):
@@ -103,6 +104,124 @@ class MotionTakes(unittest.TestCase):
 
     def collect(self):
         return self.call("collect report.json --source base.anim --actor A --rig Bind.fbx --out B")
+
+    def test_layer_only_second_occurrence_and_three_separate_clocks(self):
+        self.collect()
+        self.show["clock"].update(clipIn=1, motion=dict(speed="3/2"))
+        self.part["cuts"][1].update(speed=.75)
+        result = self.call(self.layer + " --seconds 1 5/2 --fade 1/5 1/10 --strength 1/2")
+        t = json.loads(Path(result["ticket"]).read_bytes())
+        self.assertEqual((t["track"], t["indexAfter"], t["motion"]), ("layer", 1, [3, 5.25]))
+        self.assertEqual(t["source"], [0, 1.6875])
+        spec = t["layer"]
+        self.assertEqual((spec["donor"], spec["speed"], spec["strength"]), (t["source"], .75, .5))
+        self.assertAlmostEqual(spec["fadeIn"], .30)
+        self.assertAlmostEqual(spec["fadeOut"], .15)
+        self.assertEqual((spec["blend"], spec["mask"]), ("Additive", "LeftFingers"))
+        self.assertEqual(spec["basisSha256"], digest(self.source))
+        self.assertEqual(Path(result["basis"]), self.source)
+        self.assertFalse(result["finalCastVerified"])
+
+    def test_different_base_requires_explicit_donor_and_keeps_both_clocks(self):
+        self.collect()
+        target = self.show["takes"]["song"]
+        for c in self.part["cuts"]:
+            c.update(sha256="a" * 64, fps=60, frames=180)
+        target.update(fps=60, frames=180)
+        target["clips"][self.clip]["sha256"] = "a" * 64
+        cmd = self.layer + " --section x --occurrence 2"
+        with self.assertRaisesRegex(ValueError, "donor-frames"):
+            self.call(cmd)
+        result = self.call(cmd + " --donor-frames 12 71")
+        t = json.loads(Path(result["ticket"]).read_bytes())
+        self.assertEqual((t["fps"], t["frames"], t["keys"]), (60, 180, [0, 179]))
+        self.assertEqual(t["sha256"], "a" * 64)
+        spec = result["layer"]
+        self.assertEqual((spec["fps"], spec["frames"], spec["donor"]), (30, 90, [.4, 2.4]))
+        self.assertAlmostEqual(spec["speed"], 2 / 3)
+
+    def test_layer_rejects_duplicate_wrong_source_and_bad_time(self):
+        self.collect()
+        cmd = self.layer + " --section x --occurrence 2"
+        for extra, message in [
+            ("--fade 2 2", "fade"), ("--fade -1 0", "fade"),
+            ("--donor-frames -1 0", "outside"), ("--donor-frames 0 90", "outside"),
+            ("--donor-frames 20 19", "outside"), ("--donor-frames 0 5", "No edited"),
+            ("--donor-actor wrong", "Wrong donor"), ("--strength 2", "strength"),
+            ("--strength nan", "finite"), ("--strength 0", "strength"),
+        ]:
+            with self.subTest(extra=extra), self.assertRaisesRegex(ValueError, message):
+                self.call(cmd + " " + extra)
+        value = digest(self.candidate)
+        self.part["cuts"][1].update(sha256=value)
+        self.show["takes"]["song"]["clips"][self.clip]["sha256"] = value
+        with self.assertRaisesRegex(ValueError, "already contains"):
+            self.call(cmd + " --donor-frames 12 71")
+        self.assertFalse((self.root / "ticket.json").exists())
+
+    def test_layer_cross_actor_requires_exact_source_actor(self):
+        self.call("collect report.json --source base.anim --actor guest --rig Bind.fbx --out B")
+        cmd = self.layer + " --seconds 3 6"
+        with self.assertRaisesRegex(ValueError, "donor-actor"):
+            self.call(cmd)
+        result = self.call(cmd + " --donor-actor guest")
+        self.assertEqual((result["role"], result["layer"]["actor"]), ("lead", "guest"))
+
+    def test_layer_preserves_other_hand_and_never_relaxes_main_track(self):
+        self.collect()
+        layer = dict(name="existing", mask="Fingers", strips=[dict(clip=self.clip, start=4, to=.2)])
+        self.part["layers"] = [layer]
+        with self.assertRaisesRegex(ValueError, "Overlapping"):
+            self.call(self.layer + " --seconds 3 6")
+        layer["mask"] = "RightFingers, LeftWrist"
+        with self.assertRaisesRegex(ValueError, "layered_pose"):
+            self.call(self.place + " --seconds 3 6")
+        result = self.call(self.layer.replace("additive", "override") + " --seconds 3 6")
+        self.assertEqual((result["motion"], result["layer"]["blend"]), ([3, 6], "Override"))
+
+    def test_layer_checks_target_pins_protected_sides_and_contact_partners(self):
+        self.collect()
+        take = self.show["takes"]["song"]
+        take["roster"] = ["guest", "A"]
+        cmd = self.layer + " --seconds 3 4 --donor-frames 31 60"
+        for guard in ([27, 30], {"actors": [2], "sides": "L", "seconds": [.9, 1.5]}):
+            take["recipe"] = dict(protect=[guard])
+            with self.assertRaisesRegex(ValueError, "Protected target"):
+                self.call(cmd)
+        take["recipe"] = dict(pins=[29])
+        with self.assertRaisesRegex(ValueError, "Target pin"):
+            self.call(cmd)
+        # The donor range is unrelated to the target's protected window.
+        take["recipe"] = dict(pins=[30], protect=[dict(actors=[1], frames=[10, 22]), [31, 40]])
+        contact = dict(name="high-five", ends=[dict(actor=2, bone="LeftHand")], frames=[12, 14])
+        take["contacts"] = [contact]
+        with self.assertRaisesRegex(ValueError, "contact"):
+            self.call(cmd)
+        contact["ends"][0].update(bone="RightHand")
+        result = self.call(cmd)
+        self.assertEqual(result["layer"]["donor"], [31 / 30, 61 / 30])
+
+    def test_layer_exposes_unmapped_neighbour_in_warnings(self):
+        self.collect()
+        peer = deepcopy(self.part)
+        peer.update(role="partner", slot=5, actor="Co-star")
+        self.shot["parts"].append(peer)
+        self.shot["bindings"].append("other-id")
+        result = self.call(self.layer + " --section x --occurrence 2")
+        self.assertIn("unmapped_performer", result["neighbours"]["partner"])
+        self.assertTrue(any("partner" in message for message in result["warnings"]))
+
+    def test_layer_window_and_finite_loop_are_unambiguous(self):
+        self.collect()
+        self.part["cuts"][1].update(start=2.6)
+        with self.assertRaisesRegex(ValueError, "crossfade"):
+            self.call(self.layer + " --seconds 2.5 3.5")
+        self.part["cuts"] = self.part["cuts"][:1]
+        self.show["clock"]["loopSeconds"] = 3
+        with self.assertRaisesRegex(ValueError, "finite"):
+            self.call(self.layer + " --seconds 3 6")
+        result = self.call(self.layer + " --section x --occurrence 2 --cycles 3")
+        self.assertEqual((result["cycle"], result["indexAfter"], result["motion"]), (1, 1, [0, 3]))
 
     def test_archive_sources_and_edit_then_bind_only_second_use(self):
         result = self.collect()

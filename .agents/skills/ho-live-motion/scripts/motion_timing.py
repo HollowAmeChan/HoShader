@@ -370,7 +370,7 @@ def placement_issues(current, other):
         yield "different_travel"
 
 
-def locate(show, args, aliases):
+def locate(show, args, aliases, *, allow_layers=False):
     """Split on all contributing intervals. Report instantaneous samples AND source windows."""
     a, b = selection(show, args)
     clock = show.get("clock", {})
@@ -465,6 +465,10 @@ def locate(show, args, aliases):
         blocked.append("multiple_cuts")
     if any(abs(x["motion"][1] - y["motion"][0]) > EPS for x, y in pairwise(spans)):
         blocked.append("discontinuous_clock")
+    # A new masked strip needs the main clock, not an unlayered pose. The
+    # placement adapter checks overlapping masks. Keep all layers in the spans.
+    if allow_layers:
+        blocked = [issue for issue in blocked if issue != "layered_pose"]
     result = dict(show=[a, b], clipIn=clip_in, spans=spans, blocked=sorted(set(blocked)))
     if not blocked:
         take = chosen["take"]

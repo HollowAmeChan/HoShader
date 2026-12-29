@@ -8,7 +8,7 @@ import sys
 from motion_dynamics import file_in
 from motion_host import local_path
 from motion_import import collect
-from motion_placement import bind
+from motion_placement import MASKS, bind
 from motion_probe import runtime
 from motion_versions import apply_dynamics, build_take, check_take, summary, verify_bundle
 
@@ -27,21 +27,29 @@ def parser():
     gather.add_argument("--rig")
     gather.add_argument("--out", required=True)
     gather.add_argument("--workspace", default=".")
-    placement = subs.add_parser("place", allow_abbrev=False)
-    placement.add_argument("show")
-    placement.add_argument("--take", required=True)
-    placement.add_argument("--out", required=True)
-    placement.add_argument("--workspace", default=".")
-    actor = placement.add_mutually_exclusive_group(required=True)
-    actor.add_argument("--role")
-    actor.add_argument("--slot", type=int)
-    window = placement.add_mutually_exclusive_group(required=True)
-    window.add_argument("--section")
-    window.add_argument("--seconds", nargs=2)
-    window.add_argument("--show-frames", type=int, nargs=2)
-    placement.add_argument("--occurrence", type=int)
-    placement.add_argument("--cycles", type=int)
-    placement.set_defaults(frame=None)
+    layer = subs.add_parser("layer", allow_abbrev=False, help="Overlay one Humanoid region on one occurrence")
+    for cmd in (subs.add_parser("place", allow_abbrev=False), layer):
+        cmd.add_argument("show")
+        cmd.add_argument("--take", required=True)
+        cmd.add_argument("--out", required=True)
+        cmd.add_argument("--workspace", default=".")
+        actor = cmd.add_mutually_exclusive_group(required=True)
+        actor.add_argument("--role")
+        actor.add_argument("--slot", type=int)
+        window = cmd.add_mutually_exclusive_group(required=True)
+        window.add_argument("--section")
+        window.add_argument("--seconds", nargs=2)
+        window.add_argument("--show-frames", type=int, nargs=2)
+        cmd.add_argument("--occurrence", type=int)
+        cmd.add_argument("--cycles", type=int)
+        cmd.set_defaults(frame=None)
+    layer.add_argument("--mask", choices=MASKS, nargs="+", required=True)
+    layer.add_argument("--blend", choices=("override", "additive"), required=True)
+    layer.add_argument("--strength", default="1")
+    layer.add_argument("--fade", nargs=2, default=("0", "0"), metavar=("IN", "OUT"), help="Show seconds")
+    layer.add_argument("--donor-frames", type=int, nargs=2, metavar=("FIRST", "LAST"),
+                       help="Inclusive source keys on A and B mapped to the selection. Required for another base")
+    layer.add_argument("--donor-actor", help="Confirm the source performer when borrowing from another actor")
     verify = subs.add_parser("verify", allow_abbrev=False)
     verify.add_argument("take")
     verify.add_argument("--engine", action="store_true", help="Additionally run HoDynamics integrity checks")
@@ -58,7 +66,7 @@ def run(args):
         return build_take(root, args.out, lambda data: apply_dynamics(root, args, data))
     if args.command == "collect":
         return build_take(root, args.out, lambda data: collect(root, args, data))
-    if args.command == "place":
+    if args.command in ("place", "layer"):
         return bind(root, args)
     path = file_in(root, args.take)
     take = check_take(root, str(path))
