@@ -64,3 +64,10 @@ python Tools~/ShaderLibrary/check_ho_pass_encoding.py
 - 静态遮挡用 [HoSpatialTests](../../../HoUrpExtension/Tests/Editor/World/HoSpatialTests.cs) 查两处开关、裁剪网格和过期判定。镜中阴影用 [PlanarReflectionTests](../../../HoUrpExtension/Tests/Editor/World/Planar/PlanarReflectionTests.cs) 的 `ShadowLimitsBelongToIndividualProbesAndDefaultToAll`。
 
 需实测时按[隔离验证](../../../docs/HoUrpExtension/Validation.md)分别验证源码与安装包，使用独立输出目录。对照同机位、相同预热和采样的截图，Windows Player 另查 Shader 可用性。回报实际执行的测试、截图差异和仍缺的环境条件。静态检查无法断言 GPU 画面或性能。
+
+## 验收后清理
+
+- 需要临时产物时，新建本任务独占的目录，登记路径和借用方，交付另存。只读排查不删文件。
+- 保留基线、相机与 Volume 配置、关键帧、性能记录和复现所需的抓帧。跨启动或时序回归要等所有轮次完成。
+- 只按登记清单逐项核对真实绝对路径、目录内容、跨对话交接、任务队列、进程和锁。路径越界、涉及符号链接或目录联接、混有外来文件或未交付改动、仍在用或归属不清时跳过。进程退出不代表借用结束。不要停其他任务或清扫共享目录。
+- 验收通过、确认交付不依赖临时目录且所有借用方已释放后，直接删除本轮独占且不再需要的临时工程及缓存、逐帧图和验证视频。保留正式工程、源文件、恢复备份和用户指定内容。待复核或验收未过时保留现场。清后复查交付引用，简述结果及跳过原因。
