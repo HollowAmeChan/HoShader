@@ -48,10 +48,10 @@ def settings(config=None):
     if config:
         config = local_path(config)
         data = json.loads(load(config))
-        for key in ("unity", "engine", "cache", "ajian", "blender", "dynamics"):
+        for key in ("unity", "engine", "cache", "ajian", "blender", "dynamics", "flowhmr", "flowhmr_python"):
             if data.get(key):
                 data[key] = str((config.parent / Path(data[key]).expanduser()).resolve())
-    for key in ("unity", "engine", "cache", "ajian", "blender", "dynamics", "version", "idle", "timeout"):
+    for key in ("unity", "engine", "cache", "ajian", "blender", "dynamics", "flowhmr", "flowhmr_python", "version", "idle", "timeout"):
         if os.getenv("HOLIVE_MOTION_" + key.upper()):
             data[key] = os.environ["HOLIVE_MOTION_" + key.upper()]
     bundled = HERE.parent / "references/engine"

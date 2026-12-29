@@ -101,6 +101,15 @@ public static class HoMotionLayerCheck
         var parts = both.Find(role).layers;
         var add = parts.Single(l => l.blend == HoMotionBlend.Additive && l.mask == HoMotionMask.LeftFingers);
         var replace = parts.Single(l => l.blend == HoMotionBlend.Override && l.mask == HoMotionMask.RightFingers);
+        // Held fingers follow the original pose even inside the blend window.
+        foreach (var layer in new[] { add, replace })
+            foreach (var w in layer.weights)
+            {
+                int j = Array.IndexOf(bones, w.bone);
+                Check(j >= 0 && fingers[j] == (layer == add ? 1 : 2) && w.weight == 0,
+                    "Expected only explicit finger holds");
+                fingers[j] = 0;
+            }
         var l = add.strips.Single();
         var r = replace.strips.Single();
         double period = samplesPerUse / (double)rate;

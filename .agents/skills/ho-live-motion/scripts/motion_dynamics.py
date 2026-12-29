@@ -118,7 +118,7 @@ class Dynamics:
             blender=blender,
             ajian=bool(
                 cfg.get("ajian")
-                and shutil.which("node")
+                and shutil.which(os.environ.get("AJIAN_NODE", "node"))
                 and all(
                     (ajian / p).is_file()
                     for p in ("motion.py", "runtime/render.js", "model/synthetic.json", "movement/rig.py")

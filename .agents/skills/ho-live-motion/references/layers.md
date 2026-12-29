@@ -35,6 +35,7 @@ python -B $T layer show.json --take Takes/Pose/take.json --role lead --seconds 9
 - `--donor-frames 12 80` 是 A 和 B 的零基源帧，两端都含。30 Hz 下取 69 帧即 [0.4, 2.7) 秒。上例若节目与动作时钟一致，映射到 1.725 秒，局部层速度为 4/3。只做线性对齐。多处拍点错开时先分段，不擅自拉伸整首舞。
 - `--mask` 可列多个区域。躯干 `Torso`、颈头 `Head`、肩至前臂 `LeftArm`、腕 `LeftWrist`、指 `LeftFingers`。右侧用 Right 前缀。双侧组合有 `Arms`、`Wrists`、`Fingers`，整个上身用 `UpperBody`。遮罩只限制关节的局部旋转，肩动会带动腕和指尖。
 - 只在命令成功且 `ok` 为真时继续。核对 `motion`、`layer.donor`、`layer.speed`、`warnings`。按 `neighbours` 中的角色逐条处理风险。提醒用户哪些演员尚未映射。`finalCastVerified` 仍为假。
+- 如果换人后只有某几根指头靠得太近，先考虑 `--mask LeftFingers --keep-fingers LeftRing LeftLittle`。这会让左无名指、小指的三节各自保留叠加前的局部旋转。可选左右手的 Thumb、Index、Middle、Ring、Little，每个名字都加 Left 或 Right 前缀。不支持缺少对应指骨、缺少该手手指遮罩或指定一只手的全部五指。使用此选项的指令为第 3 版，旧模板会拒绝。已有整手保护、时间和遮罩重叠检查继续生效。手腕移动或混合蒙皮仍可带动这些顶点，要在[真实装配上重测](surfaces.md)。
 - 同时保留指令和返回值。可把调用的 stdout 收到 `$reply`，确认 `$LASTEXITCODE -eq 0` 与 `($reply | ConvertFrom-Json).ok` 后，保存到新文件 `$reply | Out-File -Encoding utf8 -NoClobber tickets/fingers.result.json`。只保存指令会丢掉最初拿到的校验值和文件路径。
 
 ## 建层与恢复

@@ -8,7 +8,7 @@ import sys
 from motion_dynamics import file_in
 from motion_host import local_path
 from motion_import import collect
-from motion_placement import MASKS, bind
+from motion_placement import DIGITS, MASKS, bind
 from motion_probe import runtime
 from motion_versions import apply_dynamics, build_take, check_take, summary, verify_bundle
 
@@ -44,6 +44,8 @@ def parser():
         cmd.add_argument("--cycles", type=int)
         cmd.set_defaults(frame=None)
     layer.add_argument("--mask", choices=MASKS, nargs="+", required=True)
+    layer.add_argument("--keep-fingers", choices=DIGITS, nargs="+", action="extend", default=[],
+                       help="Preserve all three original joint rotations for these fingers")
     layer.add_argument("--blend", choices=("override", "additive"), required=True)
     layer.add_argument("--strength", default="1")
     layer.add_argument("--fade", nargs=2, default=("0", "0"), metavar=("IN", "OUT"), help="Show seconds")

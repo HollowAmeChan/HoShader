@@ -1,0 +1,246 @@
+// Editor-only. The host supplies the final pose, active meshes and scene clock.
+// This class never advances playback, physics or cameras. It writes a NEW local capture.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+public sealed class HoMotionSurface : IDisposable
+{
+    [Serializable] public sealed class Region
+    {
+        public string key, renderer, mesh, selection;
+        public int vertices, triangles;
+    }
+
+    [Serializable] public sealed class Query
+    {
+        public string id, a, b;
+    }
+
+    [Serializable] public sealed class Frame
+    {
+        public int frame;
+        public float[] mm;
+        public bool[] crossing;
+    }
+
+    [Serializable] sealed class Report
+    {
+        public int version = 1, fps, denominator;
+        public string setup, variant;
+        public float limitMm, floorY;
+        public List<Region> regions = new List<Region>();
+        public List<Query> queries = new List<Query>();
+        public List<Frame> samples = new List<Frame>();
+    }
+
+    sealed class Source
+    {
+        public Renderer renderer;
+        public Mesh mesh, baked;
+        public readonly List<Vector3> vertices = new List<Vector3>();
+
+        public void Read()
+        {
+            Check(renderer && renderer.enabled && renderer.gameObject.activeInHierarchy && !renderer.forceRenderingOff,
+                "Source removed, hidden or disabled");
+            if (renderer is SkinnedMeshRenderer skin)
+            {
+                Check(skin.sharedMesh == mesh && mesh, "Skin changed during sampling");
+                skin.BakeMesh(baked, false);
+                baked.GetVertices(vertices);
+            }
+            else
+            {
+                Check(renderer.GetComponent<MeshFilter>().sharedMesh == mesh && mesh, "Prop changed during sampling");
+                mesh.GetVertices(vertices);
+            }
+            Check(vertices.Count == mesh.vertexCount, "Vertex count changed during sampling");
+        }
+    }
+
+    sealed class Piece
+    {
+        public Source source;
+        public int[] selected;
+        public Vector3[] positions;
+        public HoMotionGeometry geometry;
+        public float[] xyz;
+
+        public void Read()
+        {
+            var m = source.renderer.localToWorldMatrix;
+            for (int j = 0; j < selected.Length; j++)
+            {
+                var p = m.MultiplyPoint3x4(source.vertices[selected[j]]);
+                Check(float.IsFinite(p.sqrMagnitude), "Invalid world vertex");
+                positions[j] = p;
+                xyz[j * 3] = p.x; xyz[j * 3 + 1] = p.y; xyz[j * 3 + 2] = p.z;
+            }
+            geometry.Moved();
+        }
+    }
+
+    readonly Dictionary<Renderer, Source> sources = new Dictionary<Renderer, Source>();
+    readonly Dictionary<string, List<Piece>> groups = new Dictionary<string, List<Piece>>();
+    readonly List<Piece> pieces = new List<Piece>();
+    readonly Report report;
+    readonly string folder;
+    readonly FileStream tape;
+    byte[] bytes = Array.Empty<byte>();
+    bool closed, failed;
+
+    static void Check(bool ok, string reason)
+    {
+        if (!ok) throw new InvalidOperationException(reason);
+    }
+
+    public HoMotionSurface(string directory, string setup, string variant, int fps,
+        int denominator = 1, float floorY = 0, float limitMm = 25)
+    {
+        Check(!string.IsNullOrWhiteSpace(setup) && !string.IsNullOrWhiteSpace(variant) &&
+            fps > 0 && denominator > 0 && float.IsFinite(limitMm) && limitMm > 0 && float.IsFinite(floorY),
+            "Supply the final setup, revision, clock, horizontal floor and positive search radius");
+        folder = Path.GetFullPath(directory);
+        Check(!Directory.Exists(folder) && !File.Exists(folder), "Use a new capture directory");
+        Directory.CreateDirectory(folder);
+        tape = new FileStream(Path.Combine(folder, "world.f32"), FileMode.CreateNew, FileAccess.Write);
+        report = new Report { setup = setup, variant = variant, fps = fps, denominator = denominator,
+            floorY = floorY, limitMm = limitMm };
+    }
+
+    static string Identity(Renderer renderer)
+    {
+        var t = renderer.transform;
+        string path = t.name;
+        while (t.parent) { t = t.parent; path = t.name + "/" + path; }
+        return path;
+    }
+
+    // One region may include several renderers. A bone selection retains triangles with
+    // all three vertices primarily weighted to the selected bones or their descendants.
+    public void Add(string key, Renderer renderer, params Transform[] roots)
+    {
+        Check(!closed && report.samples.Count == 0 && renderer && !string.IsNullOrWhiteSpace(key),
+            "Register named, existing geometry before sampling");
+        var skin = renderer as SkinnedMeshRenderer;
+        Check(roots != null && (roots.Length == 0 || (skin && roots.All(t => t))), "Invalid bone selection");
+        if (!sources.TryGetValue(renderer, out Source source))
+        {
+            var filter = renderer.GetComponent<MeshFilter>();
+            Mesh mesh = skin ? skin.sharedMesh : renderer is MeshRenderer && filter ? filter.sharedMesh : null;
+            Check(mesh, "Use an accessible triangle mesh");
+            source = new Source { renderer = renderer, mesh = mesh, baked = skin ? new Mesh() : null };
+            sources.Add(renderer, source);
+        }
+        int[] faces = source.mesh.triangles;
+        var ids = new Dictionary<int, int>();
+        var index = new List<int>();
+        var vertices = new List<int>();
+        bool[] keep = null;
+        if (roots.Length != 0)
+        {
+            bool[] inside = skin.bones.Select(b => b && roots.Any(r => b == r || b.IsChildOf(r))).ToArray();
+            var weights = source.mesh.boneWeights;
+            Check(weights.Length == source.mesh.vertexCount, "Missing skin weights");
+            keep = weights.Select(w => w.weight0 > 0 && inside[w.boneIndex0]).ToArray();
+        }
+        for (int i = 0; i < faces.Length; i += 3)
+        {
+            if (keep != null && (!keep[faces[i]] || !keep[faces[i + 1]] || !keep[faces[i + 2]])) continue;
+            for (int j = i; j < i + 3; j++)
+            {
+                if (!ids.TryGetValue(faces[j], out int value))
+                {
+                    ids.Add(faces[j], value = vertices.Count);
+                    vertices.Add(faces[j]);
+                }
+                index.Add(value);
+            }
+        }
+        var piece = new Piece { source = source, selected = vertices.ToArray(),
+            positions = new Vector3[vertices.Count], xyz = new float[3 * vertices.Count] };
+        var topology = index.ToArray();
+        piece.geometry = new HoMotionGeometry(piece.positions, topology);
+        if (!groups.TryGetValue(key, out var list)) groups.Add(key, list = new List<Piece>());
+        list.Add(piece);
+        pieces.Add(piece);
+        string id = GlobalObjectId.GetGlobalObjectIdSlow(source.mesh).ToString();
+        int[] selection = piece.selected.Concat(topology).ToArray();
+        var buf = new byte[selection.Length * sizeof(int)];
+        Buffer.BlockCopy(selection, 0, buf, 0, buf.Length);
+        using (var hash = SHA256.Create())
+            report.regions.Add(new Region { key = key, renderer = Identity(renderer), mesh = id,
+                selection = Convert.ToBase64String(hash.ComputeHash(buf)), vertices = vertices.Count,
+                triangles = piece.geometry.Triangles });
+        if (bytes.Length < piece.xyz.Length * sizeof(float)) bytes = new byte[piece.xyz.Length * sizeof(float)];
+    }
+
+    // Omitting b measures the signed minimum height above the horizontal stage.
+    public void Compare(string id, string a, string b = "")
+    {
+        Check(!closed && report.samples.Count == 0 && !string.IsNullOrWhiteSpace(id) &&
+            !report.queries.Any(q => q.id == id) && groups.ContainsKey(a) &&
+            (b == "" || (b != a && groups.ContainsKey(b))), "Missing or duplicate surface query");
+        report.queries.Add(new Query { id = id, a = a, b = b });
+    }
+
+    public void Capture(int frame)
+    {
+        Check(!closed && !failed && frame >= 0 && report.queries.Count > 0 &&
+            (report.samples.Count == 0 || frame > report.samples[report.samples.Count - 1].frame),
+            "Capture increasing absolute frame numbers after registering queries");
+        failed = true;
+        foreach (var source in sources.Values) source.Read();
+        foreach (var p in pieces)
+        {
+            p.Read();
+            int n = p.xyz.Length * sizeof(float);
+            Buffer.BlockCopy(p.xyz, 0, bytes, 0, n);
+            tape.Write(bytes, 0, n);
+        }
+        int count = report.queries.Count;
+        var result = new Frame { frame = frame, mm = new float[count], crossing = new bool[count] };
+        for (int i = 0; i < count; ++i)
+        {
+            var q = report.queries[i];
+            if (q.b == "")
+            {
+                result.mm[i] = 1000 * (groups[q.a].Min(p => p.geometry.MinimumY) - report.floorY);
+                continue;
+            }
+            float r = report.limitMm * .001f;
+            float best = r * r;
+            foreach (var x in groups[q.a])
+            {
+                foreach (var y in groups[q.b])
+                    if (x.geometry.Intersects(y.geometry, ref best)) { result.crossing[i] = true; break; }
+                if (result.crossing[i]) break;
+            }
+            result.mm[i] = best >= r * r ? report.limitMm : Mathf.Sqrt(best) * 1000;
+        }
+        report.samples.Add(result);
+        failed = false;
+    }
+
+    public void Complete()
+    {
+        Check(!closed && !failed && report.samples.Count != 0, "Missing or incomplete surface samples");
+        Dispose();
+        using (var stream = new FileStream(Path.Combine(folder, "index.json"), FileMode.CreateNew))
+        using (var writer = new StreamWriter(stream)) writer.Write(JsonUtility.ToJson(report));
+    }
+
+    public void Dispose()
+    {
+        if (closed) return;
+        closed = true;
+        tape.Dispose();
+        foreach (var source in sources.Values) if (source.baked) Object.DestroyImmediate(source.baked);
+    }
+}

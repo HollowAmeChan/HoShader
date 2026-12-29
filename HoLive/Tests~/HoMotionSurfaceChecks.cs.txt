@@ -1,0 +1,90 @@
+// In a disposable project, copy this and the two surface templates to Editor/ as .cs.
+// Run HoMotionSurfaceChecks.Run. No project assets, rendering or installed tools needed.
+using System;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+public static class HoMotionSurfaceChecks
+{
+    static void Require(bool value, string message)
+    {
+        if (!value) throw new InvalidOperationException(message);
+    }
+
+    static void Pair(HoMotionGeometry a, HoMotionGeometry b, bool hit, float distance)
+    {
+        a.Moved();
+        b.Moved();
+        float forward = 4, backward = 4;
+        Require(a.Intersects(b, ref forward) == hit && b.Intersects(a, ref backward) == hit,
+            "Asymmetric intersection");
+        Require(Mathf.Abs(Mathf.Sqrt(forward) - distance) < 1e-5f &&
+            Mathf.Abs(Mathf.Sqrt(backward) - distance) < 1e-5f, "Distance mismatch");
+    }
+
+    public static void Run()
+    {
+        var indices = new[] { 0, 1, 2 };
+        var floor = new[] { Vector3.zero, Vector3.right, Vector3.up };
+        var a = new HoMotionGeometry(floor, indices);
+        var points = new[] { new Vector3(.3f, .3f, -.1f), new Vector3(.3f, .3f, .1f), new Vector3(.8f, .3f, .1f) };
+        var b = new HoMotionGeometry(points, indices);
+        Pair(a, b, true, 0);
+        points[0].z = 0;
+        Pair(a, b, false, 0);
+        points[0].z = .004f;
+        Pair(a, b, false, .004f);
+        Pair(a, new HoMotionGeometry(floor, new[] { 2, 1, 0 }), false, 0);
+
+        // Interior edge to edge, and then a refit moving an originally distant face through a leaf.
+        var strip = new[] { new Vector3(.5f, -1, .02f), new Vector3(.5f, .4f, .02f), new Vector3(.6f, -.2f, .3f) };
+        var rim = new[] { Vector3.left, Vector3.right, Vector3.forward * -1 };
+        Pair(new HoMotionGeometry(rim, indices), new HoMotionGeometry(strip, indices), false, .02f);
+        var many = Enumerable.Range(1, 32).SelectMany(i => floor.Select(p => p + Vector3.right * i * 2)).ToArray();
+        var tree = new HoMotionGeometry(many, Enumerable.Range(0, many.Length).ToArray());
+        Pair(tree, a, false, 1);
+        points[0].z = -.1f;
+        Array.Copy(points, 0, many, many.Length - 3, 3);
+        Pair(tree, a, true, 0);
+
+        var folder = Path.Combine(Path.GetTempPath(), "HoSurface-" + Guid.NewGuid().ToString("N"));
+        var prop = new GameObject("prop", typeof(MeshFilter), typeof(MeshRenderer));
+        var mesh = new Mesh { vertices = floor, triangles = indices };
+        try
+        {
+            prop.GetComponent<MeshFilter>().sharedMesh = mesh;
+            prop.transform.position = Vector3.up * 2;
+            prop.transform.localScale = new Vector3(.5f, .3f, 1);
+            using (var probe = new HoMotionSurface(folder, "setup", "before", 30, floorY: 2))
+            {
+                probe.Add("prop", prop.GetComponent<MeshRenderer>());
+                probe.Compare("floor", "prop");
+                probe.Capture(1);
+                prop.transform.position -= Vector3.up * .002f;
+                probe.Capture(2);
+                probe.Complete();
+            }
+            var data = File.ReadAllBytes(Path.Combine(folder, "world.f32"));
+            Require(data.Length == 72 && Mathf.Abs(BitConverter.ToSingle(data, 28) - 2.3f) < 1e-5f &&
+                Mathf.Abs(BitConverter.ToSingle(data, 40) - 1.998f) < 1e-5f, "Wrong world scale or order");
+            bool rejected = false;
+            try { using (new HoMotionSurface(folder, "setup", "next", 30)) {} }
+            catch (InvalidOperationException) { rejected = true; }
+            Require(rejected, "Must preserve previous captures");
+        }
+        finally
+        {
+            Object.DestroyImmediate(prop);
+            Object.DestroyImmediate(mesh);
+            if (Directory.Exists(folder))
+            {
+                File.Delete(Path.Combine(folder, "index.json"));
+                File.Delete(Path.Combine(folder, "world.f32"));
+                Directory.Delete(folder);
+            }
+        }
+        Debug.Log("HoMotionSurfaceChecks OK");
+    }
+}

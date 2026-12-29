@@ -9,6 +9,8 @@ description: 在 HoShader 的 HoLive 包内编排或排查 Unity 演出，处理
 
 ## 按任务读取
 
+- **角色动作与视频动捕。** 使用同一发布包内的 [HoLive 动作处理](../ho-live-motion/SKILL.md)。从视频取动作走 FlowHMR。重模型先核对可用设备，确认本机或云端算力、费用和可上传素材。补关键姿势走 Ajian，摆幅与打点走 HoDynamics。改动某次出场或换人换装后，按该技能复核实际角色与邻人。场地、镜头与演出时钟仍由宿主管理。
+
 - **多场导入、同镜校光与复验。** 先看[批量舞台第二轮](references/stage-batch.md)，用[场次预检](scripts/scan_stage_inputs.py)查空混合段、同名挂点、粒子网格和独立导演。用[采样核对脚本](scripts/check_stage_pairs.py)分开统计机位已对齐、被覆盖和证据不完整的样本。
 - **编排、追逐、跳帧。** 对照 [协议与字段](../../../HoLive/Documentation~/Cues.md)、[Schema](../../../HoLive/Documentation~/HoLiveCue.schema.json) 与 `HoLive/Runtime/Control`。`HoLiveInventory.Capture` 生成清单，`HoCueSheet.Parse/Validate` 解析键值，`HoLiveRig.BindTo` 提交绑定，`Sample` 求绝对时间。扫光方向查 `Runtime/Fixtures/HoSweep.cs`，节拍查 `Runtime/HoLiveTime.cs`。
 - **灯型、安装、组合。** 按 [灯具规格](../../../HoLive/Documentation~/Fixtures.md) 和 [设备原点](../../../HoLive/Documentation~/Equipment.md) 定位 `HoLive/Runtime/Fixtures/Geometry`、`Structures` 和 `HoLive/Editor` 的构建器。灯面显示查 `HoFixture.PaintLens` 和 Effect URP 的 Stage Marquee，现场亮度查 `HoFixture.Apply`。

@@ -118,9 +118,24 @@ class MotionTakes(unittest.TestCase):
         self.assertAlmostEqual(spec["fadeIn"], .30)
         self.assertAlmostEqual(spec["fadeOut"], .15)
         self.assertEqual((spec["blend"], spec["mask"]), ("Additive", "LeftFingers"))
+        self.assertNotIn("keepFingers", spec)
+        self.assertEqual(t["version"], 2)
         self.assertEqual(spec["basisSha256"], digest(self.source))
         self.assertEqual(Path(result["basis"]), self.source)
         self.assertFalse(result["finalCastVerified"])
+
+    def test_held_digits_are_explicit_scoped_and_require_a_new_template(self):
+        self.collect()
+        cmd = self.layer + " --section x --occurrence 2 --keep-fingers"
+        for option, error in (("RightIndex", "subset"), ("LeftRing LeftRing", "Duplicate"),
+                              ("LeftIndex LeftRing LeftMiddle LeftThumb LeftLittle", "subset")):
+            with self.assertRaisesRegex(ValueError, error):
+                self.call(cmd + " " + option)
+        result = self.call(cmd + " LeftLittle --keep-fingers LeftRing")
+        t = json.loads(Path(result["ticket"]).read_bytes())
+        self.assertEqual(t["version"], 3)
+        self.assertEqual(t["layer"]["keepFingers"], ["LeftRing", "LeftLittle"])
+        self.assertEqual(t["layer"]["mask"], "LeftFingers")
 
     def test_different_base_requires_explicit_donor_and_keeps_both_clocks(self):
         self.collect()

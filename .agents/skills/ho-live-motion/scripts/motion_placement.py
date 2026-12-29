@@ -13,6 +13,7 @@ from motion_versions import check_take, destination, write_new
 
 
 REGIONS = ("Torso", "Head", "LeftArm", "RightArm", "LeftWrist", "RightWrist", "LeftFingers", "RightFingers")
+DIGITS = tuple(side + name for side in ("Left", "Right") for name in ("Thumb", "Index", "Middle", "Ring", "Little"))
 MASKS = {region: {region} for region in REGIONS}
 MASKS.update(Arms=set(REGIONS[2:4]), Wrists=set(REGIONS[4:6]), Fingers=set(REGIONS[6:]), UpperBody=set(REGIONS))
 
@@ -92,6 +93,13 @@ def layer_spec(root, args, loc, version, target, take_path):
     require(0 < weight <= 1, "Layer strength must be in (0, 1]")
     require(min(fade_in, fade_out) >= 0 and fade_in + fade_out <= show_duration + EPS, "Invalid show fades")
     selected = set().union(*(MASKS[m] for m in args.mask))
+    # Preserve local rotations on specified digits, without weakening contact or overlap guards.
+    keep = args.keep_fingers
+    require(len(set(keep)) == len(keep) and set(keep) <= set(DIGITS), "Duplicate or invalid finger")
+    for side in ("Left", "Right"):
+        count = sum(name.startswith(side) for name in keep)
+        require(not count or (side + "Fingers" in selected and count < 5),
+                "Keep only a subset of fingers on a hand included in the mask")
     approved = {}
     # Same-source HoDynamics corrections can preserve guards already verified in their recipe.
     # An explicit re-timing or transfer must satisfy the new window independently.
@@ -110,6 +118,7 @@ def layer_spec(root, args, loc, version, target, take_path):
         strength=weight, fadeIn=fade_in * duration / show_duration, fadeOut=fade_out * duration / show_duration,
         actor=version["actor"], basisSha256=basis, frames=frames, fps=fps,
         donor=[start, end], speed=(end - start) / duration,
+        **({"keepFingers": [d for d in DIGITS if d in keep]} if keep else {}),
     )
 
 
@@ -188,7 +197,7 @@ def bind(root, args):
     require(snapshot_bytes == shot.read_text(encoding="utf-8-sig").strip().encode(), "Recapture changed snapshot")
     token = hashlib.sha256(snapshot_bytes).hexdigest()
     ticket = dict(
-        version=2 if overlay else 1,
+        version=(3 if layer.get("keepFingers") else 2) if overlay else 1,
         track="layer" if overlay else "main",
         tool=version["tool"],
         choreography=info["choreography"],

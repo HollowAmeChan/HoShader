@@ -11,7 +11,7 @@
 | [HoShader 材质](.agents/skills/ho-materials/SKILL.md) | 按材质槽、贴图语义和表面数据定位 HoShader 的着色与面板问题。 |
 | [Ho 渲染扩展](.agents/skills/ho-urp-extension/SKILL.md) | 分析 HoUrpExtension 的相机、表面通道、光照与后处理依赖。 |
 | [HoLive 舞台](.agents/skills/ho-live/SKILL.md) | 校验 HoLive 器材、舞台编排 JSON、灯格与镜头输出的配套关系。 |
-| [HoLive 动作处理](.agents/skills/ho-live-motion/SKILL.md) | 定位曲段、演员和剪辑，试算摆幅与打点，处理手型、动捕修补、换人后手脚接触和骨架导出。按需生成独立版本，单次换片、局部覆盖、叠加修改量和独立撤回。 |
+| [HoLive 动作处理](.agents/skills/ho-live-motion/SKILL.md) | 用 FlowHMR 规划视频动捕与回读，定位演员与剪辑，处理手型、打点、补帧、骨架导出与换人换装后的蒙皮接触。按需生成独立版本，单次换片、局部覆盖、叠加修改量和独立撤回。 |
 
 ## 维护边界
 

@@ -1,11 +1,16 @@
 ---
 name: ho-live-motion
-description: 处理 HoLive、MMD 和视频动捕的局部动作。按副歌、演员与镜头定位剪辑，使用 HoDynamics 评估摆幅、打点与多人接触风险，生成新版本，按出场次数换片、遮罩覆盖或叠加修前修后的局部差值，单独静音与回退，或用 HoLive 编排手型、借姿、补帧、试算 Ajian、修脚滑、对齐击掌与比心、导出 FBX 和 Unity 动画。
+description: 为 HoLive、MMD 与视频动捕处理动作。用 FlowHMR 从视频规划或采集动作、检查多人遮挡，用 Ajian 修手型或补帧、HoDynamics 调摆幅和打点。按演员与曲段单次换片、局部覆盖、叠加或撤回。换人、换装后复核实际蒙皮、手脸穿插、衣物、脚底与邻人接触。支持 FBX 与 Unity 动画。
 ---
 
 # HoLive 动作处理
 
 先确认要改的是手型、手臂轨迹还是时机。检查实际输入和演出记录，保留原件、保护段、走位与未指定演员。只评估时停在只读报告。不要让用户自己装脚本、开编辑器或手写配置。
+
+## 视频动捕和换角验收
+
+- **从视频开始。** 先查[FlowHMR 与多人结果回读](references/capture.md)。已有可用动作直接复用。用 [motion_capture.py](scripts/motion_capture.py) 的 `plan` 只读规划，`inspect` 检查逐人 NPZ、时钟和遮挡。FlowHMR 等重模型先查本机显卡、显存、模型和运行环境。用户尚未指定时，先问本机是否方便跑、有哪些可用的云算力。云端还要确认服务、费用和上传范围。不要直接启动推理。多人先核对身份与共用舞台坐标。
+- **换人、换装或担心穿插。** 先筛查源动作，再按[真实角色网格验收](references/surfaces.md)在工程副本回读。每套装配用自己的原片、修改版和撤回版。分开交付新增相交、原有接触、间隙变化、同机位画面和未覆盖项。手已经碰到头发或脸时，细分到每根手指，附加半帧复核。只要求检查时不要顺手改动作。
 
 ## 副歌、演员、打点与动作幅度
 
@@ -18,7 +23,7 @@ description: 处理 HoLive、MMD 和视频动捕的局部动作。按副歌、�
 
 用户要整段换成成品 B，用下方 `place`。只改一部分时，先看[局部覆盖与差值叠加](references/layers.md)，用 `motion_take.py layer` 生成一次出场的指令。已有修前 A 和修后 B 就复用，不再重做一次修补。
 
-- “把第二次副歌的左手换成这个手型，手臂照旧”选 `override` 和 `LeftFingers`。手指、手腕和手臂分开选。若只要横向分指且要保留弯曲，先用手型编辑分离分指通道。
+- “把第二次副歌的左手换成这个手型，手臂照旧”选 `override` 和 `LeftFingers`。手指、手腕和手臂分开选。个别手指需要沿用原动作时加 `--keep-fingers LeftRing LeftLittle`。若只要横向分指且要保留弯曲，先用手型编辑分离分指通道。
 - “保留现在这支舞的手势，只借上次多张开的一点”选 `additive`，用 B 相对 A 同帧的局部变化。目标已含这次修改时先找回执，避免叠两次。换底片要明确供取样的帧段。
 - 静音、恢复和撤回用改动 ID。保留其他层。检查淡入淡出、遮罩外骨骼、相邻剪辑、跳播和换人后的实际接触。只做差值叠加时无需另导一份动画。
 
@@ -52,5 +57,5 @@ python -B $M stop
 2. **短缺口。** 用 `--heal --range 12.2 12.6`，起止点都取可信帧。另有可信姿势时用 `--pin peace --at 12.4` 或自定义 `pose` 层，替换中间键。多人、左右手分别对时。用 `--confidence hand.csv --fps 30` 从原始置信度提案，过长或缺端点的区间留待判读。抑抖先试 `--smooth 2 --strength 0.5`。手指越界先对照原动作，慎用 `--limit`。
 3. **借姿或创作。** 有参考片先借一小段。只换手指就保留腕、肘和走位。没有参考时先定起势、最清楚的意图帧和回落。`--hand` 按五指弯曲和分指生成 20 条手部肌肉轨。头颈、肩和腕另加 `offset` 层。多层和自定义键用[方案样例](../../../HoLive/Documentation~/MotionExample.json)与[通道表](../../../HoLive/Documentation~/Motion.md)。自动补帧、借姿和人工补演应分别说明。
 4. **求解器是可选项。** 先保留普通插值。需要比较时使用 `--ajian` 或 `--solve 1 2`。只为手型、腕、头或颈的有效控制层试算。对照手工锚点、时机和接触，不默认选求解器。没有可信观测时不能承诺还原。用相同遮帧、键位、角色和机位评测新算法，参见[验证记录](../../../docs/HoLive/Motion.md)。
-5. **换人与接触。** 先按[接触方案](references/contacts.md)确认最终的角色、T 姿势、父节点、比例、时钟和地面，再在目标骨架上解算。只做接触校正时直接用 `contact solve.json --anim human --out work/v2 --strict`。托脸用头部局部轨迹，击掌用两只手的掌面，比心用成对的拇指与食指标记，可选 `fitOpening`。脚跟与脚尖同时稳定才安排脚锁。腿够不到时评估整段 `fitHeight`。超出臂展先查 `reachOptions`。站位固定时用 `--fit-reach targets`，允许调整摆位时才用 `--fit-reach placement`，通过 `--limit-mm` 约束改量。在过渡段用 `separate` 检查标记顺序，复查最终蒙皮。把 `stage.json` 交给编排侧。报告同时检查 `verified`、`met`、`playback`、`afterMm`、`centerErrorMm` 和 `floors`。
+5. **换人与接触。** 先按[接触方案](references/contacts.md)确认最终的角色、T 姿势、父节点、比例、时钟和地面，再在目标骨架上解算。只做接触校正时直接用 `contact solve.json --anim human --out work/v2 --strict`。托脸用头部局部轨迹，击掌用两只手的掌面，比心用成对的拇指与食指标记，可选 `fitOpening`。脚跟与脚尖同时稳定才安排脚锁。腿够不到时评估整段 `fitHeight`。超出臂展先查 `reachOptions`。站位固定时用 `--fit-reach targets`，允许调整摆位时才用 `--fit-reach placement`，通过 `--limit-mm` 约束改量。在过渡段用 `separate` 检查标记顺序，按[实际网格](references/surfaces.md)复查最终蒙皮。把 `stage.json` 交给编排侧。报告同时检查 `verified`、`met`、`playback`、`afterMm`、`centerErrorMm` 和 `floors`。
 6. **交付。** 复查选区前后、手指与服装接触、脚底、走位和倒序重取。用户关心效果时提供同机位 A/B。保留文本方案供下次微调。用 `HoMotionClip.clip` 引用新片段，同步交付角色父节点的静态变换和时段。按目标骨架重采走位。换演员、改站位或叠层后要再验接触。

@@ -152,7 +152,13 @@ def neighbours_unavailable(report, args):
 
 def probe(args):
     if args.action == "doctor":
-        return runtime(args).doctor(settings(args.config))
+        from motion_capture import installation
+        cfg = settings(args.config)
+        if args.flowhmr:
+            cfg["flowhmr"] = args.flowhmr
+        result = runtime(args).doctor(cfg)
+        result["flowhmr"] = installation(cfg)
+        return result
     path = local_path(args.show) if hasattr(args, "show") else None
     root = local_path(args.workspace) if args.workspace else path.parent if path else Path.cwd().resolve()
     if args.action == "inspect":
@@ -291,6 +297,7 @@ def parser():
             q.add_argument("--config", help="Local HoLive Motion config file")
             q.add_argument("--dynamics", help="Trusted unpacked HoDynamics directory")
         if command == "doctor":
+            q.add_argument("--flowhmr", help="Trusted FlowHMR-Windows directory")
             continue
         q.add_argument(
             "--workspace", help="Root for all project data. Defaults to show directory, or cwd for inspect"

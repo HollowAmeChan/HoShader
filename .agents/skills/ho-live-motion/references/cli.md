@@ -12,7 +12,8 @@
 | --- | --- |
 | `unity`、`version` | Unity 编辑器可执行文件和版本。能从目录推断时可略版本 |
 | `engine` | HoLive 包的 `Editor/Motion` 目录。仓库内自动定位。离线独立技能包也可从 `references/engine` 加载核心代码 |
-| `dynamics` | 仅供只读探测器使用的独立 HoDynamics 解压目录，内含 `dynamics.py` |
+| `dynamics` | 独立 HoDynamics 解压目录，内含 `dynamics.py` |
+| `flowhmr`、`flowhmr_python` | 选用[视频动捕](capture.md)时指定受信的 FlowHMR-Windows 源码目录及其推理解释器。后者默认在该目录的 `.venv` 下。可用命令参数 `--flowhmr` 和 `--python` 覆盖 |
 | `cache` | 专用新目录，默认 `work/HoLiveMotionHost`。复用同一路径可命中已导入的输入。不要指向正式工程 |
 | `idle`、`timeout` | 空闲退出秒数，默认 120，可设 5–1800。单次启动或单项任务超时默认 240 秒 |
 | `ajian` | 可选的 Ajian Motion 6.3 工程目录。解释器需装 NumPy、SciPy，Node 从 PATH 或 `AJIAN_NODE` 取得 |

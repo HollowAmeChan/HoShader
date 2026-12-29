@@ -132,10 +132,19 @@ class SkillReleaseTests(unittest.TestCase):
             with tempfile.TemporaryDirectory() as temp:
                 z.extractall(temp)
                 probe = Path(temp) / "ho-live-motion/scripts/motion_probe.py"
-                for template in ("HoMotionSnapshot.cs.txt", "HoMotionVariants.cs.txt"):
+                for template in ("HoMotionSnapshot.cs.txt", "HoMotionVariants.cs.txt",
+                                 "HoMotionGeometry.cs.txt", "HoMotionSurface.cs.txt",
+                                 "motion_capture.py", "motion_review.py"):
                     self.assertTrue(probe.with_name(template).is_file())
                 usage = subprocess.check_output(
                     [sys.executable, "-B", str(probe.with_name("motion_take.py")), "--help"], cwd=temp)
+                for command, args, option in (
+                    ("motion_capture.py", [], b"run-local"),
+                    ("motion_review.py", [], b"--undo"),
+                    ("motion_take.py", ["layer"], b"--keep-fingers"),
+                ):
+                    self.assertIn(option, subprocess.check_output(
+                        [sys.executable, "-B", str(probe.with_name(command)), *args, "--help"], cwd=temp))
                 for action in (b"apply", b"collect", b"place", b"verify"):
                     self.assertIn(action, usage)
                 check = subprocess.check_output([sys.executable, "-B", str(probe), "doctor",
@@ -145,6 +154,8 @@ class SkillReleaseTests(unittest.TestCase):
                 status = json.loads(check)
                 self.assertTrue(status["ok"])
                 self.assertFalse(status["dynamics"]["available"])
+                self.assertFalse(status["flowhmr"]["configured"])
+                self.assertFalse(status["flowhmr"]["runtimeTested"])
                 self.assertEqual(Path(status["detected"]["engine"]).resolve(),
                                  (probe.parents[1]/"references/engine").resolve())
         self.git("update-index", "--force-remove", "--", core)

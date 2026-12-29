@@ -1,0 +1,198 @@
+// Copy alongside HoMotionSurface.cs in Editor/. World-space, metre scale, CPU only.
+using System;
+using UnityEngine;
+using static UnityEngine.Vector3;
+
+internal sealed class HoMotionGeometry
+{
+    readonly struct Triangle
+    {
+        public readonly Vector3 a, b, c;
+        public Triangle(Vector3 a, Vector3 b, Vector3 c) { this.a = a; this.b = b; this.c = c; }
+        public Vector3 Get(int i) => i == 0 ? a : i == 1 ? b : c;
+    }
+
+    struct Box
+    {
+        public Vector3 lo, hi;
+        public Box(Vector3 p) { lo = hi = p; }
+        public void Include(Vector3 v) { lo = Min(lo, v); hi = Max(hi, v); }
+        public float Gap2(Box box)
+        {
+            var d = Max(zero, Max(lo - box.hi, box.lo - hi));
+            return Dot(d, d);
+        }
+    }
+
+    sealed class Node
+    {
+        public Box box;
+        public int start, end;
+        public Node left, right;
+    }
+
+    readonly Vector3[] points;
+    readonly int[] indices;
+    readonly int[] order;
+    readonly Node root;
+    Box box;
+    bool fitted;
+
+    public HoMotionGeometry(Vector3[] points, int[] indices)
+    {
+        this.points = points;
+        this.indices = indices;
+        if (indices.Length < 3 || indices.Length % 3 != 0)
+            throw new ArgumentException("Empty or incomplete triangle selection");
+        order = new int[indices.Length / 3];
+        for (int i = 0; i < order.Length; i++) order[i] = 3 * i;
+        root = new Node { end = order.Length };
+    }
+
+    public void Moved()
+    {
+        box = new Box(points[indices[0]]);
+        foreach (int i in indices) box.Include(points[i]);
+        fitted = false;
+    }
+
+    public float MinimumY => box.lo.y;
+    public int Triangles => order.Length;
+
+    // Partition once on the first close approach. Refit bounds on every queried frame.
+    void Fit(Node n)
+    {
+        if (n.left != null)
+        {
+            Fit(n.left);
+            Fit(n.right);
+            n.box = n.left.box;
+            n.box.Include(n.right.box.lo);
+            n.box.Include(n.right.box.hi);
+            return;
+        }
+        n.box = new Box(points[indices[order[n.start]]]);
+        for (int i = n.start; i < n.end; ++i)
+            for (int c = 0; c < 3; ++c)
+                n.box.Include(points[indices[order[i] + c]]);
+        int size = n.end - n.start;
+        if (size <= 6) return;
+        var d = n.box.hi - n.box.lo;
+        int axis = d.x > d.y ? 0 : 1;
+        if (d.z > d[axis]) axis = 2;
+        float pivot = 1.5f * (n.box.hi[axis] + n.box.lo[axis]);
+        int mid = n.start;
+        for (int i = mid; i < n.end; i++)
+        {
+            int k = order[i];
+            if (points[indices[k]][axis] + points[indices[k + 1]][axis] + points[indices[k + 2]][axis] >= pivot)
+                continue;
+            order[i] = order[mid];
+            order[mid++] = k;
+        }
+        if (mid <= n.start + size / 8 || mid >= n.end - size / 8) mid = n.start + size / 2;
+        n.left = new Node { start = n.start, end = mid };
+        n.right = new Node { start = mid, end = n.end };
+        Fit(n.left);
+        Fit(n.right);
+    }
+
+    Triangle Read(int i)
+    {
+        int k = order[i];
+        return new Triangle(points[indices[k]], points[indices[k + 1]], points[indices[k + 2]]);
+    }
+
+    // Strict transverse intersection. A tangent, a shared boundary or coplanar overlap
+    // is a contact candidate, not evidence that one surface passed through the other.
+    static bool Cuts(Triangle x, Triangle y)
+    {
+        Vector3 ab = y.b - y.a, ac = y.c - y.a;
+        var normal = Cross(ab, ac);
+        float eps = normal.magnitude * 1e-7f;
+        for (int i = 0; i < 3; i++)
+        {
+            Vector3 p = x.Get(i) - y.a, q = x.Get((i + 1) % 3) - y.a;
+            float a = Dot(p, normal), b = Dot(q, normal);
+            if (!((a < -eps && b > eps) || (a > eps && b < -eps))) continue;
+            var v = p + (q - p) * (a / (a - b));
+            if (Dot(normal, Cross(ab, v)) > 0 && Dot(normal, Cross(v, ac)) > 0 &&
+                Dot(normal, Cross(ac - ab, v - ab)) > 0) return true;
+        }
+        return false;
+    }
+
+    static float ToFace(Vector3 p, Triangle y)
+    {
+        var ab = y.b - y.a;
+        var ac = y.c - y.a;
+        var n = Cross(ab, ac);
+        float nn = Dot(n, n);
+        var ap = p - y.a;
+        if (nn < 1e-25f || Dot(n, Cross(ab, ap)) < 0 || Dot(n, Cross(ap, ac)) < 0 ||
+            Dot(n, Cross(ac - ab, p - y.b)) < 0) return float.PositiveInfinity;
+        float h = Dot(ap, n);
+        return h * h / nn;
+    }
+
+    static float Edges(Vector3 p, Vector3 p2, Vector3 q, Vector3 q2)
+    {
+        Vector3 u = p2 - p, v = q2 - q, r = p - q;
+        double a = Dot(u, u), b = Dot(u, v), c = Dot(v, v), d = Dot(u, r), e = Dot(v, r);
+        double det = a * c - b * b;
+        double s = det > 0 ? Math.Clamp((b * e - c * d) / det, 0, 1) : 0;
+        double t = c > 0 ? (b * s + e) / c : 0;
+        if (t < 0 || t > 1 || c == 0)
+        {
+            t = Math.Clamp(t, 0, 1);
+            s = a > 0 ? Math.Clamp((b * t - d) / a, 0, 1) : 0;
+        }
+        var delta = r + u * (float)s - v * (float)t;
+        return Dot(delta, delta);
+    }
+
+    static bool Test(HoMotionGeometry x, Node a, HoMotionGeometry y, Node b, ref float best)
+    {
+        if (a.box.Gap2(b.box) > best) return false;
+        if (a.left != null || b.left != null)
+        {
+            if (a.left == null || (b.left != null && b.end - b.start > a.end - a.start))
+                return Test(y, b, x, a, ref best);
+            bool first = a.left.box.Gap2(b.box) < a.right.box.Gap2(b.box);
+            return Test(x, first ? a.left : a.right, y, b, ref best)
+                || Test(x, first ? a.right : a.left, y, b, ref best);
+        }
+        for (int i = a.start; i < a.end; ++i)
+        {
+            var u = x.Read(i);
+            var box = new Box(u.a);
+            box.Include(u.b); box.Include(u.c);
+            if (box.Gap2(b.box) > best) continue;
+            for (int j = b.start; j < b.end; ++j)
+            {
+                var v = y.Read(j);
+                var other = new Box(v.a);
+                other.Include(v.b); other.Include(v.c);
+                float gap = box.Gap2(other);
+                if (gap > best) continue;
+                if (gap == 0 && (Cuts(u, v) || Cuts(v, u))) { best = 0; return true; }
+                if (best == 0) continue;
+                for (int k = 0; k < 3; ++k)
+                {
+                    best = Mathf.Min(best, Mathf.Min(ToFace(u.Get(k), v), ToFace(v.Get(k), u)));
+                    for (int l = 0; l < 3; ++l)
+                        best = Mathf.Min(best, Edges(u.Get(k), u.Get((k + 1) % 3), v.Get(l), v.Get((l + 1) % 3)));
+                }
+            }
+        }
+        return false;
+    }
+
+    public bool Intersects(HoMotionGeometry other, ref float bestSquared)
+    {
+        if (box.Gap2(other.box) > bestSquared) return false;
+        if (!fitted) { Fit(root); fitted = true; }
+        if (!other.fitted) { other.Fit(other.root); other.fitted = true; }
+        return Test(this, root, other, other.root, ref bestSquared);
+    }
+}

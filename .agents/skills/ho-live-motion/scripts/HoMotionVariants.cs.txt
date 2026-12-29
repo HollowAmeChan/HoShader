@@ -22,6 +22,7 @@ public static class HoMotionVariants
     [Serializable] public sealed class LayerSpec
     {
         public string actor, mask, blend, basisSha256;
+        public string[] keepFingers;
         public int frames;
         public double[] donor;
         public double fps, speed, fadeIn, fadeOut;
@@ -346,7 +347,32 @@ public static class HoMotionVariants
         return scope;
     }
 
-    static void AddLayer(HoChoreography.Part part, HoMotionClip target, string folder,
+    static void KeepFingers(HoMotionLayer layer, Animator actor, string[] names)
+    {
+        if (names == null || names.Length == 0) return;
+        var remaining = new HashSet<string>(names, StringComparer.Ordinal);
+        Check(remaining.Count == names.Length, "Repeated finger");
+        foreach (string side in new[] { "Left", "Right" })
+        {
+            int count = 0;
+            var mask = side == "Left" ? HoMotionMask.LeftFingers : HoMotionMask.RightFingers;
+            foreach (string digit in new[] { "Thumb", "Index", "Middle", "Ring", "Little" })
+            {
+                string name = side + digit;
+                if (!remaining.Remove(name)) continue;
+                Check((layer.mask & mask) != 0 && ++count < 5, "Keep a subset of the masked fingers");
+                foreach (string joint in new[] { "Proximal", "Intermediate", "Distal" })
+                {
+                    var bone = (HumanBodyBones)Enum.Parse(typeof(HumanBodyBones), name + joint);
+                    Check(actor.GetBoneTransform(bone), "Check finger binding: " + bone);
+                    layer.SetWeight(bone, 0);
+                }
+            }
+        }
+        Check(remaining.Count == 0, "Unknown finger");
+    }
+
+    static void AddLayer(HoChoreography.Part part, Animator actor, HoMotionClip target, string folder,
         string file, string basisFile, Change change)
     {
         var t = change.placement;
@@ -379,6 +405,7 @@ public static class HoMotionVariants
             Math.Abs(1 + (double)clip.length * clip.frameRate - spec.frames) < .001, "Donor clock changed");
         var layer = part.Layer(mask.ToString(), mask, blend);
         layer.strength = spec.strength;
+        KeepFingers(layer, actor, spec.keepFingers);
         var strip = layer.Add(clip, start, spec.donor[0], spec.donor[1], spec.speed, spec.fadeIn, spec.fadeOut);
         Check(Math.Abs(strip.End - end) < Epsilon, "Donor and selection are not aligned");
         if (t.sha256 == spec.basisSha256) CheckPair(target.clip, clip);
@@ -408,7 +435,9 @@ public static class HoMotionVariants
     {
         var t = Read<Placement>(ticket, ticketSha256);
         bool overlay = basis != null;
-        Check(overlay ? t.version == 2 && t.track == "layer" && t.layer != null :
+        // A new ticket version keeps older templates from silently ignoring held fingers.
+        bool holds = t.layer?.keepFingers?.Length > 0;
+        Check(overlay ? t.version == (holds ? 3 : 2) && t.track == "layer" && t.layer != null :
             t.version == 1 && t.track == "main", "Wrong operation for this ticket");
         var rev = Current(player, links);
         Check(float.IsFinite(maxTravelMm) && maxTravelMm >= 0, "Invalid XZ limit");
@@ -437,7 +466,7 @@ public static class HoMotionVariants
             {
                 Check(!sameCut.Any(c => c.placement.track == "main" && c.placement.outputSha256 == t.outputSha256),
                     "The base already includes this edit");
-                AddLayer(clone.Find(t.role), old, folder, candidate, basis, change);
+                AddLayer(clone.Find(t.role), player.Find(t.role).actor, old, folder, candidate, basis, change);
                 rev.version = 2;
             }
             else
